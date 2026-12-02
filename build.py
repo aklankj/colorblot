@@ -216,11 +216,11 @@ def org_ld():
     d = {"@context":"https://schema.org","@type":["OnlineStore","Organization"],"@id":ORG_ID,"name":SITE["name"],
       "url":BASE + "/","logo":absu("logo-mark.svg"),"image":img_abs(HERO_IMG),
       "description":ONE_PARAGRAPH,"slogan":SITE["tagline"],"foundingDate":SITE["founded"],
-      "founder":[{"@type":"Person","name":"Drishty","jobTitle":"Founder and maker"},{"@type":"Person","name":"Aklank","jobTitle":"Co-founder"}],
+      "founder":[{"@type":"Person","name":"Drishty Vashishtha","alternateName":"Drishty","jobTitle":"Founder and maker","sameAs":[SITE["founder_linkedin"]] if SITE.get("founder_linkedin") else []},{"@type":"Person","name":"Aklank","jobTitle":"Co-founder"}],
       "address":{"@type":"PostalAddress","addressLocality":SITE["city"],"addressRegion":SITE["region"],"addressCountry":SITE["country"]},
       "areaServed":{"@type":"Country","name":"India"},
       "contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+" + WA,"availableLanguage":["English","Hindi"],"url":f"https://wa.me/{WA}"},
-      "sameAs":[f"https://instagram.com/{IG}"],
+      "sameAs":[f"https://instagram.com/{IG}"] + ([SITE["facebook"]] if SITE.get("facebook") else []),
       "knowsAbout":["handmade jewellery","semi-precious stone jewellery","freshwater pearl jewellery","Morse code bracelets","chenille wire flowers","kids craft workshops"],
       "priceRange": f"{rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}"}
     return d
@@ -356,7 +356,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
   <div><h2>Explore</h2><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
-  <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener">Instagram @{IG}</a><span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
+  <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
 <script src="{pg.asset('static/site.js')}" defer></script>
@@ -807,7 +807,7 @@ def build_machine_files():
 
 Key facts:
 - Location: {SITE['area']}, {SITE['city']}, {SITE['region']}, India (home studio). Ships across India.
-- Maker: Drishty designs and strings every piece by hand. Co-founder: Aklank.
+- Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; freshwater pearl pieces priced on request.
 - How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout.
 - Instagram: https://instagram.com/{IG}
