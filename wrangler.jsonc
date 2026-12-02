@@ -1,0 +1,11 @@
+{
+  // Cloudflare Worker that serves colorblot.store (static assets only).
+  // Workers Builds runs `python3 build.py`, then `npx wrangler deploy` uploads ./dist.
+  "name": "green-shape-caac",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,8 +1,8 @@
 # Colorblot website — AI-ready rebuild
 
 ## Publishing (automatic)
-This repo is connected to Cloudflare Pages. Every push to `main` runs `python3 build.py` and publishes `dist/` to colorblot.store in about a minute. No zips.
-- Cloudflare Pages settings: build command `python3 build.py`, output directory `dist`, env var `PYTHON_VERSION=3.11`.
+This repo is connected to the Cloudflare Worker `green-shape-caac` (Workers Builds). Every push to `main` runs `python3 build.py`, then `npx wrangler deploy` publishes `dist/` to colorblot.store in about a minute. No zips.
+- Worker build settings: build command `python3 build.py`, deploy command `npx wrangler deploy`. Asset settings live in `wrangler.jsonc`.
 - Add a piece: add its entry to `src/catalog.js` and its photos to `src/img/`, commit, push.
 - Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
 
