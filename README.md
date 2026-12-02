@@ -1,0 +1,51 @@
+# Colorblot website — AI-ready rebuild
+
+## Publishing (automatic)
+This repo is connected to Cloudflare Pages. Every push to `main` runs `python3 build.py` and publishes `dist/` to colorblot.store in about a minute. No zips.
+- Cloudflare Pages settings: build command `python3 build.py`, output directory `dist`, env var `PYTHON_VERSION=3.11`.
+- Add a piece: add its entry to `src/catalog.js` and its photos to `src/img/`, commit, push.
+- Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
+
+This folder rebuilds colorblot.store as 61 plain HTML pages so that Google, Bing, ChatGPT, Claude, Perplexity and Gemini can read the whole catalogue without running JavaScript.
+
+## What's in here
+
+```
+build.py        the generator. Run: python3 build.py   (Python 3.9+, Pillow optional for favicons)
+src/catalog.js  the catalogue: same format as before, so add pieces exactly as you did before
+src/site.json   business facts, WhatsApp number, analytics and verification codes
+src/img/        product photos (see "Before you deploy")
+src/static/     site.css (palettes), site.js (tracking + shortlist), design.js (designer), logo
+dist/           the built site: upload the contents of this folder
+```
+
+Page copy for the stones, flowers, workshops, gifts and FAQ lives in `build.py` (the dicts at the top and the `build_*` functions).
+
+## Before you deploy
+
+1. **Photos.** Copy your existing `img/` folder (all the CB-*.jpg files and `img/flowers/`) into `src/img/`, then run `python3 build.py`. This package only carries 26 of the photos. The build prints a warning while any are missing.
+2. **Fill in the facts that are blank in `src/site.json`:** `shipping_time`, `shipping_cost`, `payment_methods`, `returns_policy`. They are left out of the site until filled in, so the site never states anything that you haven't confirmed. Each one becomes an FAQ answer once it's filled.
+3. Upload everything inside `dist/` to wherever colorblot.store is hosted now, replacing the old `index.html`. Pages use clean URLs (`/jewellery/amethyst-bracelet/`), and every static host (Netlify, Vercel, Cloudflare Pages, GitHub Pages) serves `folder/index.html` for them automatically. `404.html` is picked up by most hosts.
+
+## After you deploy (once, about 30 minutes)
+
+1. **Google Search Console** → add colorblot.store → put the verification code in `site.json > verification.google`, rebuild, re-upload, verify → Sitemaps → submit `https://colorblot.store/sitemap.xml`.
+2. **Bing Webmaster Tools** → same, using `verification.bing` (or import from Search Console). This one matters for ChatGPT, which leans on Bing's index.
+3. **GoatCounter** (free, no cookie banner needed): sign up at goatcounter.com, pick a code such as `colorblot`, put it in `site.json > analytics.goatcounter_code`, rebuild, re-upload.
+4. Check: open `https://colorblot.store/robots.txt`, `/llms.txt` and `/sitemap.xml` in a browser. Paste a product URL into Google's Rich Results Test to see its Product data.
+
+## How the tracking works
+
+- **site.js** checks if a visitor came from ChatGPT, Perplexity, Claude, Gemini, Copilot, Meta AI, Grok or DeepSeek (by referrer or `utm_source`). It remembers this for 30 days, and every WhatsApp message sent from the site ends with `(via colorblot.store · ChatGPT)`, or `(via colorblot.store)` for everyone else. So **count AI orders right in WhatsApp**: search chats for "via colorblot.store ·".
+- With GoatCounter on, it also logs `ai-visit/chatgpt` and the like, plus `whatsapp/order/chatgpt`-style events for every WhatsApp tap.
+- Some AI visits arrive with no referrer at all (apps often strip it). They show up as "direct" traffic, so the WhatsApp tag and the "how did you find us?" question are the backstop.
+
+## Adding or changing a piece
+
+Edit `src/catalog.js` (same fields as before), add its photos to `src/img/`, run `python3 build.py`, upload `dist/`. The new piece gets its own page, appears in the shop, its category, the matching stone pages, the sitemap and llms.txt automatically.
+
+Optional fields you can now leave in a catalog entry: `note` values listed in `PUBLIC_NOTES` (build.py) are shown to customers. Any other note stays private.
+
+## Palettes
+
+Colours come from the shared Wada-inspired palette library: **Dusk Garden** (house: home, shop, pieces, about, FAQ), **Kiln** (flowers, workshops), **Plum Dusk** (gifts, Morse bracelet) and **Wisteria** (stones). Switch a page's palette with one attribute: `data-palette` on `<body>`, set in `build.py`. Fonts: Playfair Display 700 + Inter. Light and dark mode both work.

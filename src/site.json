@@ -1,0 +1,31 @@
+{
+  "_readme": "Edit this file, then run: python3 build.py. Empty strings are left out of the site entirely, so never fill a field with a guess.",
+  "name": "Colorblot",
+  "base_url": "https://colorblot.store",
+  "tagline": "Color, by hand.",
+  "one_liner": "Handmade stone and bead jewellery and chenille wire flowers, made by hand in Bengaluru and shipped across India.",
+  "whatsapp": "917004009086",
+  "whatsapp_display": "+91 70040 09086",
+  "instagram": "colorblot_in",
+  "city": "Bengaluru",
+  "area": "Bellandur",
+  "region": "Karnataka",
+  "country": "IN",
+  "founded": "2026",
+  "drop_schedule": "New pieces drop on Fridays at 7pm.",
+  "shipping_time": "Each piece is dispatched within 2 days of your order and reaches you in 3–7 working days anywhere in India.",
+  "shipping_cost": "Shipping is ₹150 anywhere in India, and free on orders above ₹1,500.",
+  "payment_methods": "",
+  "returns_policy": "Custom pieces can't be returned, but we send you a photo of your finished piece for approval before it ships. If anything arrives damaged, message us on WhatsApp within 48 hours with a photo or unboxing video and we'll replace it free. Otherwise we don't offer returns or exchanges.",
+  "making_time": "Most pieces take Drishty two to three hours to make by hand.",
+  "analytics": {
+    "goatcounter_code": "",
+    "cloudflare_beacon_token": ""
+  },
+  "verification": {
+    "google": "beVhW_y_kxjjKLjJ541OLrbEl5L9g0Uu4Tz9HoWnbYc",
+    "bing": ""
+  },
+  "free_shipping_over": 1500,
+  "shipping_fee": 150
+}
