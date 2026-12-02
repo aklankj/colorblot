@@ -220,7 +220,7 @@ def org_ld():
       "address":{"@type":"PostalAddress","addressLocality":SITE["city"],"addressRegion":SITE["region"],"addressCountry":SITE["country"]},
       "areaServed":{"@type":"Country","name":"India"},
       "contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+" + WA,"availableLanguage":["English","Hindi"],"url":f"https://wa.me/{WA}"},
-      "sameAs":[f"https://instagram.com/{IG}"] + ([SITE["facebook"]] if SITE.get("facebook") else []),
+      "sameAs":[f"https://instagram.com/{IG}"] + [SITE[k] for k in ("facebook","google_profile") if SITE.get(k)],
       "knowsAbout":["handmade jewellery","semi-precious stone jewellery","freshwater pearl jewellery","Morse code bracelets","chenille wire flowers","kids craft workshops"],
       "priceRange": f"{rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}"}
     return d
@@ -356,7 +356,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
   <div><h2>Explore</h2><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
-  <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
+  <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
 <script src="{pg.asset('static/site.js')}" defer></script>
@@ -768,6 +768,7 @@ def build_policies():
 <h2>Shipping</h2><p>{esc(SITE['shipping_time'])}</p><p>{esc(SITE['shipping_cost'])}</p>
 <h2>Approval before we ship</h2><p>For custom pieces, we send you a photo of your finished piece on WhatsApp and only ship once you say it's right.</p>
 <h2>Returns &amp; damage</h2><p>{esc(SITE['returns_policy'])}</p>
+{('<h2>Bought from us?</h2><p>A short Google review helps a small handmade business get found. <a href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Leave a review on Google</a>.</p>') if SITE.get('google_review') else ''}
 <h2>How to order</h2><p>Every order happens on WhatsApp at {esc(SITE['whatsapp_display'])}. Send us the piece code, we confirm availability and the total, and share payment details.</p>
 <div class="cta">{wa_link("Hi Colorblot! I have a question about shipping: ", "Ask on WhatsApp", "policy")}</div></section>'''
     write(pg, layout(pg, "Shipping & returns | Colorblot",
