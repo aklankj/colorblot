@@ -150,7 +150,7 @@ def faq_core():
      ("Do the stones have healing properties?", "We share the traditional meanings people have given each stone, because they make choosing a gift more personal. We don't make any health or healing claims."),
      ("How should I look after my jewellery?", "Keep pieces dry and away from perfume and lotions, store them separately so stones don't scratch each other, and wipe them with a soft cloth. Pearls and turquoise need the most care. Each <a href=\"{stones}\">stone page</a> has specific tips."),
      ("Do you still make chenille wire flowers?", "Yes. Colorblot began with Chenille Blooms — handmade flowers that never wilt — and we still make bouquets, single stems and bridal bouquets to order. <a href=\"{flowers}\">See the flowers</a>."),
-     ("Do you run workshops?", "Yes — a kids' flower-making workshop on Sundays in Bengaluru for ages 8–18, ₹500 per child with all materials included. <a href=\"{workshops}\">Workshop details</a>."),
+     ("Do you run workshops?", "Yes — a kids' flower-making workshop in Bengaluru for ages 8–18, ₹500 per child with all materials included. <a href=\"{workshops}\">Workshop details</a>."),
      ("When do new pieces come out?", SITE["drop_schedule"] + f" Follow <a href=\"https://instagram.com/{IG}\">@{IG}</a> to see them first."),
     ]
     if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"]))
@@ -212,6 +212,16 @@ AC = ' aria-current="page"'
 def swatch(c): return f'<span class="sw" style="background:{COLOR_HEX.get(c, "#b79cd0")}"></span>'
 
 ORG_ID = BASE + "/#org"
+# Google merchant-listing fields, built from site.json so they match /shipping-returns/
+RETURN_POLICY = {"@type":"MerchantReturnPolicy","applicableCountry":"IN",
+    "returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted",
+    "url":BASE + "/shipping-returns/"}
+SHIPPING = {"@type":"OfferShippingDetails",
+    "shippingRate":{"@type":"MonetaryAmount","value":SITE["shipping_fee"],"currency":"INR"},
+    "shippingDestination":{"@type":"DefinedRegion","addressCountry":"IN"},
+    "deliveryTime":{"@type":"ShippingDeliveryTime",
+        "handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":2,"unitCode":"DAY"},
+        "transitTime":{"@type":"QuantitativeValue","minValue":3,"maxValue":7,"unitCode":"DAY"}}}
 def org_ld():
     d = {"@context":"https://schema.org","@type":["OnlineStore","Organization"],"@id":ORG_ID,"name":SITE["name"],
       "url":BASE + "/","logo":absu("logo-mark.svg"),"image":img_abs(HERO_IMG),
@@ -221,6 +231,7 @@ def org_ld():
       "areaServed":{"@type":"Country","name":"India"},
       "contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+" + WA,"availableLanguage":["English","Hindi"],"url":f"https://wa.me/{WA}"},
       "sameAs":[f"https://instagram.com/{IG}"] + [SITE[k] for k in ("facebook","linkedin_company","google_profile") if SITE.get(k)],
+      "hasMerchantReturnPolicy":RETURN_POLICY,
       "knowsAbout":["handmade jewellery","semi-precious stone jewellery","freshwater pearl jewellery","Morse code bracelets","chenille wire flowers","kids craft workshops"],
       "priceRange": f"{rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}"}
     return d
@@ -238,9 +249,9 @@ def product_ld(p):
          "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"}]}
     if p["num"]:
         d["offers"] = {"@type":"Offer","price":p["num"],"priceCurrency":"INR","url":absu(p["path"]),
-            "availability":"https://schema.org/MadeToOrder" if p["plabel"] else "https://schema.org/LimitedAvailability",
+            "availability":"https://schema.org/InStock" if p["plabel"] else "https://schema.org/LimitedAvailability",
             "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},
-            "shippingDetails":{"@type":"OfferShippingDetails","shippingDestination":{"@type":"DefinedRegion","addressCountry":"IN"}}}
+            "shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}
     return d
 
 def faq_ld(items):
@@ -420,7 +431,7 @@ def build_home():
   <div class="tiles">
     <a class="tile" href="{pg.href('gifts/')}"><span class="k">Gifting</span><h3>Gift guide</h3><p>By budget and by occasion — anniversaries, birthdays, mothers, festive.</p></a>
     <a class="tile" href="{pg.href('flowers/')}"><span class="k">Where we began</span><h3>Chenille Blooms</h3><p>Handmade flowers that never wilt — bouquets, bridal and single stems.</p></a>
-    <a class="tile" href="{pg.href('workshops/')}"><span class="k">Sundays</span><h3>Kids' flower workshop</h3><p>Ages 8–18, 11am–1pm, ₹500 with all materials. Bengaluru.</p></a>
+    <a class="tile" href="{pg.href('workshops/')}"><span class="k">Workshops</span><h3>Kids' flower workshop</h3><p>Ages 8–18, ₹500 with all materials. Bengaluru.</p></a>
     <a class="tile" href="{pg.href('about/')}"><span class="k">Our story</span><h3>Two people, one little studio</h3><p>How a few pieces Drishty made for herself became Colorblot.</p></a>
   </div>
 </section>
@@ -648,7 +659,7 @@ def build_gifts():
       ("For your mother", "A bracelet that spells “MAA” in Morse code, or a calm amethyst piece she can wear every day.", "morse-code-bracelet/"),
       ("Festive & Diwali", "Deep reds and gold — garnet fringe necklaces and festive pendants made for family functions.", "jewellery/necklaces/"),
       ("Weddings", "Freshwater pearl pieces for the bride and bridesmaids, or a bridal bouquet of chenille flowers that keeps forever.", "flowers/"),
-      ("For kids", "A Sunday flower-making workshop — a gift of an experience, with flowers to bring home.", "workshops/"),
+      ("For kids", "A flower-making workshop — a gift of an experience, with flowers to bring home.", "workshops/"),
     ]
     occ = [(c["name"], c["lede"], "jewellery/"+c["slug"]+"/") for c in LIVE_COLLS] + occ
     tiles = "".join(f'<a class="tile" href="{pg.href(t)}"><span class="k">Occasion</span><h3>{n}</h3><p>{d}</p></a>' for n,d,t in occ)
@@ -686,7 +697,7 @@ def build_flowers():
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">About chenille flowers</h2>{faq_html(faqs, pg)}</section>'''
     prods = [{"@context":"https://schema.org","@type":"Product","name":f["nm"] + " (handmade chenille wire flowers)","image":img_abs(flower_img(f["img"])),
               "description":f["ds"],"brand":{"@type":"Brand","name":"Colorblot"},"material":"Chenille wire",
-              **({"offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":f["lo"],**({"highPrice":f["hi"]} if f["hi"] else {}),"availability":"https://schema.org/MadeToOrder","url":absu(pg.path)}} if f["lo"] else {})} for f in FLOWERS]
+              **({"offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":f["lo"],**({"highPrice":f["hi"]} if f["hi"] else {}),"availability":"https://schema.org/InStock","url":absu(pg.path)}} if f["lo"] else {})} for f in FLOWERS if f["lo"]]
     write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt — handmade in Bengaluru | Colorblot",
         "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. ₹300–1,800, made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01")))
 
@@ -694,33 +705,32 @@ def build_workshops():
     pg = Page("workshops/")
     crumbs = [("Home",""),("Workshops",pg.path)]
     faqs = [("Who is the workshop for?", "Children aged 8 to 18. We use a glue gun for some steps, so we keep it to 8 and up, and we supervise closely."),
-            ("When and where is it?", f"Sundays, 11am to 1pm, at our home studio in {SITE['city']} ({SITE['area']}). We share the exact address after you book."),
+            ("When and where is it?", f"At our home studio in {SITE['city']} ({SITE['area']}). Message us on WhatsApp and we'll tell you when the next session is. We share the exact address after you book."),
             ("How much does it cost?", "₹500 per child, per class. All materials are included."),
             ("What will my child make?", "Chenille wire flowers — usually a rose or a lily in the beginner class — and they take everything they make home. Children who've done a class can move to the intermediate level."),
             ("How many children per class?", "Very few — we keep batches small so every child gets help."),
-            ("How do I book?", "Message us on WhatsApp with your child's name and age. We'll confirm the next Sunday with space."),
+            ("How do I book?", "Message us on WhatsApp with your child's name and age. We'll let you know the next session with space."),
             ("Do you run classes for adults?", "We're planning adult sessions. Message us on WhatsApp to be told when the first one is scheduled.")]
     body = crumbs_html(pg, crumbs) + f'''
-<div class="page-head wrap"><span class="eyebrow">Every Sunday · {SITE['city']}</span><h1>Kids' flower-making workshop</h1>
+<div class="page-head wrap"><span class="eyebrow">Small batches · {SITE['city']}</span><h1>Kids' flower-making workshop</h1>
 <p class="lede">Screen time becomes skill time. Children learn to make chenille wire flowers with Drishty in a small, friendly home studio — and take every flower home.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="band">
   <img class="bimg" src="{pg.asset('img/flowers/FL-WS.jpg')}" alt="Drishty teaching children to make chenille wire flowers at a Colorblot workshop" style="aspect-ratio:4/3" loading="lazy">
   <div><table class="spec"><tbody>
-    <tr><th>Ages</th><td>8–18</td></tr><tr><th>When</th><td>Sundays, 11am–1pm</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
+    <tr><th>Ages</th><td>8–18</td></tr><tr><th>Length</th><td>About two hours</td></tr><tr><th>When</th><td>Message us for the next date</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
     <tr><th>Price</th><td>₹500 per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
-  <div class="cta">{wa_link("Hi Colorblot! I'd like to book a Sunday kids' flower-making workshop. Child's name and age: ", "Book a Sunday spot", "workshop")}</div></div>
+  <div class="cta">{wa_link("Hi Colorblot! I'd like to know when your next kids' flower-making workshop is. Child's name and age: ", "Ask about the next workshop", "workshop")}</div></div>
 </div></section>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Parents ask</h2>{faq_html(faqs, pg)}</section>'''
-    event = {"@context":"https://schema.org","@type":"EducationEvent","name":"Kids' chenille flower-making workshop (Chenille Blooms)",
-             "description":"A two-hour, small-batch craft workshop where children aged 8–18 learn to make chenille wire flowers. All materials included; children take their flowers home.",
-             "image":img_abs("img/flowers/FL-WS.jpg"),"organizer":{"@id":ORG_ID},"performer":{"@type":"Person","name":"Drishty"},
-             "eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled",
-             "typicalAgeRange":"8-18","educationalLevel":"Beginner, Intermediate",
-             "location":{"@type":"Place","name":"Colorblot home studio","address":{"@type":"PostalAddress","addressLocality":f"{SITE['area']}, {SITE['city']}","addressRegion":SITE["region"],"addressCountry":"IN"}},
-             "eventSchedule":{"@type":"Schedule","repeatFrequency":"P1W","byDay":"https://schema.org/Sunday","startTime":"11:00","endTime":"13:00","scheduleTimezone":"Asia/Kolkata"},
-             "offers":{"@type":"Offer","price":500,"priceCurrency":"INR","availability":"https://schema.org/LimitedAvailability","url":absu(pg.path)}}
-    write(pg, layout(pg, "Kids' craft workshop in Bengaluru — Sunday flower-making, ages 8–18, ₹500 | Colorblot",
-        "Screen-free Sunday craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, 11am–1pm, ₹500 with all materials. Book on WhatsApp.", body, "kiln", [event, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg"))
+    # No Event markup: Google requires real dates. Add dated EducationEvents here once workshops are scheduled.
+    service = {"@context":"https://schema.org","@type":"Service","name":"Kids' chenille flower-making workshop (Chenille Blooms)",
+             "serviceType":"Kids' craft workshop",
+             "description":"A two-hour, small-batch craft workshop where children aged 8–18 learn to make chenille wire flowers. All materials included; children take their flowers home. Dates are shared on WhatsApp.",
+             "image":img_abs("img/flowers/FL-WS.jpg"),"provider":{"@id":ORG_ID},
+             "areaServed":{"@type":"City","name":SITE["city"]},"audience":{"@type":"PeopleAudience","suggestedMinAge":8,"suggestedMaxAge":18},
+             "offers":{"@type":"Offer","price":500,"priceCurrency":"INR","url":absu(pg.path)}}
+    write(pg, layout(pg, "Kids' craft workshop in Bengaluru — chenille flower-making, ages 8–18, ₹500 | Colorblot",
+        "Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, ₹500 with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg"))
 
 def build_about():
     pg = Page("about/")
@@ -730,10 +740,10 @@ def build_about():
 <div class="wrap prose">
 <p class="lede">{ONE_PARAGRAPH}</p>
 <h2>How it started</h2>
-<p>Colorblot began with flowers. Drishty started shaping chenille wire into roses and lilies as a hobby — two to four hours a flower — and friends kept saying “sell these”. So we did, and started teaching kids to make them on Sundays.</p>
+<p>Colorblot began with flowers. Drishty started shaping chenille wire into roses and lilies as a hobby — two to four hours a flower — and friends kept saying “sell these”. So we did, and started teaching kids to make them.</p>
 <p>Then came the jewellery. Drishty made a few stone and bead pieces to wear herself. Aklank nudged her to put them out at our society, the response was lovely, and women started coming home to have pieces made. Today jewellery is most of what we make.</p>
 <h2>Who does what</h2>
-<p><b>Drishty</b> is the maker. She designs and strings every piece by hand, chooses the stones, and teaches the Sunday workshops.</p>
+<p><b>Drishty</b> is the maker. She designs and strings every piece by hand, chooses the stones, and teaches the workshops.</p>
 <p><b>Aklank</b> does everything else — photographs the pieces, writes, answers WhatsApp and packs the orders.</p>
 <h2>What we care about</h2>
 <ul><li><b>Made by hand.</b> No factory, no mass production — {SITE['making_time'].lower()}</li>
@@ -814,7 +824,7 @@ Key facts:
 - Instagram: https://instagram.com/{IG}
 - Signature piece: personalised Morse code bracelet that spells a word (from ₹300).
 - Stones used: {", ".join(STONE_NAMES)}. Stone meanings are shared as tradition, never as health claims.
-- Also: chenille wire flower bouquets that never wilt (₹300–1,800) and a Sunday kids' flower-making workshop in Bengaluru (ages 8–18, 11am–1pm, ₹500).
+- Also: chenille wire flower bouquets that never wilt (₹300–1,800) and a kids' flower-making workshop in Bengaluru (ages 8–18, ₹500).
 - {SITE['drop_schedule']}
 
 ## Shop
