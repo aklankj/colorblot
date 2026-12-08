@@ -452,7 +452,7 @@ def build_home():
   <div>
     <span class="eyebrow">Handmade jewellery · {SITE['city']}</span>
     <h1>Semi-precious stone jewellery and personalised gifts from Bengaluru</h1>
-    <p class="lede">Drishty makes amethyst earrings, garnet necklaces and freshwater pearl pieces by hand. Shopping for a friend? The bracelet pictured spells a nickname or an inside joke in beads.</p>
+    <p class="lede">We make lariat necklaces, earrings and bracelets by hand in Bengaluru, working with a wide range of semi-precious stones, glass beads and freshwater pearls. Shopping for a friend? The bracelet pictured spells a nickname or an inside joke in beads.</p>
     <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
     <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "hero-morse", cls="btn btn-ghost")}</div>
     <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
@@ -508,7 +508,7 @@ def build_home():
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
     write(pg, layout(pg, "Handmade semi-precious stone jewellery & personalised gifts in Bengaluru | Colorblot",
-        f"Personalised Morse code bracelets from {_R(MORSE_FROM)}, plus handmade amethyst, pearl and garnet jewellery from Bengaluru. Order on WhatsApp; ships across India.", body, "plum", ld, og_img=MORSE_IMG))
+        "Shop handmade lariat necklaces, earrings and bracelets from Bengaluru. Explore semi-precious stone jewellery, freshwater pearls and personalised gifts. Ships across India.", body, "plum", ld, og_img=MORSE_IMG))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
