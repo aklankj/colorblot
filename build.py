@@ -508,7 +508,7 @@ def build_home():
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
     write(pg, layout(pg, "Handmade semi-precious stone jewellery & personalised gifts in Bengaluru | Colorblot",
-        "Shop handmade lariat necklaces, earrings and bracelets from Bengaluru. Explore semi-precious stone jewellery, freshwater pearls and personalised gifts. Ships across India.", body, "plum", ld, og_img=MORSE_IMG))
+        "Shop handmade lariat necklaces, earrings and bracelets from Bengaluru. Explore semi-precious stones, freshwater pearls and personalised gifts.", body, "plum", ld, og_img=MORSE_IMG))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
