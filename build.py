@@ -180,7 +180,46 @@ def slugify(s):
 
 def rupee(n): return "₹" + f"{int(n):,}"
 
+# Photo-verified colours and copy for the earring product pages and shopping feeds.
+EARRING_DETAILS = {
+    "CB-E01": ("Black/Gold",
+        "Black glass beads hang in strands from round, gold-tone brass filigree in these dreamcatcher chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E02": ("Gold",
+        "Openwork swallow charms in gold-tone brass hang from these bird-shaped drop earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E03": ("Gold",
+        "Round brass coin drops give these dangling earrings their gold colour. Handmade by Drishty in Bengaluru."),
+    "CB-E04": ("White",
+        "White freshwater baroque pearls give these drop earrings their irregular shapes and soft lustre. Handmade by Drishty in Bengaluru."),
+    "CB-E05": ("Grey/Gold",
+        "Grey pearls sit above dangling brass coins in these long, gold-tone drop earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E06": ("Turquoise/White",
+        "Turquoise-coloured floral cubes sit above small white drops in these handmade earrings with turquoise and ceramic. Handmade by Drishty in Bengaluru."),
+    "CB-E07": ("Deep red/Gold",
+        "Deep red glass and gold-tone brass flowers hang along fine chains in these floral drop earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E08": ("Brown/Gold",
+        "Smoky brown stone beads and brass filigree form a slender pair of dangling earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E09": ("White/Golden yellow",
+        "White baroque pearl drops hang below golden-yellow citrine in these beaded earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E10": ("Teal/White",
+        "Teal glass beads hang in parallel strands with pale pearl accents in these chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E11": ("Olive green/Gold",
+        "Olive-green glass beads form a line above each gold-tone brass coin in these drop earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E12": ("Magenta/Gold",
+        "Bright magenta glass beads meet small gold-tone brass details in these dangling earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E13": ("Lavender",
+        "Lavender amethyst and glass beads hang in graduated strands in these chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E14": ("Navy blue",
+        "Deep navy-blue beads hang in parallel strands in these chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E15": ("Lavender",
+        "Pale lavender beads hang in several strands with darker accents at the ends in these chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E16": ("Blue",
+        "Blue glass beads hang in staggered strands from an open diamond-shaped frame in these chandelier earrings. Handmade by Drishty in Bengaluru."),
+    "CB-E17": ("Lavender/Purple",
+        "Pale lavender beads and deeper purple drops hang in graduated strands in these beaded earrings. Handmade by Drishty in Bengaluru."),
+}
+
 for p in CATALOG:
+    p["display_color"], p["description"] = EARRING_DETAILS.get(p["code"], (p["color"], ""))
     p["slug"] = slugify(p["title"])
     p["path"] = f"jewellery/{p['slug']}/"
     if p.get("type"): p["price"] = gp(p["type"], p["tier"]) or 0   # one price per type + material, from prices.json
@@ -261,7 +300,7 @@ def product_ld(p):
     d = {"@context":"https://schema.org","@type":"Product","@id":absu(p["path"]) + "#product","name":p["title"],"sku":p["code"],
          "url":absu(p["path"]),"image":[img_abs(i) for i in p["imgs"]] or [img_abs(p["thumb"])],
          "description":plain(product_desc(p)),"category":"Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]],
-         "material":p["material"],"color":p["color"],"brand":{"@type":"Brand","name":SITE["name"]},
+         "material":p["material"],"color":p["display_color"],"brand":{"@type":"Brand","name":SITE["name"]},
          "manufacturer":{"@id":ORG_ID},
          "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"}]}
     if p["num"]:
@@ -278,6 +317,8 @@ def faq_ld(items):
 def plain(h): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h)).strip()
 
 def product_desc(p):
+    if p["description"]:
+        return f"<p>{esc(p['description'])}</p>"
     kind = {"Necklace":"A handmade necklace","Earrings":"Handmade earrings","Bracelet":"A handmade bracelet"}[p["cat"]]
     mat = p["material"].replace(" & ", " and ")
     mat = mat[0].lower() + mat[1:]
@@ -552,7 +593,7 @@ def build_products():
       <tr><th>Made in</th><td>{esc({'Glass':'Glass beads','Gemstone':'Natural stone','Pearl':'Freshwater pearl'}.get(p.get('tier'), p.get('tier') or '—'))}</td></tr>
       <tr><th>Materials</th><td>{esc(p['material'])}</td></tr>
       <tr><th>Stones</th><td>{stones_rows}</td></tr>
-      <tr><th>Colour</th><td>{swatch(p['color'])} {esc(p['color'])}</td></tr>
+      <tr><th>Colour</th><td>{swatch(p['color'])} {esc(p['display_color'])}</td></tr>
       <tr><th>Price</th><td>{p['price_text']}</td></tr>
       <tr><th>Made</th><td>By hand, by Drishty, in {SITE['city']}</td></tr>
       <tr><th>Delivery</th><td>Ships across India</td></tr>
@@ -832,7 +873,7 @@ def build_machine_files():
     robots.append(f"Sitemap: {absu('sitemap.xml')}")
     open(os.path.join(DIST, "robots.txt"), "w").write("\n".join(robots) + "\n")
 
-    cat_lines = lambda key: "\n".join(f"- [{p['title']}]({absu(p['path'])}): {p['material']}, {p['color'].lower()}. {p['price_text']}. Code {p['code']}." for p in CATALOG if p["cat"] == key)
+    cat_lines = lambda key: "\n".join(f"- [{p['title']}]({absu(p['path'])}): {p['material']}, {p['display_color'].lower()}. {p['price_text']}. Code {p['code']}." for p in CATALOG if p["cat"] == key)
     llms = f"""# Colorblot
 
 > {ONE_PARAGRAPH}
@@ -934,12 +975,12 @@ def build_feeds():
     for p in CATALOG:
         if not p.get("num"): continue
         kind = {"Necklace":"necklace","Earrings":"earrings","Bracelet":"bracelet"}[p["cat"]]
-        desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
+        desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['display_color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
         title = p["title"] + (" — handmade, " + p["material"].lower() if len(p["title"]) < 60 else "")
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["color"]))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
