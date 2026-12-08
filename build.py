@@ -450,11 +450,11 @@ def build_home():
     body = f'''
 <div class="hero wrap"><div class="hero-grid">
   <div>
-    <span class="eyebrow">Our signature piece · made by hand in {SITE['city']}</span>
-    <h1>A bracelet that says <em>something only you know</em>.</h1>
-    <p class="lede">The Colorblot Morse code bracelet spells a name, a date, “MAA” or “LOVE” in beads, as dots and dashes. Drishty strings every one by hand, in the word and colours you choose, and it ships anywhere in India.</p>
+    <span class="eyebrow">Handmade jewellery · {SITE['city']}</span>
+    <h1>Semi-precious stone jewellery and personalised gifts from Bengaluru</h1>
+    <p class="lede">Drishty makes amethyst earrings, garnet necklaces and freshwater pearl pieces by hand. Shopping for a friend? The bracelet pictured spells a nickname or an inside joke in beads.</p>
     <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
-    <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Spell your word</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "hero-morse", cls="btn btn-ghost")}</div>
+    <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "hero-morse", cls="btn btn-ghost")}</div>
     <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
   </div>
   <div class="hero-art"><span class="blot b1"></span><span class="blot b2"></span><span class="blot b3"></span>
@@ -462,6 +462,11 @@ def build_home():
     <span class="stamp"><img src="{pg.asset('logo-mark.svg')}" alt="">Made by hand</span></div>
 </div></div>
 
+<section class="wrap"><h2>Shop by stone or occasion</h2><div class="tiles">
+<a class="tile" href="{pg.href('stones/amethyst/')}"><h3>Amethyst jewellery</h3><p>Explore lavender earrings and necklaces, including designs that pair amethyst with glass.</p></a>
+<a class="tile" href="{pg.href('stones/garnet/')}"><h3>Garnet jewellery</h3><p>Deep red stones for a January birthday.</p></a>
+<a class="tile" href="{pg.href('stones/freshwater-pearl/')}"><h3>Freshwater pearl jewellery</h3><p>Shop pearl earrings and necklaces.</p></a>
+<a class="tile" href="{pg.href('gifts/')}"><h3>Jewellery gifts by budget</h3><p>Choose a Secret Santa present or a personalised birthday gift.</p></a></div></section>
 {coll_band(pg)}
 <section class="wrap" aria-labelledby="pieces">
   <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
@@ -502,7 +507,7 @@ def build_home():
   </div></div>
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
-    write(pg, layout(pg, "Colorblot — Personalised Morse code bracelets & handmade jewellery from Bengaluru",
+    write(pg, layout(pg, "Handmade semi-precious stone jewellery & personalised gifts in Bengaluru | Colorblot",
         f"Personalised Morse code bracelets from {_R(MORSE_FROM)}, plus handmade amethyst, pearl and garnet jewellery from Bengaluru. Order on WhatsApp; ships across India.", body, "plum", ld, og_img=MORSE_IMG))
 
 def morse_demo(word):
@@ -666,7 +671,7 @@ def build_morse():
     <div class="price">From {_R(MORSE_FROM)}</div>
     <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
     <div class="morse-demo">{morse_demo("MAA")}</div></div>
-    <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Spell your word</a></div>
+    <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Personalise a bracelet</a></div>
     <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass or natural stone beads, your choice</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)}</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
@@ -712,7 +717,8 @@ def build_gifts():
     pg = Page("gifts/")
     crumbs = [("Home",""),("Gift guide",pg.path)]
     under = [p for p in CATALOG if 0 < p["num"] <= 500]
-    mid = [p for p in CATALOG if 500 < p["num"]]
+    mid = [p for p in CATALOG if 500 < p["num"] <= 1000]
+    premium = [p for p in CATALOG if p["num"] > 1000]
     req = [p for p in CATALOG if not p["num"]]
     festive = [p for p in CATALOG if p["color"] == "Deep Red"]
     occ = [
@@ -723,21 +729,24 @@ def build_gifts():
       ("Weddings", "Freshwater pearl pieces for the bride and bridesmaids, or a bridal bouquet of chenille flowers that keeps forever.", "flowers/"),
       ("For kids", "A flower-making workshop — a gift of an experience, with flowers to bring home.", "workshops/"),
     ]
+    reasons = {"CB-E02": "For someone who wears small drops: a gold-tone swallow in openwork brass.", "CB-B07": "For a best friend: spell your private nickname in beads.", "CB-E13": "For someone who loves statement earrings: lavender amethyst and glass in graduating strands."}
+    by_code = {p["code"]: p for p in CATALOG}
+    picks = "".join(f'<a class="tile" href="{pg.href(item["path"])}"><h3>{esc(item["title"])} · {esc(item["price_text"])}</h3><p>{reason}</p></a>' for code, reason in reasons.items() if (item := by_code.get(code)) and 0 < item["num"] <= 1000)
     occ = [(c["name"], c["lede"], "jewellery/"+c["slug"]+"/") for c in LIVE_COLLS] + occ
     tiles = "".join(f'<a class="tile" href="{pg.href(t)}"><span class="k">Occasion</span><h3>{n}</h3><p>{d}</p></a>' for n,d,t in occ)
     body = crumbs_html(pg, crumbs) + f'''
-<div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade gifts that mean something</h1>
+<div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts for ₹500 or less and up to ₹1,000</h1>
 <p class="lede">Every Colorblot piece is made by hand in {SITE['city']} and ships across India. Here they are by occasion and by budget — or have something personalised made.</p></div>
-<section class="wrap" style="padding-top:.5rem"><div class="tiles">{tiles}</div></section>
-<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Gifts under ₹500</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
-<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>₹500 to ₹{PRICE_MAX:,}</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
-<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>Freshwater pearl pieces</h2><p>Priced individually — ask on WhatsApp.</p></div></div>{grid(pg, req)}</section>
+<section class="wrap" style="padding-top:.5rem"><h2>Three gifts for different tastes</h2><div class="tiles">{picks}</div><h2>Shop by occasion</h2><div class="tiles">{tiles}</div></section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Over ₹500 and up to ₹1,000</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
 <section class="wrap"><div class="band"><div><span class="eyebrow">Personalised</span><h2>Make it theirs</h2><p>Choose their birthstone, add letter beads, a charm, or a word in Morse code, and a gift box with a note.</p>
 <div class="cta"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design a gift</a>{wa_link("Hi Colorblot! I'm looking for a gift. It's for: ", "Ask us for ideas", "gift", cls="btn btn-ghost")}</div></div>
 <img class="bimg" src="{pg.asset('img/CB-E09__1.jpg')}" alt="Baroque pearl and citrine earrings by Colorblot" loading="lazy"></div></section>'''
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Handmade jewellery gift guide — Colorblot","url":absu(pg.path),
-          "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(under+mid+req)]}}]
-    write(pg, layout(pg, "Handmade jewellery gift guide — under ₹500, anniversaries, birthdays | Colorblot",
+          "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(under+mid+premium+req)]}}]
+    write(pg, layout(pg, "Handmade jewellery gifts up to ₹1,000 — birthdays & Secret Santa | Colorblot",
         f"Handmade jewellery gifts by occasion and budget: {len(under)} pieces under ₹500, personalised Morse code bracelets and birthstone jewellery. Ships across India.", body, "plum", ld))
 
 def build_flowers():
