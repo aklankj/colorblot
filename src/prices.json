@@ -1,0 +1,206 @@
+{
+ "_readme": "One list price for each type of piece in each material (glass, gemstone, pearl). Mirrors the Prices tab of the Colorblot Studio app. null = price on request. build.py reads every price on the site from here: catalogue pieces (by their type + tier in catalog.js), the Morse bracelet, flowers and the workshop.",
+ "source": "Colorblot Studio app, Prices tab, 8 Dec 2026",
+ "rows": [
+  {
+   "type": "Drop earrings",
+   "tier": "Glass",
+   "price": 250
+  },
+  {
+   "type": "Drop earrings",
+   "tier": "Gemstone",
+   "price": 350
+  },
+  {
+   "type": "Drop earrings",
+   "tier": "Pearl",
+   "price": 700
+  },
+  {
+   "type": "Chandelier earrings",
+   "tier": "Glass",
+   "price": 450
+  },
+  {
+   "type": "Chandelier earrings",
+   "tier": "Gemstone",
+   "price": 650
+  },
+  {
+   "type": "Chandelier earrings",
+   "tier": "Pearl",
+   "price": 900
+  },
+  {
+   "type": "Single bracelet",
+   "tier": "Glass",
+   "price": 250
+  },
+  {
+   "type": "Single bracelet",
+   "tier": "Gemstone",
+   "price": 450
+  },
+  {
+   "type": "Single bracelet",
+   "tier": "Pearl",
+   "price": 750
+  },
+  {
+   "type": "Bracelet stack or pair",
+   "tier": "Glass",
+   "price": 500
+  },
+  {
+   "type": "Bracelet stack or pair",
+   "tier": "Gemstone",
+   "price": 900
+  },
+  {
+   "type": "Bracelet stack or pair",
+   "tier": "Pearl",
+   "price": 1300
+  },
+  {
+   "type": "Morse bracelet",
+   "tier": "Glass",
+   "price": 400
+  },
+  {
+   "type": "Morse bracelet",
+   "tier": "Gemstone",
+   "price": 550
+  },
+  {
+   "type": "Morse bracelet",
+   "tier": "Pearl",
+   "price": 900
+  },
+  {
+   "type": "Dainty necklace",
+   "tier": "Glass",
+   "price": 550
+  },
+  {
+   "type": "Dainty necklace",
+   "tier": "Gemstone",
+   "price": 900
+  },
+  {
+   "type": "Dainty necklace",
+   "tier": "Pearl",
+   "price": 1200
+  },
+  {
+   "type": "Bead-strung necklace",
+   "tier": "Glass",
+   "price": 950
+  },
+  {
+   "type": "Bead-strung necklace",
+   "tier": "Gemstone",
+   "price": 1500
+  },
+  {
+   "type": "Bead-strung necklace",
+   "tier": "Pearl",
+   "price": 2000
+  },
+  {
+   "type": "Statement / fringe necklace",
+   "tier": "Glass",
+   "price": null
+  },
+  {
+   "type": "Statement / fringe necklace",
+   "tier": "Gemstone",
+   "price": 1050
+  },
+  {
+   "type": "Statement / fringe necklace",
+   "tier": "Pearl",
+   "price": null
+  },
+  {
+   "type": "Lariat",
+   "tier": "Glass",
+   "price": 550
+  },
+  {
+   "type": "Lariat",
+   "tier": "Gemstone",
+   "price": 1050
+  },
+  {
+   "type": "Lariat",
+   "tier": "Pearl",
+   "price": null
+  },
+  {
+   "type": "Necklace + earring set",
+   "tier": "Glass",
+   "price": 650
+  },
+  {
+   "type": "Necklace + earring set",
+   "tier": "Gemstone",
+   "price": 1050
+  },
+  {
+   "type": "Necklace + earring set",
+   "tier": "Pearl",
+   "price": 1800
+  },
+  {
+   "type": "Bag chain",
+   "tier": "Glass",
+   "price": 450
+  },
+  {
+   "type": "Bag chain",
+   "tier": "Gemstone",
+   "price": 600
+  },
+  {
+   "type": "Bag chain",
+   "tier": "Pearl",
+   "price": 800
+  },
+  {
+   "type": "Flower stem",
+   "tier": "Chenille",
+   "price": 400
+  },
+  {
+   "type": "Rose stem",
+   "tier": "Chenille",
+   "price": 600
+  },
+  {
+   "type": "Flower in a pot",
+   "tier": "Chenille",
+   "price": 950
+  },
+  {
+   "type": "Bouquet",
+   "tier": "Chenille",
+   "price": 2000
+  },
+  {
+   "type": "Sakura bonsai",
+   "tier": "Chenille",
+   "price": 1200
+  },
+  {
+   "type": "Kids workshop (per child)",
+   "tier": "—",
+   "price": 600
+  },
+  {
+   "type": "Custom piece",
+   "tier": "—",
+   "price": null
+  }
+ ]
+}

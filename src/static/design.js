@@ -5,7 +5,8 @@
   var STONES = window.CB_STONES || [];
   var rupee = function(n){return "₹" + n.toLocaleString("en-IN")};
   var TYPES = [["Bracelet","Bracelet"],["Necklace","Necklace"],["Earrings","Earrings"]];
-  var TIERBASE = {Bracelet:{beaded:200,semi:400,pearl:null},Necklace:{beaded:550,semi:1050,pearl:null},Earrings:{beaded:200,semi:300,pearl:null}};
+  /* base prices per type and tier come from src/prices.json via build.py */
+  var TIERBASE = window.CB_TIERBASE || {Bracelet:{beaded:250,semi:450,pearl:750},Necklace:{beaded:550,semi:900,pearl:1200},Earrings:{beaded:250,semi:350,pearl:700}};
   var IDEAS_BASE = [["minimal","Dainty & minimal"],["layered","Double-layered"],["statement","Bold & statement"]];
   var IDEAS_NECK = IDEAS_BASE.concat([["lariat","Lariat / Y-drop"]]);
   var CLASPS = [["lobster","Lobster clasp","Secure, easy one-handed"],["toggle","Toggle (bar & ring)","Fastens at the front"],["memory","Memory wire","No clasp — fits any wrist"],["shook","S-hook","Elegant vintage hook"]];
@@ -40,7 +41,7 @@
     $("#morseField").hidden = !morseOn;
     var word = $("#morseWord").value.trim();
     $("#morseOut").textContent = morseOn && word ? toMorse(word) : "";
-    var base = TIERBASE[sel.type][stone.tier], extrasTotal = 0, exNames = [];
+    var base = TIERBASE[sel.type][stone.tier]; if (base === undefined) base = null; var extrasTotal = 0, exNames = [];
     EXTRAS.forEach(function(e){ if(sel.extras[e[0]]){ exNames.push(e[1]); extrasTotal += e[2]; } });
     var ideaLabel = ideas.filter(function(i){return i[0]===sel.idea})[0][1];
     var claspLabel = CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1];

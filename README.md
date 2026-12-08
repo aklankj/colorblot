@@ -4,6 +4,7 @@
 This repo is connected to the Cloudflare Worker `green-shape-caac` (Workers Builds). Every push to `main` runs `python3 build.py`, then `npx wrangler deploy` publishes `dist/` to colorblot.store in about a minute. No zips.
 - Worker build settings: build command `python3 build.py`, deploy command `npx wrangler deploy`. Asset settings live in `wrangler.jsonc`.
 - Add a piece: add its entry to `src/catalog.js` and its photos to `src/img/`, commit, push.
+- Prices: every price on the site comes from `src/prices.json`, one price per type of piece and material (Glass / Gemstone / Pearl, Chenille for flowers). It mirrors the Prices tab of the Colorblot Studio app. A catalogue entry with `"type"` and `"tier"` takes its price from there (`null` = "Price on request"); the Morse bracelet, flowers, workshop and the "Design your piece" estimates read it too.
 - Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
 
 This folder rebuilds colorblot.store as 61 plain HTML pages so that Google, Bing, ChatGPT, Claude, Perplexity and Gemini can read the whole catalogue without running JavaScript.

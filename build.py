@@ -25,6 +25,17 @@ TODAY = datetime.date.today().isoformat()
 SITE = json.load(open(os.path.join(SRC, "site.json")))
 raw = open(os.path.join(SRC, "catalog.js")).read()
 CATALOG = json.loads(raw[raw.index("["): raw.rindex("]") + 1])
+PRICES = json.load(open(os.path.join(SRC, "prices.json")))["rows"]
+def gp(t, tier):
+    """list price for a type of piece in a material tier, from src/prices.json (None = price on request)"""
+    for r in PRICES:
+        if r["type"] == t and r["tier"] == tier: return r["price"]
+    return None
+_R = lambda n: "₹" + f"{int(n):,}"
+MORSE_FROM, MORSE_STONE, MORSE_PEARL = gp("Morse bracelet","Glass"), gp("Morse bracelet","Gemstone"), gp("Morse bracelet","Pearl")
+WORKSHOP = gp("Kids workshop (per child)", "—")
+STEM_LO, STEM_HI = gp("Flower stem","Chenille"), gp("Rose stem","Chenille")
+POT, BOUQUET, BONSAI = gp("Flower in a pot","Chenille"), gp("Bouquet","Chenille"), gp("Sakura bonsai","Chenille")
 BASE = SITE["base_url"].rstrip("/")
 WA = SITE["whatsapp"]
 IG = SITE["instagram"]
@@ -93,7 +104,8 @@ DESIGN_ONLY = [
 COLOR_HEX = {"Lavender":"#b79cd0","Deep Red":"#9e3b44","Deep Sea":"#3fa9b5","Deep Blue":"#3b4f8c","Pearl":"#ece3d2",
  "Gold":"#c9a24b","Rose":"#e3b6c4","Moonlight":"#dfe3ea","Clear":"#e9eef2","Earth":"#9a7b57","Pink":"#d46aa0",
  "Black & Gold":"linear-gradient(135deg,#2b2b2b 50%,#c9a24b 50%)","Earth & Gold":"linear-gradient(135deg,#9a7b57 50%,#c9a24b 50%)",
- "Pearl & Gold":"linear-gradient(135deg,#ece3d2 50%,#c9a24b 50%)","Multi":"conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)","Custom":"#7B4B6A"}
+ "Pearl & Gold":"linear-gradient(135deg,#ece3d2 50%,#c9a24b 50%)","Multi":"conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)","Custom":"#7B4B6A",
+ "Green & Pearl":"linear-gradient(135deg,#2e8b57 50%,#ece3d2 50%)","Plum":"#5b2a4a"}
 
 # internal notes in catalog.js -> what a customer should read (anything not listed stays private)
 PUBLIC_NOTES = {
@@ -102,6 +114,7 @@ PUBLIC_NOTES = {
  "Dainty, delicate": "Dainty and delicate — easy to wear every day.",
  "Long layering chain": "A long chain made for layering.",
  "Festive": "A festive piece for weddings, Diwali and family functions.",
+ "Fringe / statement": "A statement fringe necklace — strands of beads that move when you do.",
  "Pair": "Sold as a pair.",
  "Sold singly or as a stack; retake without watch": "Sold singly or as a stack.",
  "SIGNATURE · spells a word in Morse code": "Our signature piece — it spells a word of your choice in Morse code.",
@@ -129,12 +142,12 @@ def coll_items(c): return [p for p in CATALOG if c["tag"] in p.get("tags", [])]
 LIVE_COLLS = [c for c in COLLECTIONS if c["live"] and coll_items(c)]
 
 FLOWERS = [
- dict(img="FL-01", nm="Signature Bouquet", pr="₹1,000–1,800", lo=1000, hi=1800, ds="A full bouquet of handmade chenille blooms — roses, lilies and more, arranged to your colours."),
- dict(img="FL-03", nm="Pastel Bouquet", pr="₹1,000–1,800", lo=1000, hi=1800, ds="Soft-toned mixed blooms for anniversaries, birthdays and new homes."),
+ dict(img="FL-01", nm="Signature Bouquet", pr=f"from {_R(BOUQUET)}", lo=BOUQUET, hi=None, ds="A full bouquet of handmade chenille blooms — roses, lilies and more, arranged to your colours."),
+ dict(img="FL-03", nm="Pastel Bouquet", pr=f"from {_R(BOUQUET)}", lo=BOUQUET, hi=None, ds="Soft-toned mixed blooms for anniversaries, birthdays and new homes."),
  dict(img="FL-02", nm="Bridal Bouquet", pr="Price on request", lo=None, hi=None, ds="Made for your wedding day, in your colours — and it keeps forever."),
- dict(img="FL-05", nm="Blooming Lotus (light-up)", pr="₹700–1,200", lo=700, hi=1200, ds="A lotus in a pot with a soft light inside."),
- dict(img="FL-06", nm="Sakura Bonsai", pr="from ₹1,200", lo=1200, hi=None, ds="A little cherry-blossom tree, petal by petal."),
- dict(img="FL-04", nm="Single Stems", pr="₹300–500", lo=300, hi=500, ds="A single rose, lily, orchid, lotus or sunflower."),
+ dict(img="FL-05", nm="Blooming Lotus (light-up)", pr=_R(POT), lo=POT, hi=None, ds="A lotus in a pot with a soft light inside."),
+ dict(img="FL-06", nm="Sakura Bonsai", pr=_R(BONSAI), lo=BONSAI, hi=None, ds="A little cherry-blossom tree, petal by petal."),
+ dict(img="FL-04", nm="Single Stems", pr=f"{_R(STEM_LO)}–{STEM_HI:,}", lo=STEM_LO, hi=STEM_HI, ds=f"A single lily, orchid, lotus or sunflower ({_R(STEM_LO)}), or a rose ({_R(STEM_HI)})."),
 ]
 
 def faq_core():
@@ -145,12 +158,12 @@ def faq_core():
      ("Is everything really handmade?", f"Yes. Drishty designs and strings every piece by hand. {SITE['making_time']}"),
      ("Do you ship outside Bengaluru?", "Yes — we ship across India."),
      ("Can I get a custom piece made?", "Yes. Use <a href=\"{design}\">Design your piece</a> to choose the type, stone, style and clasp, then send it to us on WhatsApp. We'll confirm the price before we start."),
-     ("What is a Morse code bracelet?", "A bracelet that spells a word — a name, “MAA”, “LOVE”, a date — in Morse code, using two kinds of beads for the dots and dashes. Only the wearer knows what it says. It starts at ₹300. <a href=\"{morse}\">More about it</a>."),
-     ("What do your pieces cost?", f"Earrings start at ₹{PRICE_MIN:,}, bracelets are around ₹400, and necklaces go up to about ₹{PRICE_MAX:,}. Freshwater pearl pieces are priced individually on WhatsApp."),
+     ("What is a Morse code bracelet?", "A bracelet that spells a word — a name, “MAA”, “LOVE”, a date — in Morse code, using two kinds of beads for the dots and dashes. Only the wearer knows what it says. It starts at " + _R(MORSE_FROM) + " in glass beads. <a href=\"{morse}\">More about it</a>."),
+     ("What do your pieces cost?", f"Each kind of piece has one price for everyone, set by what it's made of: glass beads, natural stone or freshwater pearl. Earrings are {cat_range('Earrings')}, bracelets {cat_range('Bracelet')} and necklaces {cat_range('Necklace')}." + (" A few one-off pieces are priced on WhatsApp." if any(not p['num'] for p in CATALOG) else "")),
      ("Do the stones have healing properties?", "We share the traditional meanings people have given each stone, because they make choosing a gift more personal. We don't make any health or healing claims."),
      ("How should I look after my jewellery?", "Keep pieces dry and away from perfume and lotions, store them separately so stones don't scratch each other, and wipe them with a soft cloth. Pearls and turquoise need the most care. Each <a href=\"{stones}\">stone page</a> has specific tips."),
      ("Do you still make chenille wire flowers?", "Yes. Colorblot began with Chenille Blooms — handmade flowers that never wilt — and we still make bouquets, single stems and bridal bouquets to order. <a href=\"{flowers}\">See the flowers</a>."),
-     ("Do you run workshops?", "Yes — a kids' flower-making workshop in Bengaluru for ages 8–18, ₹500 per child with all materials included. <a href=\"{workshops}\">Workshop details</a>."),
+     ("Do you run workshops?", "Yes — a kids' flower-making workshop in Bengaluru for ages 8–18, " + _R(WORKSHOP) + " per child with all materials included. <a href=\"{workshops}\">Workshop details</a>."),
      ("When do new pieces come out?", SITE["drop_schedule"] + f" Follow <a href=\"https://instagram.com/{IG}\">@{IG}</a> to see them first."),
     ]
     if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"]))
@@ -170,6 +183,7 @@ def rupee(n): return "₹" + f"{int(n):,}"
 for p in CATALOG:
     p["slug"] = slugify(p["title"])
     p["path"] = f"jewellery/{p['slug']}/"
+    if p.get("type"): p["price"] = gp(p["type"], p["tier"]) or 0   # one price per type + material, from prices.json
     p["num"] = int(p["price"]) if str(p["price"]).isdigit() else 0
     p["stones"] = [s for s in STONES if any(m in p["material"].lower() for m in s["match"])]
     if p["code"] == "CB-B07": p["path"] = "morse-code-bracelet/"  # the signature piece has its own page
@@ -178,6 +192,9 @@ for p in CATALOG:
     else: p["price_text"] = "Price on request"
 priced = [p["num"] for p in CATALOG if p["num"]]
 PRICE_MIN, PRICE_MAX = min(priced), max(priced)
+def cat_range(cat):
+    ns = [p["num"] for p in CATALOG if p["cat"] == cat and p["num"]]
+    return f"{rupee(min(ns))}–{rupee(max(ns))}" if ns else "priced on request"
 STONE_NAMES = sorted({s["n"] for p in CATALOG for s in p["stones"]})
 
 ONE_PARAGRAPH = (f"Colorblot is a small handmade jewellery brand from {SITE['city']}, India, run by Drishty, who makes every piece, "
@@ -392,14 +409,15 @@ def build_home():
     body = f'''
 <div class="hero wrap"><div class="hero-grid">
   <div>
-    <span class="eyebrow">Handmade in {SITE['city']}</span>
-    <h1>Stone &amp; bead jewellery, made <em>one at a time</em>.</h1>
-    <p class="lede">Every piece is strung by hand by Drishty — amethyst, freshwater pearl, turquoise, garnet and more. No two are quite alike, and every one ships across India.</p>
-    <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop the collection</a><a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-    <div class="facts"><span><b>{len(CATALOG)}</b>pieces this season</span><span><b>{rupee(PRICE_MIN)}+</b>everyday to heirloom</span><span><b>Pan-India</b>shipping</span></div>
+    <span class="eyebrow">Our signature piece · made by hand in {SITE['city']}</span>
+    <h1>A bracelet that says <em>something only you know</em>.</h1>
+    <p class="lede">The Colorblot Morse code bracelet spells a name, a date, “MAA” or “LOVE” in beads, as dots and dashes. Drishty strings every one by hand, in the word and colours you choose, and it ships anywhere in India.</p>
+    <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
+    <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Spell your word</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "hero-morse", cls="btn btn-ghost")}</div>
+    <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
   </div>
   <div class="hero-art"><span class="blot b1"></span><span class="blot b2"></span><span class="blot b3"></span>
-    <img class="main" src="{pg.asset(HERO_IMG)}" alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" width="900" height="1125">
+    <img class="main" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
     <span class="stamp"><img src="{pg.asset('logo-mark.svg')}" alt="">Made by hand</span></div>
 </div></div>
 
@@ -412,11 +430,10 @@ def build_home():
 </section>
 
 <section class="wrap"><div class="band">
-  <div><span class="eyebrow">The signature piece</span><h2>The Morse code bracelet</h2>
-  <p>Spell a word only the wearer knows — a name, a date, “MAA”, “LOVE” — in beads, as dots and dashes. Our most-gifted piece, from ₹300.</p>
-  <div class="morse-demo">{morse_demo("LOVE")}</div>
-  <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Make yours</a></div></div>
-  <img class="bimg" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads" loading="lazy">
+  <div><span class="eyebrow">Stone, pearl &amp; glass</span><h2>Jewellery made one at a time</h2>
+  <p>{len(CATALOG)} pieces strung by hand by Drishty — amethyst, freshwater pearl, turquoise, garnet and more. Each kind of piece has one fair price for everyone: earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}.</p>
+  <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop the collection</a><a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your piece</a></div></div>
+  <img class="bimg" src="{pg.asset(HERO_IMG)}" alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" loading="lazy">
 </div></section>
 
 <section class="wrap" aria-labelledby="st">
@@ -431,7 +448,7 @@ def build_home():
   <div class="tiles">
     <a class="tile" href="{pg.href('gifts/')}"><span class="k">Gifting</span><h3>Gift guide</h3><p>By budget and by occasion — anniversaries, birthdays, mothers, festive.</p></a>
     <a class="tile" href="{pg.href('flowers/')}"><span class="k">Where we began</span><h3>Chenille Blooms</h3><p>Handmade flowers that never wilt — bouquets, bridal and single stems.</p></a>
-    <a class="tile" href="{pg.href('workshops/')}"><span class="k">Workshops</span><h3>Kids' flower workshop</h3><p>Ages 8–18, ₹500 with all materials. Bengaluru.</p></a>
+    <a class="tile" href="{pg.href('workshops/')}"><span class="k">Workshops</span><h3>Kids' flower workshop</h3><p>Ages 8–18, {_R(WORKSHOP)} with all materials. Bengaluru.</p></a>
     <a class="tile" href="{pg.href('about/')}"><span class="k">Our story</span><h3>Two people, one little studio</h3><p>How a few pieces Drishty made for herself became Colorblot.</p></a>
   </div>
 </section>
@@ -444,8 +461,8 @@ def build_home():
   </div></div>
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
-    write(pg, layout(pg, "Colorblot — Handmade stone & bead jewellery from Bengaluru",
-        f"Handmade amethyst, freshwater pearl, turquoise and garnet jewellery from Bengaluru, {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}. Custom Morse code bracelets. Order on WhatsApp, shipped across India.", body, "dusk", ld))
+    write(pg, layout(pg, "Colorblot — Personalised Morse code bracelets & handmade jewellery from Bengaluru",
+        f"Personalised Morse code bracelets from {_R(MORSE_FROM)}, plus handmade amethyst, pearl and garnet jewellery from Bengaluru. Order on WhatsApp; ships across India.", body, "plum", ld, og_img=MORSE_IMG))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
@@ -531,7 +548,8 @@ def build_products():
     <div class="cta">{wa_link(msg, "Order on WhatsApp", "order")}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(p['thumb'])}" aria-pressed="false">♡ Shortlist</button></div>
     <table class="spec"><tbody>
       <tr><th>Piece code</th><td>{p['code']}</td></tr>
-      <tr><th>Type</th><td>{p['cat'] if p['cat']!='Bracelet' else 'Bracelet'}</td></tr>
+      <tr><th>Type</th><td>{esc(p.get('type') or p['cat'])}</td></tr>
+      <tr><th>Made in</th><td>{esc({'Glass':'Glass beads','Gemstone':'Natural stone','Pearl':'Freshwater pearl'}.get(p.get('tier'), p.get('tier') or '—'))}</td></tr>
       <tr><th>Materials</th><td>{esc(p['material'])}</td></tr>
       <tr><th>Stones</th><td>{stones_rows}</td></tr>
       <tr><th>Colour</th><td>{swatch(p['color'])} {esc(p['color'])}</td></tr>
@@ -596,7 +614,7 @@ def build_morse():
     crumbs = [("Home",""),("Jewellery","jewellery/"),("Bracelets","jewellery/bracelets/"),("Morse code bracelet",pg.path)]
     faqs = [("What is a Morse code bracelet?", "A beaded bracelet that spells a word in Morse code. One kind of bead stands for a dot and another for a dash, with small spacers between letters. To anyone else it looks like a pretty bracelet; the wearer knows what it says."),
             ("What can it spell?", "Anything short and meaningful: a name, an initial, “MAA”, “PAPA”, “LOVE”, “HOPE”, a pet's name, or a date like 14 02. Short words work best — up to about 14 letters or numbers."),
-            ("How much does it cost?", "From ₹300. The final price depends on the word length and the beads or stones you choose; we confirm it on WhatsApp before we make it."),
+            ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
             ("How do I order?", "Tap “Order on WhatsApp” and tell us the word, or build it in “Design your piece”, which shows the dots and dashes as you type.")]
@@ -604,18 +622,18 @@ def build_morse():
 <div class="wrap pdp">
   <div class="gallery"><img class="main" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
   <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Morse code bracelet</h1>
-    <div class="price">From ₹300</div>
+    <div class="price">From {_R(MORSE_FROM)}</div>
     <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
     <div class="morse-demo">{morse_demo("MAA")}</div></div>
     <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Spell your word</a></div>
-    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass or natural stone beads, your choice</td></tr><tr><th>Price</th><td>From ₹300</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
+    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass or natural stone beads, your choice</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)}</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
-    prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from ₹300."
+    prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from " + _R(MORSE_FROM) + "."
     prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
-    write(pg, layout(pg, "Personalised Morse code bracelet — handmade in Bengaluru, from ₹300 | Colorblot",
-        "A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from ₹300, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product"))
+    write(pg, layout(pg, f"Personalised Morse code bracelet — handmade in Bengaluru, from {_R(MORSE_FROM)} | Colorblot",
+        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product"))
 
 def build_design():
     pg = Page("design-your-piece/")
@@ -638,11 +656,14 @@ def build_design():
   <div><div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
     <div class="est"><span>Estimate</span><span class="amt" id="estAmt">—</span></div>
     {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
-    <p class="muted" style="font-size:.8rem;margin-top:.7rem;text-align:center">Estimates only. Pearl pieces are quoted individually.</p></div></div>
+    <p class="muted" style="font-size:.8rem;margin-top:.7rem;text-align:center">Estimates only. Statement pieces, lariats and very long designs cost more; we confirm on WhatsApp.</p></div></div>
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};</script><script src="{pg.asset("static/design.js")}" defer></script>'
+    tierbase = {"Bracelet": {"beaded": gp("Single bracelet","Glass"), "semi": gp("Single bracelet","Gemstone"), "pearl": gp("Single bracelet","Pearl")},
+                "Necklace": {"beaded": gp("Dainty necklace","Glass"), "semi": gp("Dainty necklace","Gemstone"), "pearl": gp("Dainty necklace","Pearl")},
+                "Earrings": {"beaded": gp("Drop earrings","Glass"), "semi": gp("Drop earrings","Gemstone"), "pearl": gp("Drop earrings","Pearl")}}
+    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_TIERBASE={json.dumps(tierbase)};</script><script src="{pg.asset("static/design.js")}" defer></script>'
     write(pg, layout(pg, "Design your own handmade jewellery — choose stone, style & clasp | Colorblot",
         "Design a custom necklace, bracelet or earrings: pick the stone, style, clasp and extras like a Morse code word, see an estimate, and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -686,7 +707,7 @@ def build_flowers():
     faqs = [("What are chenille wire flowers?", "Flowers made from chenille wire — a soft, fuzzy, bendable craft wire. Each petal is twisted and shaped by hand, then assembled into roses, lilies, lotus, orchids, sunflowers and more."),
             ("How long do they last?", "They don't wilt, so they keep their shape for years. Kept indoors and out of strong sun, the colours stay bright for a long time."),
             ("How long does one flower take to make?", "Two to four hours, depending on the flower. A full bouquet can take a couple of days, so please message us early for weddings and occasions."),
-            ("How much do they cost?", "Single stems ₹300–500, potted flowers ₹700–1,200, bouquets ₹1,000–1,800. Bridal bouquets are quoted on WhatsApp."),
+            ("How much do they cost?", f"Single stems {_R(STEM_LO)} (a rose is {_R(STEM_HI)}), a flower in a pot or the light-up lotus {_R(POT)}, the sakura bonsai {_R(BONSAI)} and bouquets from {_R(BOUQUET)}. Bridal bouquets are quoted on WhatsApp."),
             ("Can you match my colours?", "Yes — every bouquet is made to order, so tell us your colours, flowers and occasion."),
             ("How do I care for them?", "Keep them dry and away from long, direct sun. Dust them now and then with a soft brush or a hairdryer on a cool setting.")]
     body = crumbs_html(pg, crumbs) + f'''
@@ -699,14 +720,14 @@ def build_flowers():
               "description":f["ds"],"brand":{"@type":"Brand","name":"Colorblot"},"material":"Chenille wire",
               **({"offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":f["lo"],**({"highPrice":f["hi"]} if f["hi"] else {}),"availability":"https://schema.org/InStock","url":absu(pg.path)}} if f["lo"] else {})} for f in FLOWERS if f["lo"]]
     write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt — handmade in Bengaluru | Colorblot",
-        "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. ₹300–1,800, made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01")))
+        "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. " + f"{_R(STEM_LO)}–{BOUQUET:,}" + ", made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01")))
 
 def build_workshops():
     pg = Page("workshops/")
     crumbs = [("Home",""),("Workshops",pg.path)]
     faqs = [("Who is the workshop for?", "Children aged 8 to 18. We use a glue gun for some steps, so we keep it to 8 and up, and we supervise closely."),
             ("When and where is it?", f"At our home studio in {SITE['city']} ({SITE['area']}). Message us on WhatsApp and we'll tell you when the next session is. We share the exact address after you book."),
-            ("How much does it cost?", "₹500 per child, per class. All materials are included."),
+            ("How much does it cost?", f"{_R(WORKSHOP)} per child, per class. All materials are included."),
             ("What will my child make?", "Chenille wire flowers — usually a rose or a lily in the beginner class — and they take everything they make home. Children who've done a class can move to the intermediate level."),
             ("How many children per class?", "Very few — we keep batches small so every child gets help."),
             ("How do I book?", "Message us on WhatsApp with your child's name and age. We'll let you know the next session with space."),
@@ -718,7 +739,7 @@ def build_workshops():
   <img class="bimg" src="{pg.asset('img/flowers/FL-WS.jpg')}" alt="Drishty teaching children to make chenille wire flowers at a Colorblot workshop" style="aspect-ratio:4/3" loading="lazy">
   <div><table class="spec"><tbody>
     <tr><th>Ages</th><td>8–18</td></tr><tr><th>Length</th><td>About two hours</td></tr><tr><th>When</th><td>Message us for the next date</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
-    <tr><th>Price</th><td>₹500 per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
+    <tr><th>Price</th><td>{_R(WORKSHOP)} per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
   <div class="cta">{wa_link("Hi Colorblot! I'd like to know when your next kids' flower-making workshop is. Child's name and age: ", "Ask about the next workshop", "workshop")}</div></div>
 </div></section>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Parents ask</h2>{faq_html(faqs, pg)}</section>'''
@@ -728,9 +749,9 @@ def build_workshops():
              "description":"A two-hour, small-batch craft workshop where children aged 8–18 learn to make chenille wire flowers. All materials included; children take their flowers home. Dates are shared on WhatsApp.",
              "image":img_abs("img/flowers/FL-WS.jpg"),"provider":{"@id":ORG_ID},
              "areaServed":{"@type":"City","name":SITE["city"]},"audience":{"@type":"PeopleAudience","suggestedMinAge":8,"suggestedMaxAge":18},
-             "offers":{"@type":"Offer","price":500,"priceCurrency":"INR","url":absu(pg.path)}}
-    write(pg, layout(pg, "Kids' craft workshop in Bengaluru — chenille flower-making, ages 8–18, ₹500 | Colorblot",
-        "Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, ₹500 with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg"))
+             "offers":{"@type":"Offer","price":WORKSHOP,"priceCurrency":"INR","url":absu(pg.path)}}
+    write(pg, layout(pg, f"Kids' craft workshop in Bengaluru — chenille flower-making, ages 8–18, {_R(WORKSHOP)} | Colorblot",
+        f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg"))
 
 def build_about():
     pg = Page("about/")
@@ -819,12 +840,12 @@ def build_machine_files():
 Key facts:
 - Location: {SITE['area']}, {SITE['city']}, {SITE['region']}, India (home studio). Ships across India.
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
-- Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; freshwater pearl pieces priced on request.
+- Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
 - How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout.
 - Instagram: https://instagram.com/{IG}
-- Signature piece: personalised Morse code bracelet that spells a word (from ₹300).
+- Signature piece: personalised Morse code bracelet that spells a word (from {_R(MORSE_FROM)}).
 - Stones used: {", ".join(STONE_NAMES)}. Stone meanings are shared as tradition, never as health claims.
-- Also: chenille wire flower bouquets that never wilt (₹300–1,800) and a kids' flower-making workshop in Bengaluru (ages 8–18, ₹500).
+- Also: chenille wire flower bouquets that never wilt ({_R(STEM_LO)}–{BOUQUET:,}) and a kids' flower-making workshop in Bengaluru (ages 8–18, {_R(WORKSHOP)}).
 - {SITE['drop_schedule']}
 
 ## Shop
@@ -832,7 +853,7 @@ Key facts:
 - [Necklaces]({absu('jewellery/necklaces/')})
 - [Earrings]({absu('jewellery/earrings/')})
 - [Bracelets]({absu('jewellery/bracelets/')})
-- [Morse code bracelet]({absu('morse-code-bracelet/')}): personalised, from ₹300
+- [Morse code bracelet]({absu('morse-code-bracelet/')}): personalised, from {_R(MORSE_FROM)}
 - [Design your piece]({absu('design-your-piece/')}): choose type, stone, style, clasp and extras
 """ + "".join(f"- [{c['name']}]({absu('jewellery/'+c['slug']+'/')}): {len(coll_items(c))} pieces\n" for c in LIVE_COLLS) + f"""
 
