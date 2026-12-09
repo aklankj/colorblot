@@ -270,3 +270,13 @@ footer.site .legal{border-top:1px solid color-mix(in srgb,var(--footer-fg) 18%,t
 .empty{color:var(--muted);text-align:center;padding:2rem 1rem;font-size:.92rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:.7rem}.card h3{font-size:.93rem}.card .body{padding:.7rem .75rem .85rem}.card .mt{font-size:.74rem}}
+
+.gift-block,.reading{padding-block:clamp(2rem,5vw,4rem)}
+.gift-block h2{margin-bottom:1.2rem}
+.gift-picks,.occasion-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,3vw,2rem)}
+.occasion-list{list-style:none;padding:0;margin:1.5rem 0 2rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.occasion-list li{border-top:1px solid currentColor;padding-top:.8rem}
+.occasion-list a{font-size:1.2rem;font-weight:600}
+.occasion-list p{margin:.5rem 0;max-width:48ch}
+.reading{max-width:72ch}.reading h1{font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.12}.reading h2{margin:2rem 0 .6rem}.reading p{line-height:1.75}.reading img{display:block;width:min(100%,26rem);margin:2rem auto;border-radius:.7rem}
+@media(max-width:650px){.gift-picks,.occasion-list{grid-template-columns:1fr}}

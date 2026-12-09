@@ -305,7 +305,7 @@ def product_ld(p):
          "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"}]}
     if p["num"]:
         d["offers"] = {"@type":"Offer","price":p["num"],"priceCurrency":"INR","url":absu(p["path"]),
-            "availability":"https://schema.org/InStock" if p["plabel"] else "https://schema.org/LimitedAvailability",
+            "availability":"https://schema.org/InStock",
             "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},
             "shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}
     return d
@@ -424,7 +424,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -731,13 +731,13 @@ def build_gifts():
     ]
     reasons = {"CB-E02": "For someone who wears small drops: a gold-tone swallow in openwork brass.", "CB-B07": "For a best friend: spell your private nickname in beads.", "CB-E13": "For someone who loves statement earrings: lavender amethyst and glass in graduating strands."}
     by_code = {p["code"]: p for p in CATALOG}
-    picks = "".join(f'<a class="tile" href="{pg.href(item["path"])}"><h3>{esc(item["title"])} · {esc(item["price_text"])}</h3><p>{reason}</p></a>' for code, reason in reasons.items() if (item := by_code.get(code)) and 0 < item["num"] <= 1000)
-    occ = [(c["name"], c["lede"], "jewellery/"+c["slug"]+"/") for c in LIVE_COLLS] + occ
-    tiles = "".join(f'<a class="tile" href="{pg.href(t)}"><span class="k">Occasion</span><h3>{n}</h3><p>{d}</p></a>' for n,d,t in occ)
+    picks = "".join(card(pg, by_code[code]) for code in reasons)
+    tiles = "".join(f'<li><a href="{pg.href(t)}">{esc(n)}</a><p>{esc(d)}</p></li>' for n,d,t in occ)
     body = crumbs_html(pg, crumbs) + f'''
-<div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts for ₹500 or less and up to ₹1,000</h1>
-<p class="lede">Every Colorblot piece is made by hand in {SITE['city']} and ships across India. Here they are by occasion and by budget — or have something personalised made.</p></div>
-<section class="wrap" style="padding-top:.5rem"><h2>Three gifts for different tastes</h2><div class="tiles">{picks}</div><h2>Shop by occasion</h2><div class="tiles">{tiles}</div></section>
+<div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts</h1>
+<p class="lede">We make each piece to order in {SITE['city']} and ship across India. Explore gifts from ₹250, from tiny swallow earrings to a bracelet carrying your own message.</p></div>
+<section class="wrap gift-block"><h2>Three gifts for different tastes</h2><div class="gift-picks">{picks}</div></section>
+<section class="wrap gift-block"><h2>Shop by occasion</h2><ul class="occasion-list">{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Over ₹500 and up to ₹1,000</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
@@ -748,6 +748,22 @@ def build_gifts():
           "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(under+mid+premium+req)]}}]
     write(pg, layout(pg, "Handmade jewellery gifts up to ₹1,000 — birthdays & Secret Santa | Colorblot",
         f"Handmade jewellery gifts by occasion and budget: {len(under)} pieces under ₹500, personalised Morse code bracelets and birthstone jewellery. Ships across India.", body, "plum", ld))
+
+def build_journal():
+    from journal import GUIDES
+    by_code = {p["code"]: p for p in CATALOG}
+    index = Page("journal/")
+    links = []
+    for slug, title, intro, sections, codes in GUIDES:
+        pg = Page("journal/" + slug + "/")
+        crumbs = [("Home", ""), ("Journal", index.path), (title, pg.path)]
+        photo = by_code[codes[0]]
+        paragraphs = "".join(f"<h2>{esc(h)}</h2><p>{esc(p)}</p>" for h,p in sections)
+        body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1><p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
+        write(pg, layout(pg, title + " | Colorblot", intro.split(". ")[0].rstrip(".") + ".", body, ld=[crumbs_ld(crumbs)], og_img=photo["thumb"]))
+        links.append(f'<li><a href="{index.href(pg.path)}">{esc(title)}</a><p>{esc(intro)}</p></li>')
+    body = '<section class="wrap gift-block"><h1>Jewellery buying guides</h1><ul class="occasion-list">' + "".join(links) + "</ul></section>"
+    write(index, layout(index, "Jewellery buying guides | Colorblot", "Find a jewellery gift by budget, stone and style.", body))
 
 def build_flowers():
     pg = Page("flowers/")
@@ -1009,7 +1025,7 @@ if __name__ == "__main__":
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
     build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_stones()
-    build_gifts(); build_flowers(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
+    build_gifts(); build_journal(); build_flowers(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
     for w in warnings: print("  ! " + w)
