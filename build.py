@@ -448,6 +448,8 @@ def write(pg, html_text):
 
 def build_home():
     pg = Page("")
+    swallow = next(p for p in CATALOG if p["code"] == "CB-E02")
+    delivered = rupee(swallow["num"] + SITE["shipping_fee"])
     featured = [p for p in CATALOG if p["featured"]] + [p for p in CATALOG if not p["featured"]]
     stones = [s for s in STONES if any(s in p["stones"] for p in CATALOG)][:6]
     stone_tiles = "".join(f'<a class="tile stone-tile" href="{pg.href("stones/"+s["k"]+"/")}"><span class="gem" style="background:{s["hex"]}"></span><div><h3>{s["n"]}</h3><div class="mean">{s["mean"]}</div></div></a>' for s in stones)
@@ -466,6 +468,10 @@ def build_home():
     <span class="stamp"><img src="{pg.asset('logo-mark.svg')}" alt="">Made by hand</span></div>
 </div></div>
 
+<section class="wrap"><div class="band">
+<div><h2>Secret Santa gifts under ₹500</h2><p>Our gold-tone swallow earrings are {swallow["price_text"]} a pair, or {delivered} with standard delivery in India. Send us your PIN and office exchange date so we can check the timing.</p>
+<div class="cta"><a class="btn btn-primary" href="{pg.href(swallow["path"])}">See the swallow earrings</a><a class="btn btn-ghost" href="{pg.href('journal/secret-santa-jewellery-colleague/')}">Read the Secret Santa guide</a></div></div>
+<img class="bimg" loading="lazy" src="{pg.asset(swallow["thumb"])}" alt="Gold-tone openwork swallow drop earrings"></div></section>
 <section class="wrap"><h2>Shop by stone or occasion</h2><div class="tiles">
 <a class="tile" href="{pg.href('stones/amethyst/')}"><h3>Amethyst jewellery</h3><p>Explore lavender earrings and necklaces, including designs that pair amethyst with glass.</p></a>
 <a class="tile" href="{pg.href('stones/garnet/')}"><h3>Garnet jewellery</h3><p>Deep red stones for a January birthday.</p></a>
@@ -744,7 +750,7 @@ def build_gifts():
 <div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts</h1>
 <p class="lede">We make each piece to order in {SITE['city']} and ship across India. Explore gifts from ₹250, from tiny swallow earrings to a bracelet carrying your own message.</p></div>
 <section class="wrap gift-block"><h2>Three gifts for different tastes</h2><div class="gift-picks">{picks}</div></section>
-<section class="wrap gift-block"><h2>Shop by occasion</h2><ul class="occasion-list">{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
+<section class="wrap gift-block"><h2>Shop by occasion</h2><a href="{pg.href('journal/personalised-valentines-gifts-under-1000/')}">Personalised Valentine’s gifts under ₹1,000</a><ul class="occasion-list">{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Over ₹500 and up to ₹1,000</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
