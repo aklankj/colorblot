@@ -127,6 +127,10 @@ CAT_SLUG = {c[0]: c[1] for c in CATS}
 # collection page, on the home page and in the gift guide. A collection with no tagged pieces
 # builds nothing. Set "live": False to take a season down without untagging pieces.
 COLLECTIONS = [
+ dict(tag="lariat", slug="lariat-necklaces", live=True, palette="dusk",
+      name="Lariat necklaces", h1="Handmade lariat necklaces", eyebrow="Necklaces",
+      lede="Choose a long strand of turquoise chips, a double layer of red beads or a freshwater pearl drop. We make each necklace to order in Bengaluru and ship across India. Prices for listed designs:",
+      desc="Shop handmade lariat necklaces in turquoise, amethyst, freshwater pearl and glass. Compare designs and prices, and choose your preferred length."),
  dict(tag="christmas", slug="christmas", live=True, palette="kiln",
       name="Christmas collection", h1="Christmas jewellery, made by hand",
       eyebrow="Christmas 2026",
@@ -561,9 +565,12 @@ def build_collections():
         crumbs = [("Home",""),("Jewellery","jewellery/"),(c["name"], path)]
         nums = [p["num"] for p in items if p["num"]]
         rng = f" {rupee(min(nums))}–{rupee(max(nums))}." if nums else ""
+        fit = ""
+        if c["tag"] == "lariat":
+            fit = f'<div class="reading"><h2>Where will the drop sit?</h2><p>Lay a necklace you like flat and measure the part that goes around your neck. Then measure from the front junction to the tip of the drop. Send us both lengths with the piece code so we can discuss the fit before making yours.</p><a href="{pg.href("journal/how-to-wear-lariat-necklace/")}">See how to wear a lariat with three necklines</a></div>'
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">{esc(c['eyebrow'])}</span><h1>{esc(c['h1'])}</h1><p class="lede">{esc(c['lede'])}{rng}</p></div>
-<section class="wrap" style="padding-top:.5rem">{grid(pg, items)}
+<section class="wrap" style="padding-top:.5rem">{grid(pg, items)}{fit}
 <div class="cta">{wa_link("Hi Colorblot! I'd like something from the " + c['name'] + ". ", "Ask on WhatsApp", c['slug'])}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your own</a></div></section>'''
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":c["name"] + " — Colorblot","url":absu(path),
               "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
@@ -759,6 +766,14 @@ def build_journal():
         crumbs = [("Home", ""), ("Journal", index.path), (title, pg.path)]
         photo = by_code[codes[0]]
         paragraphs = "".join(f"<h2>{esc(h)}</h2><p>{esc(p)}</p>" for h,p in sections)
+        if slug == "buying-semi-precious-stone-jewellery-online":
+            examples = []
+            for (heading, paragraph), code in zip(sections, codes):
+                item = by_code[code]
+                examples.append(f'<section><h2>{esc(heading)}</h2><p>{esc(paragraph)}</p><figure><img src="{pg.asset(item["imgs"][-1])}" loading="lazy" alt="{esc(item["title"])}"><figcaption>{esc(item["title"])} · {esc(item["material"])}</figcaption></figure></section>')
+            paragraphs = "".join(examples)
+        if slug == "how-to-wear-lariat-necklace":
+            paragraphs += f'<p><a href="{pg.href("jewellery/lariat-necklaces/")}">Shop all lariat necklaces</a></p>'
         body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1><p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
         write(pg, layout(pg, title + " | Colorblot", intro.split(". ")[0].rstrip(".") + ".", body, ld=[crumbs_ld(crumbs)], og_img=photo["thumb"]))
         links.append(f'<li><a href="{index.href(pg.path)}">{esc(title)}</a><p>{esc(intro)}</p></li>')
