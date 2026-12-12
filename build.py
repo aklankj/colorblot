@@ -517,13 +517,6 @@ def build_home():
 <noscript><p>Our gift finder needs JavaScript. You can <a href="{pg.href('jewellery/')}">browse the collection</a> or {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "home-help", cls="")}.</p></noscript>
 </div>
 
-<section class="wrap" aria-labelledby="pieces">
-  <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
-  <p>Open any piece to see every angle and order it on WhatsApp. Shortlist the ones you love and send them together.</p></div>
-  <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
-  {grid(pg, featured[:8])}
-</section>
-{coll_band(pg)}
 <section class="wrap"><div class="band hero-morse">
   <div><span class="eyebrow">Our signature piece</span><h2>A bracelet that secretly says something</h2>
   <p>It spells a word in Morse code: a name, “MAA”, a date, an inside joke. Only you two know what it says.</p>
@@ -532,6 +525,15 @@ def build_home():
   <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a><a class="btn btn-ghost" href="{pg.href('morse-code-translator/')}">See your word in Morse</a></div></div>
   <img class="bimg" loading="lazy" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
 </div></section>
+
+<section class="wrap" aria-labelledby="pieces">
+  <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
+  <p>Open any piece to see every angle and order it on WhatsApp. Shortlist the ones you love and send them together.</p></div>
+  <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
+  {grid(pg, featured[:8])}
+</section>
+{coll_band(pg)}
+
 
 <section class="wrap"><h2>Gift ideas by person</h2><nav class="chips" aria-label="Gift ideas by person" style="margin-top:.8rem">{gift_chips}<a class="chip" href="{pg.href('birthstones/')}">Birthstones by month</a></nav></section>
 
