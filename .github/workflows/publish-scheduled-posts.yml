@@ -1,0 +1,41 @@
+name: Publish scheduled journal posts
+
+# Journal posts in journal.py can carry a "publish" date. The site build leaves a post out
+# until that date (India time), but Cloudflare only rebuilds on a push. Each morning this
+# job records which posts are due in src/published-posts.txt and pushes that change,
+# which starts a fresh Cloudflare build. Nothing is pushed on days when no post is due.
+
+on:
+  schedule:
+    - cron: "35 0 * * *"   # 06:05 India time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List posts that are due
+        run: |
+          python3 - <<'PY'
+          import datetime, sys
+          sys.path.insert(0, ".")
+          from journal import GUIDES
+          today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+          due = sorted(f'{g[5]["publish"]} {g[0]}' for g in GUIDES if len(g) > 5 and g[5].get("publish", "") <= today)
+          open("src/published-posts.txt", "w").write("\n".join(due) + "\n")
+          PY
+      - name: Push if anything new is due
+        run: |
+          if git diff --quiet -- src/published-posts.txt && git ls-files --error-unmatch src/published-posts.txt >/dev/null 2>&1; then
+            echo "No new posts due today."
+            exit 0
+          fi
+          git config user.name "colorblot-scheduler"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/published-posts.txt
+          git commit -m "Publish scheduled journal posts"
+          git push

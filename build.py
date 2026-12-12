@@ -803,7 +803,14 @@ def build_journal():
     by_code = {p["code"]: p for p in CATALOG}
     index = Page("journal/")
     links = []
-    for slug, title, intro, sections, codes in GUIDES:
+    # A guide can carry a 6th item: {"publish": "YYYY-MM-DD", "links": [(text, path)]}.
+    # Until its publish date (India time) it is left out of the site, the journal index and the sitemap.
+    today_ist = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+    live = [g for g in GUIDES if (g[5] if len(g) > 5 else {}).get("publish", "") <= today_ist]
+    live.sort(key=lambda g: (g[5] if len(g) > 5 else {}).get("publish", ""), reverse=True)
+    for g in live:
+        slug, title, intro, sections, codes = g[:5]
+        meta = g[5] if len(g) > 5 else {}
         pg = Page("journal/" + slug + "/")
         crumbs = [("Home", ""), ("Journal", index.path), (title, pg.path)]
         photo = by_code[codes[0]]
@@ -816,6 +823,8 @@ def build_journal():
             paragraphs = "".join(examples)
         if slug == "how-to-wear-lariat-necklace":
             paragraphs += f'<p><a href="{pg.href("jewellery/lariat-necklaces/")}">Shop all lariat necklaces</a></p>'
+        if meta.get("links"):
+            paragraphs += "<p>" + " · ".join(f'<a href="{pg.href(path)}">{esc(text)}</a>' for text, path in meta["links"]) + "</p>"
         body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1><p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
         write(pg, layout(pg, title + " | Colorblot", intro.split(". ")[0].rstrip(".") + ".", body, ld=[crumbs_ld(crumbs)], og_img=photo["thumb"]))
         links.append(f'<li><a href="{index.href(pg.path)}">{esc(title)}</a><p>{esc(intro)}</p></li>')
