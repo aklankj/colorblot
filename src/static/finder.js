@@ -63,7 +63,7 @@
       b.onclick = function(){ A[s.k] = b.getAttribute("data-k"); step++; show(); window.scrollTo({top: $("#gfTop").offsetTop - 20, behavior: "smooth"}); };
     });
   }
-  $("#gfBack").onclick = function(){ if (step > 0) { step--; show(); } };
+  if ($("#gfBack")) $("#gfBack").onclick = function(){ if (step > 0) { step--; show(); } };
 
   /* ---------- the ideas ---------- */
   function stone(){
@@ -82,6 +82,7 @@
                    "partner-m":["heart","a little heart only you two notice"], friend:["star","a star, because she is one"], daughter:["flower","a little flower"],
                    colleague:["star","a little star"], man:["evil-eye","an evil-eye charm for luck"], me:["moon","a little moon"]};
   function stoneLine(st){
+    if (A.page) return st.k === "surprise" ? "Drishty picks the stone and colours for " + obj() + "." : "Shown in " + st.n.toLowerCase() + " (traditionally " + st.mean.toLowerCase() + "). Any of our stones works.";
     if (A.month && D.birth[A.month] && D.birth[A.month][1] === st.k) return cap(pos()) + " birthstone (" + D.months[+A.month-1] + "), " + st.n.toLowerCase() + ".";
     if (st.k === "surprise") return "Drishty picks the stone and colours for " + obj() + ".";
     var b = A.month && D.birth[A.month];
@@ -158,7 +159,8 @@
   ];
   var stoneOf_n = function(){ var k = stone(); var s = D.stones.filter(function(x){ return x.k === k; })[0]; return s && s.k !== "surprise" ? s.n : "Stone"; };
 
-  function results(){
+  /* the three ideas + ready-to-ship pieces for the answers in A (used by the page and, at build time, by the gift pages) */
+  function pickIdeas(){
     var max = +A.budget || 9999, min = {"500":0, "1000":500, "2000":1000, "9999":1500}[A.budget] || 0;
     var cands = IDEAS.filter(function(I){
       if (I.only && I.only.indexOf(A.who) < 0) return false;
@@ -177,12 +179,27 @@
     cands.forEach(function(c){ if (picks.length < 3 && !kinds[c.I.kind]) { picks.push(c); kinds[c.I.kind] = 1; } });
     cands.forEach(function(c){ if (picks.length < 3 && picks.indexOf(c) < 0) picks.push(c); });
 
+    var wantCat = {bracelet:"Bracelet", necklace:"Necklace", earrings:"Earrings"}[A.wears];
+    var MEN = ["Custom", "Earth", "Earth & Gold", "Black & Gold", "Deep Blue"];
+    var pool = SHOP.filter(function(p){ return p.price > 0 && p.price <= max && p.code !== "CB-B07" && (!male() || (p.cat === "Bracelet" && MEN.indexOf(p.color) > -1)); });
+    var colourOk = function(p){ return (SHOP_COLOURS[A.colour] || []).indexOf(p.color) > -1; };
+    var rank = function(p){ return (colourOk(p) ? 2 : 0) + (wantCat && p.cat === wantCat ? 2 : 0) + (p.featured ? .5 : 0); };
+    var ready = pool.sort(function(a, b){ return rank(b) - rank(a); }).slice(0, 4);
+    return {max: max, ready: ready, picks: picks.map(function(c){
+      var m = c.made;
+      return {id: c.I.id, title: c.I.title(), why: c.I.why().concat([stoneLine(m.stone)]), price: m.price, over: m.price != null && m.price > max,
+              svg: m.svg, link: m.link, label: m.label, stone: m.stone.n, finish: m.finish, word: m.word, morse: m.morse};
+    })};
+  }
+
+  function results(){
+    var r = pickIdeas(), max = r.max;
     var forWhom = A.name || (A.who === "me" ? "you" : WHO_NOUN[A.who]);
     var occTxt = {birthday:"birthday", anniversary:"anniversary", rakhi:"Rakhi", wedding:"wedding", valentine:"Valentine's", christmas:"Christmas", thanks:"thank-you", just:""}[A.occ] || "";
     var html = '<div class="gf-head"><span class="eyebrow">Picked for ' + esc(forWhom) + '</span><h2>Here\'s what we\'d make' + esc(occPhrase()) + '</h2>' +
       '<p class="muted">Each one is made by hand by Drishty. Tap “Order this” and we\'ll confirm the details on WhatsApp, or change anything you like first.</p></div><div class="gf-ideas">';
-    picks.forEach(function(c, i){
-      var I = c.I, m = c.made, over = m.price != null && m.price > max;
+    r.picks.forEach(function(c, i){
+      var I = {title: function(){ return c.title; }, why: function(){ return c.why; }}, m = {price: c.price, svg: c.svg, link: c.link, label: c.label, stone: {n: c.stone}, finish: c.finish, word: c.word, morse: c.morse}, over = c.over;
       var ship = m.price == null ? "" : m.price > D.ship.free_above ? "Free shipping" : "+ " + rupee(D.ship.fee) + " shipping, or free pickup";
       var msg = "Hi Colorblot! I used the gift finder on your website and I'd like this:\n• " + I.title() + "\n• " + m.label + ", " + m.stone.n + ", " + m.finish +
         (m.word ? "\n• Word: " + m.word + " = " + m.morse : "") + "\n• Price shown: " + (m.price == null ? "please quote" : rupee(m.price)) +
@@ -190,19 +207,14 @@
       html += '<article class="gf-idea' + (i === 0 ? " top" : "") + '">' + (i === 0 ? '<span class="gf-badge">Our top pick</span>' : "") +
         '<div class="gf-pic">' + m.svg + '</div><div class="gf-body"><h3>' + esc(I.title()) + '</h3>' +
         '<div class="gf-price">' + (m.price == null ? "Quoted on WhatsApp" : rupee(m.price)) + (ship ? ' <small>' + ship + '</small>' : "") + (over ? ' <small class="over">a little over your budget</small>' : "") + '</div>' +
-        '<ul class="gf-why"><li>' + I.why().map(esc).join("</li><li>") + '</li><li>' + esc(stoneLine(m.stone)) + '</li></ul>' +
+        '<ul class="gf-why"><li>' + I.why().map(esc).join("</li><li>") + '</li></ul>' +
         '<div class="cta"><a class="btn btn-wa" data-wa="' + esc(msg) + '" data-wa-kind="gift-finder" href="#" target="_blank" rel="noopener">' + WAICON + 'Order this</a>' +
         '<a class="btn btn-ghost" href="' + esc(DESIGNER + m.link) + '">Change something</a></div></div></article>';
     });
     html += '</div>';
 
     // ready to ship from the shop
-    var wantCat = {bracelet:"Bracelet", necklace:"Necklace", earrings:"Earrings"}[A.wears];
-    var MEN = ["Custom", "Earth", "Earth & Gold", "Black & Gold", "Deep Blue"];
-    var pool = SHOP.filter(function(p){ return p.price > 0 && p.price <= max && p.code !== "CB-B07" && (!male() || (p.cat === "Bracelet" && MEN.indexOf(p.color) > -1)); });
-    var colourOk = function(p){ return (SHOP_COLOURS[A.colour] || []).indexOf(p.color) > -1; };
-    var rank = function(p){ return (colourOk(p) ? 2 : 0) + (wantCat && p.cat === wantCat ? 2 : 0) + (p.featured ? .5 : 0); };
-    var ready = pool.sort(function(a, b){ return rank(b) - rank(a); }).slice(0, 4);
+    var ready = r.ready;
     if (ready.length) html += '<div class="gf-head" style="margin-top:2.5rem"><span class="eyebrow">Need it sooner?</span><h2>Ready to ship from the shop</h2>' +
       '<p class="muted">Already made, so these go out within 2 days.</p></div><div class="grid gf-ready">' + ready.map(function(p){
         return '<article class="card"><a href="' + esc(p.path) + '" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" src="' + esc(p.thumb) + '" alt="' + esc(p.title) + ' by Colorblot" width="600" height="600"></div>' +
@@ -227,5 +239,11 @@
             christmas:" for Christmas", thanks:" to say thank you", just:""}[A.occ] || "";
   }
   var DESIGNER_ABS = new URL(DESIGNER, location.href).pathname;
+  if (window.CB_FINDER_EXPORT) {   // build time: the gift pages use the same picks
+    window.CBFinder = {pick: function(ans){ A = {who:"", occ:"", budget:"", style:"", colour:"", wears:"", name:"", word:"", month:""}; Object.keys(ans).forEach(function(k){ A[k] = ans[k]; }); return pickIdeas(); }};
+    return;
+  }
+  var qw = new URLSearchParams(location.search).get("who");   // a gift page can open the finder with the first answer filled in
+  if (qw && WHO.some(function(w){ return w[0] === qw; })) { A.who = qw; step = 1; }
   show();
 })();

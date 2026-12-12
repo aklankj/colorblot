@@ -15,7 +15,7 @@ Sources (edit these, never the HTML in dist/):
 Every page is plain HTML with its own title, description, canonical URL and JSON-LD,
 so search engines and AI assistants can read the whole catalogue without running JavaScript.
 """
-import json, re, os, sys, shutil, html, datetime, urllib.parse
+import json, re, os, sys, shutil, html, datetime, urllib.parse, subprocess
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(ROOT, "src"), os.path.join(ROOT, "dist")
@@ -450,7 +450,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -711,7 +711,8 @@ def build_stones():
     crumbs = [("Home",""),("Stones","stones/")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Stones &amp; meanings</span><h1>The stones we work with, and what they mean</h1>
-<p class="lede">These are the traditional meanings people have given each stone over centuries — a lovely way to choose a piece, or a gift, with a little more intention. We share them as tradition, not as health claims.</p></div>
+<p class="lede">These are the traditional meanings people have given each stone over centuries — a lovely way to choose a piece, or a gift, with a little more intention. We share them as tradition, not as health claims.</p>
+<p class="muted" style="margin-top:.6rem">Looking for a birthstone? See <a href="{pg.href('birthstones/')}">birthstones by month</a>.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="tiles">{tiles}</div></section>
 <section class="wrap"><div class="band" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">Birthstones</span><h2>Gifting by birth month</h2><p>A birthstone piece is one of the easiest personal gifts. These are the months our stones belong to.</p></div>
 <table class="spec"><thead><tr><th>Month</th><th>Stone</th></tr></thead><tbody>{rows}</tbody></table></div></section>'''
@@ -753,7 +754,8 @@ def build_morse():
             ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
-            ("How do I order?", "Tap “Order on WhatsApp” and tell us the word, or build it in “Design your piece”, which shows the dots and dashes as you type.")]
+            ("How do I order?", "Tap “Order on WhatsApp” and tell us the word, or build it in “Design your piece”, which shows the dots and dashes as you type."),
+            ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -852,10 +854,240 @@ def build_finder():
 <template id="waIcon">{icon}</template>
 </section>'''
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=6" defer></script><script src="{pg.asset("static/finder.js")}?v=3" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=6" defer></script><script src="{pg.asset("static/finder.js")}?v=4" defer></script>')
     write(pg, layout(pg, "Gift finder — find the right handmade jewellery gift in a minute | Colorblot",
         "Not sure what to gift? Answer a few quick questions and get three handmade jewellery ideas with a preview and price. Bengaluru, ships across India.",
         body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+
+# ---------------------------------------------------------------------------------------------
+# Pages for search: gifts by recipient, birthstones by month, Morse code translator.
+# Their drawings, prices and reasons come from the gift finder and designer themselves:
+# tools/render_ideas.js runs design.js + finder.js in Node at build time (src/ideas.json is the
+# last good output, used if Node isn't available).
+# ---------------------------------------------------------------------------------------------
+GIFT_PAGES = [
+ dict(slug="for-sister", who="sister", noun="your sister", short="Sister",
+      answers=dict(who="sister", occ="birthday", budget="1000", style="simple", colour="pink", wears="bracelet", page=True),
+      h1="Gifts for your sister: handmade jewellery she'll actually wear",
+      lede="The best gifts for a sister are personal but easy to wear every day: a stone bracelet with a little charm, a dainty pendant, or matching bracelets so you both wear one. Here are three ideas, with prices.",
+      tips=["Hide a word in Morse code, like SIS, her name or a date only you two know.", "Get matching bracelets, one for her and one for you. Sisters keep wearing these.", "Not sure of her colour? Pick her birthstone, or let Drishty choose."],
+      faqs=[("What is a good gift for my sister?", "Something she can wear every day that still feels personal: a bracelet that spells a word in Morse code, a stone bracelet with a small charm, or a pair of matching bracelets. Most of these cost ₹500–₹1,000."),
+            ("What can I gift my sister on Rakhi or Bhai Dooj?", "Matching bracelets (one for her, one for you) or a Morse code bracelet that says SIS are both popular. Message us a week ahead so we have time to make it."),
+            ("Can you add her name?", "Yes. We can spell it in Morse code or in letter beads. Try it in <a href=\"{design}\">Design your piece</a>.")]),
+ dict(slug="for-mum", who="mum", noun="your mum", short="Mum",
+      answers=dict(who="mum", occ="birthday", budget="2000", style="classic", colour="purple", wears="necklace", word="MAA", page=True),
+      h1="Gifts for your mum: handmade jewellery with meaning",
+      lede="For mums, a piece that carries a word or a stone she loves works best: a bracelet that spells “MAA” in Morse code, a dainty pendant she can wear with a saree or a kurta, or matching mother and daughter bracelets.",
+      tips=["Spell MAA, AMMA or her name in Morse code.", "Matching mother and daughter bracelets: one for her, one for you.", "Pick her birthstone so the piece is hers alone."],
+      faqs=[("What is a meaningful gift for my mother?", "Jewellery with a hidden message is a favourite: a Morse code bracelet that spells MAA, or a piece in her birthstone. Both are made by hand to order."),
+            ("What can I gift my mum for her birthday?", "A dainty pendant in her birthstone, or a bracelet that spells MAA in Morse code. Add a gift box and a handwritten note for ₹99."),
+            ("Can you make matching bracelets for me and my mum?", "Yes, as a mother and daughter set, each in its own wrist size. Try it in <a href=\"{design}\">Design your piece</a>.")]),
+ dict(slug="for-wife", who="partner-f", noun="your wife or girlfriend", short="Wife or girlfriend",
+      answers=dict(who="partner-f", occ="anniversary", budget="2000", style="classic", colour="red", wears="necklace", page=True),
+      h1="Anniversary and birthday gifts for your wife or girlfriend",
+      lede="For a partner, the gifts that land best say something only the two of you understand: a bracelet that spells your date or a private word in Morse code, his-and-hers matching bracelets, or a pendant in her birthstone.",
+      tips=["Spell your anniversary date (for example 1402) in Morse code.", "Get his-and-hers bracelets that say the same word.", "Add a gift box and a note for ₹99."],
+      faqs=[("What is a romantic jewellery gift for my wife?", "A Morse code bracelet that spells a word or date that means something to you both. It looks like a simple beaded bracelet, and only you two know what it says."),
+            ("What should I gift my girlfriend for our anniversary?", "His-and-hers bracelets with the same secret word, or a dainty pendant in her birthstone. Order about a week ahead."),
+            ("Can I see the design before you make it?", "Yes. <a href=\"{design}\">Design your piece</a> draws a preview as you choose, and we send a photo before shipping.")]),
+ dict(slug="for-husband", who="partner-m", noun="your husband or boyfriend", short="Husband or boyfriend",
+      answers=dict(who="partner-m", occ="anniversary", budget="2000", style="simple", colour="unsure", wears="bracelet", page=True),
+      h1="Jewellery gifts for your husband or boyfriend",
+      lede="Men tend to wear jewellery that is low-key: stone beads on a black cord, or a bracelet that secretly spells a word in Morse code. Tiger's eye and lapis lazuli are the stones men pick most.",
+      tips=["A black cord with a sliding knot fits any wrist and looks good with a watch.", "Spell your date, his initials or a private word in Morse code.", "Get a matching one for yourself."],
+      faqs=[("What jewellery can I gift my husband?", "A beaded bracelet on a black cord in tiger's eye or lapis lazuli, or a Morse code bracelet that spells a word or date. Both are simple enough to wear every day."),
+            ("Do you make bracelets for men?", "Yes. Choose “For him” in <a href=\"{design}\">Design your piece</a> for men's sizes (18–21 cm) and a matte black finish."),
+            ("What's a good anniversary gift for my boyfriend?", "His-and-hers Morse code bracelets with the same word or your date.")]),
+ dict(slug="for-best-friend", who="friend", noun="your best friend", short="Best friend",
+      answers=dict(who="friend", occ="birthday", budget="1000", style="fun", colour="blue", wears="bracelet", word="BFF", page=True),
+      h1="Gifts for your best friend: matching bracelets and more",
+      lede="For a best friend, matching bracelets are the classic: one for her, one for you, spelling a word only you two get. A charm bracelet or a beaded anklet are fun alternatives.",
+      tips=["Spell BFF, a nickname or an inside joke in Morse code.", "Order a set of 2, 3 or 4 for your group, each in its own size.", "Add a star or evil-eye charm."],
+      faqs=[("What is a good gift for my best friend?", "Matching bracelets, one for each of you, with a word in Morse code or letter beads. Sets of 2 to 4 bracelets get 10% off each."),
+            ("Can you make friendship bracelets for a group?", "Yes, 2 to 4 matching bracelets. Choose “Sisters / friends” in <a href=\"{design}\">Design your piece</a>."),
+            ("What can I gift a friend under ₹500?", "A beaded phone charm, simple drop earrings or a single beaded bracelet.")]),
+ dict(slug="for-daughter", who="daughter", noun="your daughter", short="Daughter",
+      answers=dict(who="daughter", occ="birthday", budget="1000", style="fun", colour="pink", wears="bracelet", page=True),
+      h1="Gifts for your daughter: bracelets made to her size",
+      lede="For daughters, a bracelet made to her wrist size works at any age: with her name in letter beads, a little flower charm, or as matching mother and daughter bracelets.",
+      tips=["We make wrist sizes from 11 cm, so it fits a child.", "Put her name or initials in letter beads.", "Matching mother and daughter bracelets."],
+      faqs=[("What jewellery can I gift my daughter?", "A bracelet made to her wrist size with her name in letter beads or a small charm, or matching mother and daughter bracelets."),
+            ("Do you make bracelets for kids?", "Yes, from 11 cm wrist size. Measure her wrist with a strip of paper and tell us in <a href=\"{design}\">Design your piece</a>."),
+            ("Do you also run a kids' workshop?", "Yes, a Sunday flower-making workshop in Bengaluru for ages 8–18. See <a href=\"{workshops}\">Workshops</a>.")]),
+ dict(slug="for-dad-or-brother", who="man", noun="your dad or brother", short="Dad or brother",
+      answers=dict(who="man", occ="birthday", budget="1000", style="simple", colour="unsure", wears="bracelet", word="PAPA", page=True),
+      h1="Gifts for your dad or brother",
+      lede="For dads and brothers, keep it simple: stone beads on a black cord, or a bracelet that spells a word in Morse code, like PAPA, BRO or a date.",
+      tips=["Tiger's eye and lapis lazuli are the most popular stones for men.", "Spell PAPA or BRO in Morse code.", "A black cord with a sliding knot fits any wrist."],
+      faqs=[("What can I gift my brother?", "A beaded bracelet on a black cord, or a Morse code bracelet that spells BRO or his name."),
+            ("What jewellery can I gift my dad?", "A tiger's eye bracelet on a black cord, or a bracelet that spells PAPA in Morse code."),
+            ("Do you make men's sizes?", "Yes, 18–21 cm and larger on request.")]),
+ dict(slug="for-colleague-under-500", who="colleague", noun="a colleague", short="Colleague (under ₹500)",
+      answers=dict(who="colleague", occ="christmas", budget="500", style="unsure", colour="green", wears="unsure", page=True),
+      h1="Secret Santa and colleague gifts under ₹500",
+      lede="For a colleague, pick something useful that suits anyone: a beaded phone charm, a bag charm or simple drop earrings. Several of our pieces cost ₹500 or less.",
+      tips=["A phone charm works even if they don't wear jewellery.", "Order a few at once for a team.", "Add a gift box and a note."],
+      faqs=[("What is a good Secret Santa gift under ₹500?", "A beaded phone charm, simple drop earrings or a single beaded bracelet, all handmade in Bengaluru."),
+            ("Can I order gifts for my whole team?", "Yes. Message us on WhatsApp with the number and budget and we'll suggest a mix."),
+            ("How long does it take?", "Most pieces are made in 3–7 days, then shipped in 3–7 working days across India.")]),
+]
+BIRTH_INFO = {  # month: (stone(s), about, our stone key or None, note when we use a stand-in)
+ 1:("Garnet", "Garnet is a deep red stone.", "garnet", ""),
+ 2:("Amethyst", "Amethyst is the purple variety of quartz.", "amethyst", ""),
+ 3:("Aquamarine", "Aquamarine is a pale blue to blue-green stone.", None, ""),
+ 4:("Diamond", "Diamond is the hardest natural stone.", "clear-quartz", "For an everyday, affordable piece we make April birthstone jewellery with clear quartz, which has the same clear sparkle."),
+ 5:("Emerald", "Emerald is a rich green stone.", "green-aventurine", "For an everyday, affordable piece we make May birthstone jewellery with green aventurine, a green stone with a soft shimmer."),
+ 6:("Pearl", "Pearls grow inside shellfish. We use freshwater pearls, so no two are quite the same.", "freshwater-pearl", ""),
+ 7:("Ruby", "Ruby is a deep red stone.", None, ""),
+ 8:("Peridot", "Peridot is an olive to lime green stone.", None, ""),
+ 9:("Sapphire", "Sapphire is a deep blue stone.", "lapis-lazuli", "For an everyday, affordable piece we make September birthstone jewellery with lapis lazuli, a deep blue stone flecked with gold."),
+ 10:("Opal", "Opal is known for its flashes of colour.", None, ""),
+ 11:("Citrine", "Citrine is the golden-yellow variety of quartz.", "citrine", ""),
+ 12:("Turquoise", "Turquoise is a blue-green stone.", "turquoise", ""),
+}
+MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+TRANSLATOR_WORDS = ["MAA", "LOVE", "SIS", "BFF", "PAPA", "BRO", "HOPE", "1402"]
+MORSE_PY = {"A":".-","B":"-...","C":"-.-.","D":"-..","E":".","F":"..-.","G":"--.","H":"....","I":"..","J":".---","K":"-.-","L":".-..","M":"--","N":"-.","O":"---","P":".--.","Q":"--.-","R":".-.","S":"...","T":"-","U":"..-","V":"...-","W":".--","X":"-..-","Y":"-.--","Z":"--..","0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----."}
+def to_morse(w): return " ".join("/" if c == " " else MORSE_PY.get(c, "") for c in w.upper())
+
+IDEAS = {}
+def render_ideas():
+    """run the gift finder + designer in Node; fall back to the last good src/ideas.json"""
+    global IDEAS
+    shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),"thumb":"","path":""} for p in CATALOG if p["num"]]
+    designs = []
+    for m, (nm, about, key, note) in BIRTH_INFO.items():
+        if not key: continue
+        designs += [{"key":f"b{m}-bracelet","cfg":{"who":"her","type":"Bracelet","style":"beads","stone":key,"finish":"gold","month":str(m)}},
+                    {"key":f"b{m}-pendant","cfg":{"who":"her","type":"Necklace","style":"minimal","stone":key,"finish":"gold","month":str(m)}},
+                    {"key":f"b{m}-morse","cfg":{"who":"her","type":"Bracelet","style":"morse","stone":key,"finish":"gold","month":str(m),"vals":{"#morseWord":"LOVE"}}}]
+    designs += [{"key":f"t-{w}","cfg":{"who":"her","type":"Bracelet","style":"morse","stone":"amethyst","finish":"gold","vals":{"#morseWord":w}}} for w in TRANSLATOR_WORDS]
+    data = {"data": design_data(Page("")), "shop": shop, "finder": [{"key": g["slug"], "answers": g["answers"]} for g in GIFT_PAGES], "designs": designs}
+    tmp_in, tmp_out, keep = "/tmp/cb_ideas_in.json", "/tmp/cb_ideas_out.json", os.path.join(SRC, "ideas.json")
+    json.dump(data, open(tmp_in, "w"))
+    try:
+        r = subprocess.run(["node", os.path.join(ROOT, "tools", "render_ideas.js"), tmp_in, tmp_out], capture_output=True, text=True, timeout=120)
+        if r.returncode: raise RuntimeError(r.stderr[-500:])
+        IDEAS = json.load(open(tmp_out)); shutil.copy(tmp_out, keep); print(r.stdout.strip())
+    except Exception as e:
+        warnings.append(f"ideas: Node render failed ({str(e)[:120]}); using src/ideas.json")
+        IDEAS = json.load(open(keep)) if os.path.exists(keep) else {"finder": {}, "designs": {}}
+
+def idea_card(pg, c, i, for_txt, kind="gift-page"):
+    price = rupee(c["price"]) if c["price"] is not None else "Quoted on WhatsApp"
+    ship = "" if c["price"] is None else ("Free shipping" if c["price"] > SITE["free_shipping_over"] else f"+ {rupee(SITE['shipping_fee'])} shipping, or free pickup")
+    link = pg.href("design-your-piece/") + c["link"]
+    msg = (f"Hi Colorblot! I saw this idea on your website and I'd like it:\n• {c['title']}\n• {c['label']}, {c.get('stone','')}, {c.get('finish','')}"
+           + (f"\n• Word: {c['word']} = {c['morse']}" if c.get("word") else "") + f"\n• Price shown: {price}\n\nIt's for {for_txt}.\nSee the design: {absu('design-your-piece/')}{c['link']}")
+    why = "".join(f"<li>{esc(w)}</li>" for w in c.get("why", []))
+    return f'''<article class="gf-idea{' top' if i == 0 else ''}">{'<span class="gf-badge">Our top pick</span>' if i == 0 else ''}<div class="gf-pic">{c['svg']}</div>
+<div class="gf-body"><h3>{esc(c['title'])}</h3><div class="gf-price">{price}{f' <small>{ship}</small>' if ship else ''}</div>{f'<ul class="gf-why">{why}</ul>' if why else ''}
+<div class="cta">{wa_link(msg, "Order this", kind)}<a class="btn btn-ghost" href="{esc(link)}">Change something</a></div></div></article>'''
+
+def build_gift_pages():
+    hub = Page("gifts/")
+    for g in GIFT_PAGES:
+        res = IDEAS.get("finder", {}).get(g["slug"])
+        if not res: warnings.append(f"no ideas for {g['slug']}"); continue
+        path = f"gifts/{g['slug']}/"; pg = Page(path)
+        crumbs = [("Home",""),("Gift guide","gifts/"),(f"For {g['short'].lower()}", path)]
+        by_code = {p["code"]: p for p in CATALOG}
+        ready = [by_code[r["code"]] for r in res["ready"] if r["code"] in by_code]
+        others = [x for x in GIFT_PAGES if x is not g]
+        body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Gift ideas · {esc(g['short'])}</span><h1>{esc(g['h1'])}</h1><p class="lede">{esc(g['lede'])}</p>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('gift-finder/')}?who={g['who']}">Get ideas picked for {esc(g['noun'])}</a></p></div>
+<section class="wrap"><div class="gf-head"><span class="eyebrow">Three ideas</span><h2>What we'd make for {esc(g['noun'])}</h2>
+<p class="muted">Each one drawn from our designer, with today's price. Order it as it is, or change the stone, colour or word.</p></div>
+<div class="gf-ideas">{"".join(idea_card(pg, c, i, g['noun']) for i, c in enumerate(res['picks']))}</div></section>
+<section class="wrap"><h2 style="font-size:1.8rem">Ways to make it personal</h2><ul class="tips">{"".join(f"<li>{esc(t)}</li>" for t in g['tips'])}</ul></section>
+{f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Ready to ship</span><h2>Already made, ships in 2 days</h2></div></div>{grid(pg, ready)}</section>' if ready else ""}
+<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(g['faqs'], pg)}</section>
+<section class="wrap"><p class="muted">More gift ideas: {" · ".join(f'<a href="{pg.href("gifts/" + o["slug"] + "/")}">For {esc(o["short"].lower())}</a>' for o in others)} · <a href="{pg.href('birthstones/')}">Birthstone jewellery</a> · <a href="{pg.href('gift-finder/')}">Gift finder</a></p></section>'''
+        ld = [crumbs_ld(crumbs), faq_ld(fill_links(g["faqs"])),
+              {"@context":"https://schema.org","@type":"ItemList","name":g["h1"],"itemListElement":[{"@type":"ListItem","position":i+1,"name":c["title"],"url":absu("design-your-piece/") + c["link"]} for i, c in enumerate(res["picks"])]}]
+        title = f"{g['h1'].split(':')[0]} — handmade jewellery ideas | Colorblot"
+        write(pg, layout(pg, title, g["lede"][:160].rsplit(" ", 1)[0] + "…", body, "dusk", ld))
+
+def build_birthstones():
+    hubpg = Page("birthstones/")
+    rows = []
+    for m, (nm, about, key, note) in BIRTH_INFO.items():
+        st = next((s for s in STONES if s["k"] == key), None)
+        rows.append(f'<tr><th><a href="{hubpg.href("birthstones/" + MONTHS[m-1].lower() + "/")}">{MONTHS[m-1]}</a></th><td>{nm}</td><td>{esc(st["n"]) if st else "On request"}</td></tr>')
+    crumbs = [("Home",""),("Birthstones","birthstones/")]
+    body = crumbs_html(hubpg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Birthstones</span><h1>Birthstone jewellery by month</h1>
+<p class="lede">Every month has a birthstone: garnet for January, amethyst for February, aquamarine for March, diamond for April, emerald for May, pearl for June, ruby for July, peridot for August, sapphire for September, opal for October, citrine for November and turquoise for December. We make birthstone bracelets, pendants and earrings by hand in {SITE['city']}.</p></div>
+<section class="wrap"><table class="spec bs-table"><thead><tr><th>Month</th><th>Birthstone</th><th>What we make it with</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<p class="muted" style="margin-top:1rem">For April, May and September we use clear quartz, green aventurine and lapis lazuli so the pieces stay affordable for everyday wear. For March, July, August and October, message us and Drishty will find the closest match she can source.</p>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{hubpg.href('design-your-piece/')}">Design a birthstone piece</a> <a class="btn btn-ghost" href="{hubpg.href('stones/')}">Stones and their meanings</a></p></section>'''
+    write(hubpg, layout(hubpg, "Birthstones by month — handmade birthstone jewellery | Colorblot",
+        "Birthstone for every month, from January garnet to December turquoise, and handmade birthstone bracelets, pendants and earrings from Bengaluru.", body, "dusk",
+        [crumbs_ld(crumbs), faq_ld([("What are the birthstones for each month?", "January garnet, February amethyst, March aquamarine, April diamond, May emerald, June pearl, July ruby, August peridot, September sapphire, October opal, November citrine, December turquoise.")])]))
+    for m, (nm, about, key, note) in BIRTH_INFO.items():
+        mon = MONTHS[m-1]; path = f"birthstones/{mon.lower()}/"; pg = Page(path)
+        st = next((s for s in STONES if s["k"] == key), None)
+        crumbs = [("Home",""),("Birthstones","birthstones/"),(mon, path)]
+        if st:
+            made = [IDEAS.get("designs", {}).get(f"b{m}-{k}") for k in ("bracelet", "pendant", "morse")]
+            titles = [f"{st['n']} bracelet", f"{st['n']} pendant", f"{st['n']} and a secret word in Morse code"]
+            whys = [[f"{st['n']} beads strung by hand, in her size."], ["A single stone on a fine chain, light enough to wear every day."], ["Shown spelling LOVE. Change it to her name, initials or a date: the birthstone sits between the letters."]]
+            cards = "".join(idea_card(pg, dict(c, title=titles[i], why=whys[i], stone=st["n"], finish="Gold-tone"), i, f"a {mon} birthday", "birthstone") for i, c in enumerate(made) if c)
+            shop = [p for p in CATALOG if any(s["k"] == key for s in p.get("stones", []))][:4]
+            lede = f"{mon}'s birthstone is {nm.lower() if nm != 'Pearl' else 'pearl'}. {note or about} We make {st['n'].lower()} bracelets, pendants and earrings by hand in {SITE['city']}, from {rupee(min(c['price'] for c in made if c and c['price']))}."
+            faqs = [(f"What is the birthstone for {mon}?", f"{nm}. {about}"),
+                    (f"What does {st['n'].lower()} mean?", f"Traditionally, {st['mean'].lower()}. We share stone meanings as tradition, not as health claims."),
+                    (f"How do I care for {st['n'].lower()} jewellery?", st.get("care", "Wipe with a soft dry cloth and keep it away from perfume and water.")),
+                    (f"Can you add a name to a {mon} birthstone bracelet?", "Yes, in Morse code or letter beads. Try it in <a href=\"{design}\">Design your piece</a>.")]
+            extra = f'<p class="muted" style="margin-top:.5rem">More about <a href="{pg.href("stones/" + key + "/")}">{esc(st["n"])}</a>.</p>'
+            ideas = f'<section class="wrap"><div class="gf-head"><span class="eyebrow">{mon} birthstone ideas</span><h2>What we make with {esc(st["n"].lower())}</h2><p class="muted">Drawn from our designer, with today’s price. Change the size, finish or word before you order.</p></div><div class="gf-ideas">{cards}</div></section>'
+            shop_html = f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Ready to ship</span><h2>{esc(st["n"])} pieces in the shop</h2></div></div>{grid(pg, shop)}</section>' if shop else ""
+        else:
+            lede = f"{mon}'s birthstone is {nm.lower()}. {about} We don't keep {nm.lower()} in stock yet: message us and Drishty will find the closest match she can source, or design a piece in another stone."
+            faqs = [(f"What is the birthstone for {mon}?", f"{nm}. {about}"),
+                    (f"Do you make {nm.lower()} jewellery?", f"Not from stock yet. Message us on WhatsApp and Drishty will look for {nm.lower()} or the closest match.")]
+            msg = f"Hi Colorblot! I'm looking for a {mon} birthstone ({nm.lower()}) piece. Can you source it?"
+            extra = ""; ideas = f'<section class="wrap"><p>{wa_link(msg, f"Ask about {nm.lower()} on WhatsApp", "birthstone")}</p></section>'; shop_html = ""
+        nav = " · ".join(f'<a href="{pg.href("birthstones/" + x.lower() + "/")}">{x}</a>' if x != mon else f"<b>{x}</b>" for x in MONTHS)
+        body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Birthstone · {mon}</span><h1>{mon} birthstone jewellery: {esc(nm.lower())}</h1><p class="lede">{esc(lede)}</p>{extra}</div>
+{ideas}{shop_html}
+<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>
+<section class="wrap"><p class="muted">Other months: {nav}</p><p class="muted">Looking for a gift? <a href="{pg.href('gift-finder/')}">Try the gift finder</a>.</p></section>'''
+        write(pg, layout(pg, f"{mon} birthstone jewellery: {nm} — handmade | Colorblot", lede[:160].rsplit(" ", 1)[0] + "…", body, "dusk", [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]))
+
+def build_translator():
+    pg = Page("morse-code-translator/")
+    crumbs = [("Home",""),("Morse code translator", pg.path)]
+    D = IDEAS.get("designs", {})
+    first = D.get("t-LOVE", {})
+    letters = "".join(f'<tr><th>{c}</th><td class="mc">{MORSE_PY[c]}</td></tr>' for c in MORSE_PY)
+    words = "".join(f'<li><a href="{pg.href("design-your-piece/")}{esc(D[f"t-{w}"]["link"])}"><b>{w}</b> <span class="mc">{to_morse(w)}</span></a></li>' for w in TRANSLATOR_WORDS if f"t-{w}" in D)
+    faqs = [("How do you write I love you in Morse code?", "I LOVE YOU is <code>.. / .-.. --- ...- . / -.-- --- ..-</code>. Each letter is a group of dots and dashes, and a slash marks the gap between words."),
+            ("What is SOS in Morse code?", "SOS is <code>... --- ...</code>: three dots, three dashes, three dots."),
+            ("How do you read a Morse code bracelet?", "Round beads are dots and long tube beads are dashes. A stone bead sits between letters, so you read each group of beads between two stones as one letter."),
+            ("Can numbers be written in Morse code?", "Yes. Every digit is five symbols, for example 1 is <code>.----</code> and 0 is <code>-----</code>, so dates like 1402 work well on a bracelet."),
+            ("Can you make my word into a bracelet?", "Yes. Type it above and tap “Make this bracelet”, or go to <a href=\"{morse}\">the Morse code bracelet</a>.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Free tool</span><h1>Morse code translator</h1>
+<p class="lede">Type any word, name or date to see it in Morse code, as dots and dashes and as beads on a bracelet. In Morse code, each letter is a short pattern of dots (short signals) and dashes (long signals).</p></div>
+<section class="wrap"><div class="mt-tool">
+  <label class="gf-in"><span>Your word, name or date</span><input type="text" id="mtIn" maxlength="14" value="LOVE" autocomplete="off" aria-label="Text to translate"></label>
+  <div class="mt-out" aria-live="polite"><code id="mtCode">{to_morse("LOVE")}</code><button type="button" class="btn btn-ghost" id="mtCopy">Copy</button></div>
+  <div class="preview" id="mtPic">{first.get("svg", "")}</div>
+  <p style="margin-top:1rem"><a class="btn btn-primary" id="mtMake" href="{pg.href("design-your-piece/")}{esc(first.get("link", "?morse=1"))}">Make this bracelet</a> <span class="muted" id="mtPrice">{("From " + rupee(first["price"])) if first.get("price") else ""}</span></p>
+</div></section>
+<section class="wrap"><h2 style="font-size:1.8rem">Popular words</h2><ul class="mt-words">{words}</ul></section>
+<section class="wrap"><h2 style="font-size:1.8rem">The Morse code alphabet</h2><p class="muted">Letters A–Z and numbers 0–9. A dot is a short signal, a dash is a long one.</p>
+<table class="spec mt-table"><tbody>{letters}</tbody></table></section>
+<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
+          "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
+               f'<script src="{pg.asset("static/design.js")}?v=7" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+    write(pg, layout(pg, "Morse code translator — see any word as dots, dashes and beads | Colorblot",
+        "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
 def build_gifts():
     pg = Page("gifts/")
@@ -880,7 +1112,8 @@ def build_gifts():
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts</h1>
 <p class="lede">We make each piece to order in {SITE['city']} and ship across India. Explore gifts from ₹250, from tiny swallow earrings to a bracelet carrying your own message.</p>
-<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('gift-finder/')}">Not sure what to get? Try the 1-minute gift finder</a></p></div>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('gift-finder/')}">Not sure what to get? Try the 1-minute gift finder</a></p>
+<nav class="chips" aria-label="Gift ideas by person" style="margin-top:1rem">{"".join(f'<a class="chip" href="{pg.href("gifts/" + g["slug"] + "/")}">For {esc(g["short"].lower())}</a>' for g in GIFT_PAGES)}<a class="chip" href="{pg.href('birthstones/')}">Birthstones</a></nav></div>
 <section class="wrap gift-block"><h2>Three gifts for different tastes</h2><div class="gift-picks">{picks}</div></section>
 <section class="wrap gift-block"><h2>Shop by occasion</h2><a href="{pg.href('journal/personalised-valentines-gifts-under-1000/')}">Personalised Valentine’s gifts under ₹1,000</a><ul class="occasion-list">{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
@@ -1130,6 +1363,10 @@ Key facts:
 ## Guides
 - [Stones and their meanings]({absu('stones/')}): traditional meanings, birthstones and care
 - [Gift guide]({absu('gifts/')}): by occasion and budget
+- [Gift finder]({absu('gift-finder/')}): a few questions, then three handmade ideas with prices
+{chr(10).join(f'- [Gifts {g["short"].lower()}]({absu("gifts/" + g["slug"] + "/")})' for g in GIFT_PAGES)}
+- [Birthstones by month]({absu('birthstones/')}): the birthstone for each month and what we make with it
+- [Morse code translator]({absu('morse-code-translator/')}): any word as dots, dashes and beads
 - [Chenille flowers]({absu('flowers/')})
 - [Kids' workshop]({absu('workshops/')})
 - [About]({absu('about/')})
@@ -1186,7 +1423,7 @@ def build_icons():
 
 def copy_assets():
     os.makedirs(os.path.join(DIST, "static"), exist_ok=True)
-    for f in ("site.css", "site.js", "design.js", "finder.js"):
+    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js"):
         shutil.copy(os.path.join(SRC, "static", f), os.path.join(DIST, "static", f))
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):
@@ -1234,7 +1471,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); build_stones()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_birthstones(); build_translator(); build_stones()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
