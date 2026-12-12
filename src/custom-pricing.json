@@ -1,0 +1,15 @@
+{
+  "_readme": "Rules the Design-your-piece page uses on top of prices.json. The base is the one-strand price for that piece and material in prices.json. Each extra strand adds a percentage of that base: strand_add_pct[0] is the 2nd strand, strand_add_pct[1] the 3rd. A pair (his & hers) adds pair_add_pct for the second bracelet. finish_add is a flat rupee amount per finish. Extras are flat add-ons. The total is rounded to the nearest round_to rupees. Shipping comes from site.json (shipping_fee, free_shipping_over). Edit here, push, and the site updates.",
+  "round_to": 50,
+  "max_strands": { "Bracelet": 3, "Necklace": 3 },
+  "strand_add_pct": [60, 50],
+  "pair_add_pct": 90,
+  "finish_add": { "gold": 0, "silver": 0, "black": 0 },
+  "extras": [
+    { "k": "box", "label": "Gift box + note", "price": 99 },
+    { "k": "letter", "label": "Letter beads", "price": 49, "ask": "Which letters?" },
+    { "k": "charm", "label": "A little charm", "price": 79, "ask": "Which charm? (heart, star, evil eye, moon…)" },
+    { "k": "rush", "label": "Rush: made in 48 hours", "price": 149 }
+  ],
+  "pickup": "Pick up in Bellandur, Bengaluru"
+}

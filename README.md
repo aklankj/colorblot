@@ -8,6 +8,7 @@ This repo is connected to the Cloudflare Worker `green-shape-caac` (Workers Buil
 - Instagram posts: every post that shows a piece, a flower or the workshop goes in `src/instagram.json` with `"kind"` (jewellery / flowers / workshop). They show on /seen-on-instagram/, flower posts also on /flowers/, workshop posts on /workshops/. Embeds load as you scroll.
 - Flowers: each entry in `FLOWERS` (build.py) gets its own page under /flowers/ and, when priced, a line in both product feeds.
 - Design your piece (`src/static/design.js`): for her / him / a pair, live preview card (Morse words drawn bead by bead), size, finish, name, occasion and date, all sent in the WhatsApp message. "Save a picture" lets the customer attach the preview.
+- Custom pricing (`src/custom-pricing.json`): how much a 2nd and 3rd strand/layer add (% of the one-strand price), the pair add-on, finish surcharges, extras and rounding. The designer shows piece + shipping + total; shipping comes from `site.json`. Product and flower pages show the delivered price too.
 - Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
 
 This folder rebuilds colorblot.store as 61 plain HTML pages so that Google, Bing, ChatGPT, Claude, Perplexity and Gemini can read the whole catalogue without running JavaScript.

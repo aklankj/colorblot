@@ -7,6 +7,8 @@
   var $ = function(s){return document.querySelector(s)};
   var STONES = window.CB_STONES || [];
   var PRICES = window.CB_PRICES || {};
+  var RULES = window.CB_RULES || {round_to:50, max_strands:{Bracelet:3, Necklace:3}, strand_add_pct:[60,50], pair_add_pct:90, finish_add:{}, extras:[]};
+  var SHIP = window.CB_SHIP || {fee:150, free_above:1500, pickup:"Pick up in Bellandur, Bengaluru"};
   var rupee = function(n){return "₹" + Math.round(n).toLocaleString("en-IN")};
   var esc = function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 
@@ -17,7 +19,7 @@
                pair:[["Bracelet","Matching bracelets"]]};
   var STYLES = {
     Bracelet:[["morse","Morse code word","spells it in beads"],["beads","Stone beads"],["statement","Bold & chunky"]],
-    Necklace:[["minimal","Dainty pendant"],["layered","Double-layered"],["statement","Statement"],["lariat","Lariat / Y-drop"]],
+    Necklace:[["minimal","Dainty pendant"],["layered","Layered","2 or 3 strands"],["statement","Statement"],["lariat","Lariat / Y-drop"]],
     Earrings:[["drop","Simple drops"],["chandelier","Chandeliers"]]
   };
   var HIM_STYLES = {Necklace:["minimal","layered"]};
@@ -25,13 +27,14 @@
   var CLASPS = [["lobster","Lobster clasp","secure, one-handed"],["toggle","Toggle","bar & ring"],["slide","Sliding knot","adjustable"]];
   var LENGTHS = [["40","Choker","40 cm"],["45","Princess","45 cm"],["55","Matinee","55 cm"],["70","Long","70 cm"]];
   var OCC = ["Birthday","Anniversary","Valentine's","Rakhi","Wedding","For myself","Just because"];
-  var EXTRAS = [["box","Gift box + note",99],["letter","Letter beads",49],["charm","A little charm",79]];
+  var EXTRAS = (RULES.extras || []).map(function(e){ return [e.k, e.label, e.price, e.ask || ""]; });
+  var NTH = ["", "One strand", "Two strands", "Three strands"], LAYER = ["", "Single", "Double-layer", "Triple-layer"];
   var MORSE = {A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..","0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----."};
   var TIERNAME = {beaded:"Glass",semi:"Gemstone",pearl:"Pearl"};
 
   var qs = new URLSearchParams(location.search);
   var sel = {who:"her", type:"Bracelet", style:"beads", stone:"amethyst", finish:"gold", strands:1, wrist:"16", wrist2:"19", len:"45",
-             clasp:"lobster", extras:{}, occ:""};
+             clasp:"lobster", extras:{}, occ:"", deliv:"ship"};
   if (qs.get("morse")) sel.style = "morse";
   if (qs.get("for") === "him") { sel.who = "him"; sel.stone = "tigers-eye"; sel.finish = "black"; sel.wrist = "19"; }
   if (qs.get("stone") && STONES.some(function(s){return s.k===qs.get("stone")})) sel.stone = qs.get("stone");
@@ -39,20 +42,21 @@
   /* a design travels as ?d=… (choices + words only, never personal details), so the link in the WhatsApp message reopens the exact card */
   var METAL_KEYS = {gold:1, silver:1, black:1};
   var KEYS = ["who","type","style","stone","finish","strands","wrist","wrist2","len","clasp"];
-  function encodeDesign(w1, w2){
+  function encodeDesign(w1, w2, w3){
     var parts = KEYS.map(function(k){ return String(sel[k]); });
     parts.push(Object.keys(sel.extras).join(",") || "-", (w1 || "-").replace(/ /g,"_"), (w2 || "-").replace(/ /g,"_"));
+    if (w3) parts.push(w3.replace(/ /g,"_"));
     return parts.join(".");
   }
   var shared = null;
   try {
     var d = (qs.get("d") || "").split(".");
-    if (d.length === KEYS.length + 3) {
+    if (d.length === KEYS.length + 3 || d.length === KEYS.length + 4) {
       KEYS.forEach(function(k, i){ sel[k] = d[i]; });
-      sel.strands = +sel.strands === 2 ? 2 : 1; sel.extras = {};
+      sel.strands = Math.min(3, Math.max(1, +sel.strands || 1)); sel.extras = {};
       if (d[KEYS.length] !== "-") d[KEYS.length].split(",").forEach(function(k){ sel.extras[k] = true; });
       var un = function(w){ return w === "-" ? "" : w.replace(/_/g," ").toUpperCase().replace(/[^A-Z0-9 ]/g,""); };
-      shared = {w1: un(d[KEYS.length+1]), w2: un(d[KEYS.length+2])};
+      shared = {w1: un(d[KEYS.length+1]), w2: un(d[KEYS.length+2]), w3: un(d[KEYS.length+3] || "-")};
       if (!TYPES[sel.who] || !STYLES[sel.type] || !METAL_KEYS[sel.finish]) throw 0;
     }
   } catch (e) { shared = null; sel.who = "her"; sel.type = "Bracelet"; sel.finish = "gold"; }
@@ -152,7 +156,7 @@
 
   function braceletSVG(y0, words, m, cols, label){
     var L = 90, R = 790, yS = y0 + 130, top = y0, out = "", n = words.length;
-    var fronts = n === 2 ? [y0+210, y0+298] : [y0+250];
+    var fronts = n === 3 ? [y0+190, y0+262, y0+334] : n === 2 ? [y0+210, y0+298] : [y0+250];
     // back of the chain and the clasp
     out += chainPath("M"+(L)+" "+yS+" C"+(L+20)+" "+(top+40)+", 300 "+(top+2)+", 405 "+(top+2), m);
     out += chainPath("M"+(R)+" "+yS+" C"+(R-20)+" "+(top+40)+", 580 "+(top+2)+", 475 "+(top+2), m);
@@ -168,9 +172,9 @@
     return out;
   }
 
-  function necklaceSVG(y0, m, cols, style){
+  function necklaceSVG(y0, m, cols, style, layers){
     var out = "", ci = 0, next = function(){ return cols[ci++ % cols.length]; };
-    var arcs = style === "layered" ? [y0+300, y0+380] : [y0+330];
+    var arcs = style === "layered" ? (layers === 3 ? [y0+280, y0+350, y0+420] : [y0+300, y0+380]) : [y0+330];
     arcs.forEach(function(yB, j){
       var d = "M180 "+(y0+20)+" C200 "+(yB-40)+", 330 "+yB+", 440 "+yB+" C550 "+yB+", 680 "+(yB-40)+", 700 "+(y0+20);
       out += chainPath(d, m);
@@ -226,16 +230,19 @@
   function cardSVG(st){
     gid = 0; defs = [];
     var m = METAL[sel.finish], cols = stoneColors(st), body = "", panel = "", H;
-    var word1 = clean(val("#morseWord")), word2 = clean(val("#morseWord2"));
+    var word1 = clean(val("#morseWord")), word2 = clean(val("#morseWord2")), word3 = clean(val("#morseWord3"));
     var isMorse = sel.type === "Bracelet" && sel.style === "morse";
-    var w1 = isMorse ? (word1 || "LOVE") : "", w2 = isMorse && sel.strands === 2 ? (word2 || word1 || "LOVE") : "";
+    var w1 = isMorse ? (word1 || "LOVE") : "", w2 = isMorse && sel.strands >= 2 ? (word2 || w1) : "", w3 = isMorse && sel.strands === 3 ? (word3 || w2 || w1) : "";
+    var words = [w1, w2, w3].slice(0, isMorse && sel.who !== "pair" ? sel.strands : 1);
+    var uniq = words.filter(function(w, i){ return words.indexOf(w) === i; });
     var title, sub = [];
-    if (isMorse) title = sel.strands === 2 && w2 !== w1 ? w1 + " & " + w2 : w1;
+    if (isMorse) title = uniq.length > 1 ? uniq.slice(0, -1).join(", ") + " & " + uniq[uniq.length-1] : w1;
     else title = "Your " + st.n.toLowerCase() + " " + (sel.type === "Earrings" ? "earrings" : sel.type.toLowerCase());
     title = title.charAt(0) + (isMorse ? title.slice(1).toLowerCase() : title.slice(1));
     if (isMorse) title = title.replace(/\b\w/g, function(c){return c.toUpperCase()});
     var styleName = (STYLES[sel.type].filter(function(s){return s[0]===sel.style})[0]||["",""])[1];
-    if (sel.type === "Bracelet") sub.push(sel.who === "pair" ? "Matching bracelets" : (sel.strands === 2 ? "Double-layer bracelet" : "Bracelet"));
+    if (sel.type === "Bracelet") sub.push(sel.who === "pair" ? "Matching bracelets" : (sel.strands > 1 ? LAYER[sel.strands] + " bracelet" : "Bracelet"));
+    else if (sel.type === "Necklace" && sel.style === "layered") sub.push(LAYER[sel.strands] + " necklace");
     else sub.push(styleName + (sel.type === "Necklace" ? " necklace" : ""));
     sub.push(st.n); sub.push(m.name + (sel.finish === "black" ? "" : " finish"));
 
@@ -245,23 +252,24 @@
         body = braceletSVG(300, [mk(w1)], m, cols, "Hers · " + sel.wrist + " cm") + braceletSVG(640, [mk(w1)], m, cols, "His · " + sel.wrist2 + " cm");
         H = 1000;
       } else {
-        body = braceletSVG(310, sel.strands === 2 ? [mk(w1), mk(w2)] : [mk(w1)], m, cols, (sel.finish === "black" ? "Sliding knot" : (CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1])) + " · " + sel.wrist + " cm wrist");
-        H = sel.strands === 2 ? 690 : 650;
+        body = braceletSVG(310, [w1, w2, w3].slice(0, sel.strands).map(mk), m, cols, (sel.finish === "black" ? "Sliding knot" : (CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1])) + " · " + sel.wrist + " cm wrist");
+        H = [0, 650, 690, 740][sel.strands];
       }
-    } else if (sel.type === "Necklace") { body = necklaceSVG(290, m, cols, sel.style); H = sel.style === "lariat" ? 900 : sel.style === "layered" ? 740 : 720; }
+    } else if (sel.type === "Necklace") { body = necklaceSVG(290, m, cols, sel.style, sel.strands); H = sel.style === "lariat" ? 900 : sel.style === "layered" ? (sel.strands === 3 ? 790 : 740) : 720; }
     else { body = earringsSVG(310, m, cols, sel.style); H = sel.style === "chandelier" ? 640 : 610; }
 
     // the panel under the drawing
     var py = H + 10, ph;
     if (isMorse) {
-      var rows = sel.strands === 2 && sel.who !== "pair" ? [["Upper strand", w1], ["Lower strand", w2]] : [["Your word", w1]];
+      var rows = words.length === 3 ? [["Top strand", w1], ["Middle strand", w2], ["Bottom strand", w3]] : words.length === 2 ? [["Upper strand", w1], ["Lower strand", w2]] : [["Your word", w1]];
+      var colX = {1:[440], 2:[246, 634], 3:[180, 440, 700]}[rows.length], colW = {1:640, 2:330, 3:220}[rows.length];
       ph = 250;
       panel += '<rect x="48" y="'+py+'" width="784" height="'+ph+'" rx="22" fill="#F1E9F0"/><text x="440" y="'+(py+48)+'" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#2A2238">Your personal code</text>';
       rows.forEach(function(r, i){
-        var cx = rows.length === 2 ? (i ? 634 : 246) : 440;
-        panel += '<text x="'+cx+'" y="'+(py+92)+'" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#2A2238">'+esc(r[0])+'</text>' + codeRow(r[1], cx, py+124, m, rows.length === 2 ? 330 : 640);
+        var cx = colX[i];
+        panel += '<text x="'+cx+'" y="'+(py+92)+'" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#2A2238">'+esc(r[0])+'</text>' + codeRow(r[1], cx, py+124, m, colW);
       });
-      if (rows.length === 2) panel += '<line x1="440" y1="'+(py+72)+'" x2="440" y2="'+(py+170)+'" stroke="#CFC3CF"/>';
+      colX.slice(1).forEach(function(x, i){ var mid = (x + colX[i]) / 2; panel += '<line x1="'+mid+'" y1="'+(py+72)+'" x2="'+mid+'" y2="'+(py+170)+'" stroke="#CFC3CF"/>'; });
       panel += '<line x1="88" y1="'+(py+190)+'" x2="792" y2="'+(py+190)+'" stroke="#CFC3CF"/>' +
         metalBead(118, py+220, 10, m) + '<text x="140" y="'+(py+226)+'" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#2A2238">Bead = dot</text>' +
         tube(330, py+220, 44, 20, m, 0) + '<text x="360" y="'+(py+226)+'" font-family="Helvetica,Arial,sans-serif" font-size="17" fill="#2A2238">Tube = dash</text>' +
@@ -283,18 +291,26 @@
   }
 
   /* ---------- price ---------- */
+  /* base = one-strand price from prices.json; then custom-pricing.json rules: each extra strand adds a % of the base,
+     a pair adds pair_add_pct, finish and extras add flat amounts; rounded to round_to */
   function estimate(st){
-    var tier = TIERNAME[st.tier] || "Gemstone", p = function(t){ return (PRICES[t]||{})[tier]; }, base;
-    if (sel.type === "Bracelet") {
-      if (sel.style === "morse") base = p("Morse bracelet");
-      else if (sel.style === "statement") base = p("Bracelet stack or pair");
-      else base = p("Single bracelet");
-      if (base != null && (sel.who === "pair" || sel.strands === 2)) base = sel.style === "morse" ? base * 2 : p("Bracelet stack or pair");
-    } else if (sel.type === "Necklace") base = p({minimal:"Dainty necklace", layered:"Bead-strung necklace", statement:"Statement / fringe necklace", lariat:"Lariat"}[sel.style]);
+    var tier = TIERNAME[st.tier] || "Gemstone", p = function(t){ return (PRICES[t]||{})[tier]; }, base, parts = [];
+    if (sel.type === "Bracelet") base = p(sel.style === "morse" ? "Morse bracelet" : sel.style === "statement" ? "Bracelet stack or pair" : "Single bracelet");
+    else if (sel.type === "Necklace") base = p({minimal:"Dainty necklace", layered:"Dainty necklace", statement:"Statement / fringe necklace", lariat:"Lariat"}[sel.style]);
     else base = p(sel.style === "chandelier" ? "Chandelier earrings" : "Drop earrings");
     if (base == null) return null;
-    EXTRAS.forEach(function(e){ if (sel.extras[e[0]]) base += e[2]; });
-    return base;
+    var total = base;
+    for (var i = 2; i <= sel.strands; i++) total += base * (RULES.strand_add_pct[i-2] || 0) / 100;
+    if (sel.who === "pair") total += total * (RULES.pair_add_pct || 0) / 100;
+    total += (RULES.finish_add || {})[sel.finish] || 0;
+    EXTRAS.forEach(function(e){ if (sel.extras[e[0]]) total += e[2]; });
+    var r = RULES.round_to || 1;
+    return Math.round(total / r) * r;
+  }
+  function shipping(est){
+    if (sel.deliv === "pickup") return 0;
+    if (est != null && est > SHIP.free_above) return 0;
+    return SHIP.fee;
   }
 
   /* ---------- render ---------- */
@@ -305,7 +321,9 @@
     var styles = STYLES[sel.type].filter(function(s){ return sel.who !== "him" || !HIM_STYLES[sel.type] || HIM_STYLES[sel.type].indexOf(s[0]) > -1; });
     if (sel.who === "pair") styles = styles.filter(function(s){ return s[0] !== "statement"; });
     if (!styles.some(function(s){return s[0]===sel.style})) sel.style = styles[0][0];
-    if (sel.who === "pair" || sel.type !== "Bracelet") sel.strands = 1;
+    var canLayer = sel.who !== "pair" && ((sel.type === "Bracelet" && sel.style !== "statement") || (sel.type === "Necklace" && sel.style === "layered"));
+    var maxS = (RULES.max_strands || {})[sel.type] || 1, minS = sel.type === "Necklace" ? 2 : 1;
+    if (!canLayer) sel.strands = 1; else sel.strands = Math.min(maxS, Math.max(minS, sel.strands));
     var st = stoneOf(sel.stone);
 
     pills("#o-who", WHO, function(k){return sel.who===k}, function(k){
@@ -317,11 +335,13 @@
     });
     pills("#o-type", TYPES[sel.who], function(k){return sel.type===k}, function(k){ sel.type = k; });
     pills("#o-style", styles, function(k){return sel.style===k}, function(k){ sel.style = k; });
-    $("#strandField").hidden = !(sel.type === "Bracelet" && sel.who !== "pair" && sel.style !== "statement");
-    pills("#o-strands", [["1","One strand"],["2","Two strands"]], function(k){return String(sel.strands)===k}, function(k){ sel.strands = +k; });
+    $("#strandField").hidden = !canLayer;
+    var sOpts = []; for (var n = minS; n <= maxS; n++) sOpts.push([String(n), NTH[n], n > 1 ? "+" + (RULES.strand_add_pct.slice(0, n-1).reduce(function(a, b){ return a + b; }, 0)) + "%" : ""]);
+    pills("#o-strands", sOpts, function(k){return String(sel.strands)===k}, function(k){ sel.strands = +k; });
     var isMorse = sel.type === "Bracelet" && sel.style === "morse";
     $("#morseField").hidden = !isMorse;
-    $("#morseWord2Wrap").hidden = !(isMorse && sel.strands === 2);
+    $("#morseWord2Wrap").hidden = !(isMorse && sel.strands >= 2);
+    $("#morseWord3Wrap").hidden = !(isMorse && sel.strands === 3);
     pills("#o-stone", STONES.map(function(s){return [s.k, s.n]}), function(k){return sel.stone===k}, function(k){ sel.stone = k; }, function(k){ return stoneOf(k).hex; });
     $("#stoneNote").innerHTML = "Traditionally: <b>" + esc(st.mean) + "</b>";
     pills("#o-finish", FINISH, function(k){return sel.finish===k}, function(k){ sel.finish = k; });
@@ -346,12 +366,23 @@
     $("#claspField").hidden = sel.type === "Earrings" || sel.finish === "black";
     pills("#o-clasp", CLASPS, function(k){return sel.clasp===k}, function(k){ sel.clasp = k; });
     pills("#o-extra", EXTRAS.map(function(e){return [e[0], e[1], "+" + rupee(e[2])]}), function(k){return !!sel.extras[k]}, function(k){ if (sel.extras[k]) delete sel.extras[k]; else sel.extras[k] = true; });
+    // extras that need a detail (which letters, which charm) get a small box
+    var askBox = $("#extraAsk");
+    EXTRAS.forEach(function(e){
+      if (!e[3]) return;
+      var id = "ask-" + e[0], el = $("#" + id);
+      if (sel.extras[e[0]] && !el) { var l = document.createElement("label"); l.className = "sz"; l.innerHTML = '<span>' + esc(e[3]) + '</span><input type="text" id="' + id + '" maxlength="40" autocomplete="off">'; askBox.appendChild(l); l.querySelector("input").addEventListener("input", render); }
+      if (!sel.extras[e[0]] && el) el.parentNode.remove();
+    });
+    pills("#o-deliv", [["ship", "Ship to me"], ["pickup", SHIP.pickup, "free"]], function(k){return sel.deliv===k}, function(k){ sel.deliv = k; });
+    $("#pinWrap").hidden = sel.deliv !== "ship";
     pills("#o-occ", OCC.map(function(o){return [o, o]}), function(k){return sel.occ===k}, function(k){ sel.occ = sel.occ === k ? "" : k; });
 
     // morse readout under the input
-    var w1 = clean(val("#morseWord")), w2 = clean(val("#morseWord2"));
+    var w1 = clean(val("#morseWord")), w2 = clean(val("#morseWord2")), w3 = clean(val("#morseWord3"));
     $("#morseOut").textContent = isMorse && w1 ? toMorse(w1) : "";
-    $("#morseOut2").textContent = isMorse && sel.strands === 2 && w2 ? toMorse(w2) : "";
+    $("#morseOut2").textContent = isMorse && sel.strands >= 2 && w2 ? toMorse(w2) : "";
+    $("#morseOut3").textContent = isMorse && sel.strands === 3 && w3 ? toMorse(w3) : "";
 
     // preview
     lastSVG = cardSVG(st);
@@ -364,42 +395,49 @@
     var size = sel.type === "Bracelet" ? (sel.who === "pair" ? "Her wrist " + sel.wrist + " cm, his " + sel.wrist2 + " cm" : sel.wrist + " cm wrist")
              : sel.type === "Necklace" ? LENGTHS.filter(function(l){return l[0]===sel.len})[0].slice(1).join(", ") : "";
     var claspLabel = sel.finish === "black" ? "Sliding knot" : CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1];
-    var exNames = EXTRAS.filter(function(e){return sel.extras[e[0]]}).map(function(e){return e[1]});
-    var rows = [["For", whoLabel], ["Piece", sel.type + (sel.strands === 2 ? ", two strands" : "")], ["Style", styleLabel]];
-    if (isMorse) rows.push(["Word", (w1 || "—") + (sel.strands === 2 ? " / " + (w2 || w1 || "—") : "")]);
+    var exNames = EXTRAS.filter(function(e){return sel.extras[e[0]]}).map(function(e){ var a = val("#ask-" + e[0]); return e[1] + (a ? " (" + a + ")" : ""); });
+    var strandTxt = sel.strands > 1 ? ", " + NTH[sel.strands].toLowerCase() : "";
+    var ws = [w1, w2 || w1, w3 || w2 || w1].slice(0, isMorse ? sel.strands : 0);
+    var rows = [["For", whoLabel], ["Piece", sel.type + strandTxt], ["Style", styleLabel]];
+    if (isMorse) rows.push(["Word" + (ws.length > 1 ? "s" : ""), ws.map(function(w){ return w || "—"; }).join(" / ")]);
     rows.push(["Stone", st.n], ["Finish", METAL[sel.finish].name]);
     if (size) rows.push(["Size", size]);
     if (sel.type !== "Earrings") rows.push(["Clasp", claspLabel]);
     if (exNames.length) rows.push(["Extras", exNames.join(", ")]);
     if (sel.occ) rows.push(["Occasion", sel.occ]);
     $("#sumRows").innerHTML = rows.map(function(r){return '<div class="srow"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span></div>'}).join("");
+    var pin = val("#cPin").replace(/\D/g, ""), ship = shipping(est), pinOk = /^[1-9]\d{5}$/.test(pin);
     $("#estAmt").textContent = est === null ? "Quoted on WhatsApp" : rupee(est);
+    $("#shipAmt").textContent = sel.deliv === "pickup" ? "Free (pickup)" : ship === 0 ? "Free" : rupee(ship);
+    $("#totAmt").textContent = est === null ? "—" : rupee(est + ship);
+    $("#shipNote").textContent = sel.deliv === "pickup" ? "We'll share the pickup address in Bellandur on WhatsApp." :
+      (ship ? "Free shipping on orders above " + rupee(SHIP.free_above) + ". " : "") + (pin && !pinOk ? "Please check the pincode (6 digits)." : SHIP.time || "");
 
-    var name = val("#cName"), giftFor = val("#cFor"), by = val("#cBy"), city = val("#cCity"), note = val("#ideaText");
-    var msg = "Hi Colorblot! I've designed a piece on your website:\n• For: " + whoLabel + "\n• Piece: " + sel.type + (sel.strands === 2 ? " (two strands)" : "") + "\n• Style: " + styleLabel;
-    if (isMorse) {
-      msg += "\n• Word: " + (w1 || "(to tell you)") + (w1 ? " = " + toMorse(w1) : "");
-      if (sel.strands === 2) msg += "\n• Second strand: " + (w2 || w1 || "(to tell you)") + ((w2 || w1) ? " = " + toMorse(w2 || w1) : "");
-    }
+    var name = val("#cName"), giftFor = val("#cFor"), by = val("#cBy"), note = val("#ideaText");
+    var msg = "Hi Colorblot! I've designed a piece on your website:\n• For: " + whoLabel + "\n• Piece: " + sel.type + (sel.strands > 1 ? " (" + NTH[sel.strands].toLowerCase() + ")" : "") + "\n• Style: " + styleLabel;
+    if (isMorse) ws.forEach(function(w, i){
+      msg += "\n• " + (ws.length > 1 ? ["First", "Second", "Third"][i] + " strand" : "Word") + ": " + (w || "(to tell you)") + (w ? " = " + toMorse(w) : "");
+    });
     msg += "\n• Stone: " + st.n + " (" + st.mean.toLowerCase() + ")\n• Finish: " + METAL[sel.finish].name;
     if (size) msg += "\n• Size: " + size;
     if (sel.type !== "Earrings") msg += "\n• Clasp: " + claspLabel;
     if (exNames.length) msg += "\n• Extras: " + exNames.join(", ");
     if (note) msg += "\n• Note: " + note;
     msg += "\n• Estimate: " + (est === null ? "please quote" : rupee(est));
+    msg += "\n• Delivery: " + (sel.deliv === "pickup" ? SHIP.pickup + " (free)" : "ship to " + (pin || "(pincode to tell you)") + ", " + (ship ? rupee(ship) : "free"));
+    if (est !== null) msg += "\n• Total: " + rupee(est + ship);
     msg += "\n\nAbout me:\n• Name: " + (name || "—");
     if (giftFor) msg += "\n• It's a gift for: " + giftFor;
     if (sel.occ) msg += "\n• Occasion: " + sel.occ;
     if (by) msg += "\n• Needed by: " + new Date(by + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
-    if (city) msg += "\n• Deliver to: " + city;
-    var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, sel.strands === 2 ? w2 : "");
+    var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, sel.strands >= 2 ? w2 : "", sel.strands === 3 ? w3 : "");
     msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
 
-  ["#morseWord","#morseWord2","#ideaText","#cName","#cFor","#cBy","#cCity"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
+  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
   var today = new Date(); today.setDate(today.getDate() + 3);
   if ($("#cBy")) $("#cBy").min = today.toISOString().slice(0,10);
 
@@ -427,6 +465,7 @@
   if (shared) {
     if (shared.w1) $("#morseWord").value = shared.w1;
     if (shared.w2) $("#morseWord2").value = shared.w2;
+    if (shared.w3) $("#morseWord3").value = shared.w3;
     var head = document.createElement("section");
     head.className = "wrap shared-design";
     head.innerHTML = '<div class="shared-box"><div><span class="eyebrow">A design sent from colorblot.store</span><h2>Here\'s the design</h2>' +

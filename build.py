@@ -31,6 +31,7 @@ CATALOG_LIVE_JSON = [p for p in json.loads(raw[raw.index("["): raw.rindex("]") +
 CATALOG = json.loads(raw[raw.index("["): raw.rindex("]") + 1])
 CATALOG = [p for p in CATALOG if p.get("live_from", "") <= TODAY_IST]
 PRICES = json.load(open(os.path.join(SRC, "prices.json")))["rows"]
+CUSTOM = json.load(open(os.path.join(SRC, "custom-pricing.json")))   # layer / pair / extras rules for Design your piece
 # Instagram posts that show a piece (src/instagram.json): they appear on /seen-on-instagram/, on the matching
 # seasonal collection page, and as a "See it on Instagram" link on the piece's own page.
 _igf = os.path.join(SRC, "instagram.json")
@@ -676,6 +677,7 @@ def build_products():
     <span class="code">{p['code']} · {cat_label.rstrip('s') if p['cat']!='Earrings' else 'Earrings'}</span>
     <h1>{esc(p['title'])}</h1>
     <div class="price">{p['price_text']}{' <small>· quoted on WhatsApp</small>' if not p['num'] else ''}</div>
+    {ship_line(p['num'])}
     <div class="desc">{product_desc(p)}</div>
     <div class="cta">{wa_link(msg, "Order on WhatsApp", "order")}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(p['thumb'])}" aria-pressed="false">♡ Shortlist</button></div>
     <table class="spec"><tbody>
@@ -783,24 +785,30 @@ def build_design():
     <div class="field" id="strandField"><span class="lab">Strands</span><div class="opts" id="o-strands"></div></div>
     <div class="field" id="morseField" hidden><span class="lab">Your word <span class="hint">— a name, “MAA”, initials or a date</span></span>
       <input type="text" id="morseWord" maxlength="12" placeholder="e.g. LOVE" autocomplete="off" aria-label="Word for the bracelet"><div class="morse-out" id="morseOut"></div>
-      <div id="morseWord2Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord2" maxlength="12" placeholder="Second strand, e.g. MAA (optional)" autocomplete="off" aria-label="Word for the second strand"><div class="morse-out" id="morseOut2"></div></div></div>
+      <div id="morseWord2Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord2" maxlength="12" placeholder="Second strand, e.g. MAA (optional)" autocomplete="off" aria-label="Word for the second strand"><div class="morse-out" id="morseOut2"></div></div>
+      <div id="morseWord3Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord3" maxlength="12" placeholder="Third strand, e.g. a date like 1402 (optional)" autocomplete="off" aria-label="Word for the third strand"><div class="morse-out" id="morseOut3"></div></div></div>
     <div id="previewSlot"></div>
     <div class="field"><span class="lab">4 · Stone <span class="hint">— each one carries a meaning</span></span><div class="opts" id="o-stone"></div><div class="stone-note" id="stoneNote"></div></div>
     <div class="field"><span class="lab">5 · Finish</span><div class="opts" id="o-finish"></div></div>
     <div class="field" id="sizeField"><span class="lab">6 · Size</span><div id="sizeBox"></div></div>
     <div class="field" id="claspField"><span class="lab">Clasp</span><div class="opts" id="o-clasp"></div></div>
-    <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div></div>
+    <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div><div id="extraAsk" class="extra-ask"></div></div>
     <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
       <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
       <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
-      <label><span>City or pincode</span><input type="text" id="cCity" maxlength="40" autocomplete="postal-code"></label></div>
+      </div>
+      <span class="lab" style="margin-top:1rem">Delivery</span><div class="opts" id="o-deliv"></div>
+      <label id="pinWrap" class="sz" style="margin-top:.6rem;max-width:14rem"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
       <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
       <input type="text" id="ideaText" maxlength="120" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
   </div>
   <div class="side"><div class="preview" id="preview" aria-live="polite"></div>
     <div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
-    <div class="est"><span>Estimate</span><span class="amt" id="estAmt">—</span></div>
+    <div class="srow"><span class="k">Piece</span><span class="v" id="estAmt">—</span></div>
+    <div class="srow"><span class="k">Shipping</span><span class="v" id="shipAmt">—</span></div>
+    <div class="est"><span>Estimated total</span><span class="amt" id="totAmt">—</span></div>
+    <p class="muted" id="shipNote" style="font-size:.8rem;margin:.3rem 0 .8rem"></p>
     {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design on WhatsApp", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
     <p class="muted" id="nameHint" style="font-size:.8rem;margin:.5rem 0 0;text-align:center">Add your name under “About you” so we know who's asking.</p>
     <button type="button" class="btn btn-ghost" id="savePic" style="width:100%;justify-content:center;margin-top:.6rem">Save a picture of my design</button>
@@ -810,7 +818,9 @@ def build_design():
 </section>'''
     grid_prices = {}
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};</script><script src="{pg.asset("static/design.js")}?v=3" defer></script>'
+    ship = {"fee": SITE["shipping_fee"], "free_above": SITE["free_shipping_over"], "pickup": CUSTOM.get("pickup", "Pick up in Bengaluru"), "time": SITE["shipping_time"]}
+    rules = {k: v for k, v in CUSTOM.items() if not k.startswith("_")}
+    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};window.CB_RULES={json.dumps(rules)};window.CB_SHIP={json.dumps(ship, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=4" defer></script>'
     write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
         "Design a bracelet, necklace or earrings for her, for him or as a matching pair. Pick the stone, finish and size, spell a word in Morse code and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -907,6 +917,13 @@ def build_flowers():
     write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt — handmade in Bengaluru | Colorblot",
         "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. " + f"{_R(STEM_LO)}–{BOUQUET:,}" + ", made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01"), scripts=IG_EMBED_JS if ig_posts("flowers") else ""))
 
+def ship_line(num, pre=""):
+    """'+ ₹150 shipping · ₹X delivered' (or free shipping) under a price, from site.json"""
+    if not num: return ""
+    fee = 0 if num > SITE["free_shipping_over"] else SITE["shipping_fee"]
+    s = f"Free shipping across India · {pre}{rupee(num)} delivered" if not fee else f"+ {rupee(fee)} shipping · {pre}{rupee(num + fee)} delivered anywhere in India"
+    return f'<p class="ship-line">{s}. Or pick up in Bellandur, free.</p>'
+
 def flower_ld(f, pg):
     d = {"@context":"https://schema.org","@type":"Product","@id":absu(f["path"]) + "#product","name":f["nm"] + " — handmade chenille wire flowers","sku":f["img"],
          "url":absu(f["path"]),"image":[img_abs(flower_img(f["img"]))],"description":f["ds"] + " " + FLOWER_MORE[f["img"]],
@@ -928,6 +945,7 @@ def build_flower_pages():
   <div class="gallery"><img class="main" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
   <div class="pinfo"><span class="code">{f['img']} · Chenille flowers</span><h1>{esc(f['nm'])}</h1>
     <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
+    {ship_line(f['lo'], "from ")}
     <div class="desc"><p>{esc(f['ds'])}</p><p>{esc(FLOWER_MORE[f['img']])}</p></div>
     <div class="cta">{wa_link(msg, "Order on WhatsApp", "flower-order")}<a class="btn btn-ghost" href="{pg.href('flowers/')}">All flowers</a></div>
     <table class="spec"><tbody><tr><th>Code</th><td>{f['img']}</td></tr><tr><th>Made of</th><td>Chenille wire, shaped by hand</td></tr><tr><th>Price</th><td>{f['pr']}</td></tr>
