@@ -1,14 +1,68 @@
 {
   "_how": "Every Instagram post that shows a piece goes here, newest first. 'code' links it to a piece in catalog.js (leave null until the piece has photos and a price on the site). 'season' puts the post on that seasonal collection page. Posts without a code still show on /seen-on-instagram/ with an Order on WhatsApp button.",
   "posts": [
-    {"url": "https://www.instagram.com/p/Dg0CtL1TbOa/", "date": "2026-12-11", "title": "From the Christmas collection", "code": null, "season": "christmas"},
-    {"url": "https://www.instagram.com/p/DgxRKOnCINR/", "date": "2026-12-10", "title": "Soft pink chip lariat with a gold-tone toggle", "code": null, "season": "christmas"},
-    {"url": "https://www.instagram.com/p/Dgu2FFCpVEv/", "date": "2026-12-09", "title": "Green crystal and seed-bead bracelet stack", "code": null, "season": "christmas"},
-    {"url": "https://www.instagram.com/p/DgsHi5GD2eT/", "date": "2026-12-08", "title": "The Christmas collection", "code": null, "season": "christmas"},
-    {"url": "https://www.instagram.com/p/Dgh0TNdjfET/", "date": "2026-12-04", "title": "Morse code bracelet", "code": "CB-B07", "season": null},
-    {"url": "https://www.instagram.com/p/DgfPb48Dw7d/", "date": "2026-12-03", "title": "Gold-tone hoops with deep red bead strands", "code": null, "season": null},
-    {"url": "https://www.instagram.com/p/DgFflBOIGKK/", "date": "2026-11-23", "title": "Pink bracelet stack", "code": null, "season": null},
-    {"url": "https://www.instagram.com/p/DfUZtzez6Wu/", "date": "2026-11-04", "title": "Burgundy cascade necklace with pearl accents", "code": null, "season": null},
-    {"url": "https://www.instagram.com/p/DfJnISQjSel/", "date": "2026-10-31", "title": "Glass pearl necklace with emerald drops", "code": null, "season": null}
+    {
+      "url": "https://www.instagram.com/p/Dg0CtL1TbOa/",
+      "date": "2026-12-11",
+      "title": "From the Christmas collection",
+      "code": null,
+      "season": "christmas"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgxRKOnCINR/",
+      "date": "2026-12-10",
+      "title": "Soft pink chip lariat with a gold-tone toggle",
+      "code": null,
+      "season": "christmas"
+    },
+    {
+      "url": "https://www.instagram.com/p/Dgu2FFCpVEv/",
+      "date": "2026-12-09",
+      "title": "Green crystal and seed-bead bracelet stack",
+      "code": null,
+      "season": "christmas"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgsHi5GD2eT/",
+      "date": "2026-12-08",
+      "title": "The Christmas collection",
+      "code": null,
+      "season": "christmas"
+    },
+    {
+      "url": "https://www.instagram.com/p/Dgh0TNdjfET/",
+      "date": "2026-12-04",
+      "title": "Morse code bracelet",
+      "code": "CB-B07",
+      "season": null
+    },
+    {
+      "url": "https://www.instagram.com/p/DgfPb48Dw7d/",
+      "date": "2026-12-03",
+      "title": "Gold-tone hoops with deep red bead strands",
+      "code": null,
+      "season": null
+    },
+    {
+      "url": "https://www.instagram.com/p/DgFflBOIGKK/",
+      "date": "2026-11-23",
+      "title": "Pink bracelet stack",
+      "code": "CB-B01",
+      "season": null
+    },
+    {
+      "url": "https://www.instagram.com/p/DfUZtzez6Wu/",
+      "date": "2026-11-04",
+      "title": "Burgundy cascade necklace with pearl accents",
+      "code": "CB-N04",
+      "season": null
+    },
+    {
+      "url": "https://www.instagram.com/p/DfJnISQjSel/",
+      "date": "2026-10-31",
+      "title": "Glass pearl necklace with emerald drops",
+      "code": "CB-N16",
+      "season": null
+    }
   ]
 }
