@@ -230,7 +230,8 @@ for p in CATALOG:
     p["display_color"], p["description"] = EARRING_DETAILS.get(p["code"], (p["color"], ""))
     p["slug"] = slugify(p["title"])
     p["path"] = f"jewellery/{p['slug']}/"
-    if p.get("type"): p["price"] = gp(p["type"], p["tier"]) or 0   # one price per type + material, from prices.json
+    if p.get("price_override"): p["price"] = p["price_override"]   # a piece the owners priced on its own
+    elif p.get("type"): p["price"] = gp(p["type"], p["tier"]) or 0   # one price per type + material, from prices.json
     p["num"] = int(p["price"]) if str(p["price"]).isdigit() else 0
     p["stones"] = [s for s in STONES if any(m in p["material"].lower() for m in s["match"])]
     if p["code"] == "CB-B07": p["path"] = "morse-code-bracelet/"  # the signature piece has its own page
