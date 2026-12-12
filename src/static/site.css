@@ -313,3 +313,4 @@ section[id]{scroll-margin-top:80px}
 .ship-line{font-size:.85rem;color:var(--muted);margin:-.2rem 0 1rem}
 .extra-ask{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:.6rem}.extra-ask .sz{min-width:14rem}
 .studio .extra-ask input,.studio #pinWrap input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body)}
+.opt .ci{width:1.6rem;height:1.6rem;flex:none}

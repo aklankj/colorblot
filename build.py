@@ -108,6 +108,7 @@ STONES = [
 ]
 DESIGN_ONLY = [
  dict(k="glass", n="Glass & bead mix", hex="conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)", tier="beaded", mean="Playful and colourful"),
+ dict(k="outfit", n="Match my outfit", hex="conic-gradient(#e8a0b4,#f3d28b,#8fc1d4,#b5d6a7,#e8a0b4)", tier="beaded", mean="Colours picked to go with your outfit"),
  dict(k="surprise", n="Let Drishty choose", hex="conic-gradient(#b79cd0,#c9a24b,#3fa9b5,#e3b6c4)", tier="semi", mean="A piece picked just for you"),
 ]
 
@@ -780,19 +781,23 @@ def build_design():
 <section class="wrap" style="padding-top:.5rem"><div class="studio"><div class="studio-grid">
   <div>
     <div class="field"><span class="lab">1 · Who is it for?</span><div class="opts" id="o-who"></div></div>
+    <div class="field" id="countField" hidden><span class="lab">How many of you?</span><div class="opts" id="o-count"></div></div>
     <div class="field"><span class="lab">2 · What would you like?</span><div class="opts" id="o-type"></div></div>
     <div class="field"><span class="lab">3 · Style</span><div class="opts" id="o-style"></div></div>
     <div class="field" id="strandField"><span class="lab">Strands</span><div class="opts" id="o-strands"></div></div>
-    <div class="field" id="morseField" hidden><span class="lab">Your word <span class="hint">— a name, “MAA”, initials or a date</span></span>
+    <div class="field" id="morseField" hidden><span class="lab">Your word <span class="hint">— a name, “MAA”, initials or a date like 1402</span></span>
       <input type="text" id="morseWord" maxlength="12" placeholder="e.g. LOVE" autocomplete="off" aria-label="Word for the bracelet"><div class="morse-out" id="morseOut"></div>
       <div id="morseWord2Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord2" maxlength="12" placeholder="Second strand, e.g. MAA (optional)" autocomplete="off" aria-label="Word for the second strand"><div class="morse-out" id="morseOut2"></div></div>
       <div id="morseWord3Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord3" maxlength="12" placeholder="Third strand, e.g. a date like 1402 (optional)" autocomplete="off" aria-label="Word for the third strand"><div class="morse-out" id="morseOut3"></div></div></div>
     <div id="previewSlot"></div>
-    <div class="field"><span class="lab">4 · Stone <span class="hint">— each one carries a meaning</span></span><div class="opts" id="o-stone"></div><div class="stone-note" id="stoneNote"></div></div>
+    <div class="field"><span class="lab">4 · Stone <span class="hint">— each one carries a meaning</span></span><div class="opts" id="o-stone"></div><div class="stone-note" id="stoneNote"></div>
+      <label class="sz" style="margin-top:.8rem;max-width:22rem"><span>Or pick a birthstone</span><select id="cMonth" aria-label="Birth month"></select></label><p class="hint-line" id="monthNote"></p></div>
     <div class="field"><span class="lab">5 · Finish</span><div class="opts" id="o-finish"></div></div>
     <div class="field" id="sizeField"><span class="lab">6 · Size</span><div id="sizeBox"></div></div>
     <div class="field" id="claspField"><span class="lab">Clasp</span><div class="opts" id="o-clasp"></div></div>
-    <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div><div id="extraAsk" class="extra-ask"></div></div>
+    <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div><div id="extraAsk" class="extra-ask"></div>
+      <div id="charmField" hidden style="margin-top:.8rem"><span class="lab">Which charm?</span><div class="opts" id="o-charm"></div>
+      <label class="sz" id="zodiacWrap" hidden style="margin-top:.6rem;max-width:14rem"><span>Zodiac sign</span><select id="cZodiac"></select></label></div></div>
     <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
       <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
       <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
@@ -820,9 +825,9 @@ def build_design():
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
     ship = {"fee": SITE["shipping_fee"], "free_above": SITE["free_shipping_over"], "pickup": CUSTOM.get("pickup", "Pick up in Bengaluru"), "time": SITE["shipping_time"]}
     rules = {k: v for k, v in CUSTOM.items() if not k.startswith("_")}
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};window.CB_RULES={json.dumps(rules)};window.CB_SHIP={json.dumps(ship, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=4" defer></script>'
+    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};window.CB_RULES={json.dumps(rules)};window.CB_SHIP={json.dumps(ship, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=5" defer></script>'
     write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
-        "Design a bracelet, necklace or earrings for her, for him or as a matching pair. Pick the stone, finish and size, spell a word in Morse code and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+        "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
 def build_gifts():
     pg = Page("gifts/")

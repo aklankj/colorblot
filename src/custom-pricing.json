@@ -1,15 +1,138 @@
 {
-  "_readme": "Rules the Design-your-piece page uses on top of prices.json. The base is the one-strand price for that piece and material in prices.json. Each extra strand adds a percentage of that base: strand_add_pct[0] is the 2nd strand, strand_add_pct[1] the 3rd. A pair (his & hers) adds pair_add_pct for the second bracelet. finish_add is a flat rupee amount per finish. Extras are flat add-ons. The total is rounded to the nearest round_to rupees. Shipping comes from site.json (shipping_fee, free_shipping_over). Edit here, push, and the site updates.",
+  "_readme": "Rules the Design-your-piece page uses on top of prices.json. Edit here, push, and the site updates.\n• Base = the one-strand price for that piece and material in prices.json.\n• strand_add_pct: each extra strand/layer adds this % of the base ([2nd, 3rd]).\n• pair_add_pct / family_add_pct: the second bracelet of a his-and-hers pair / mother-and-daughter set adds this % of the first.\n• friends_discount_pct: sisters/friends sets pay per bracelet, less this %.\n• set_discount_pct: bracelet + earrings set = both prices less this %. Necklace + earrings uses the 'Necklace + earring set' row.\n• derived_types: pieces with no row of their own, priced as a % of another row (morse_from when it spells a word).\n• finish_add and extras: flat rupee amounts. Letter beads and charms are charged per bracelet in a group set.\n• charms: the charm picker. birthstones: month -> [name, stone key in the shop or null if not stocked].\n• round_to: totals round to the nearest this many rupees. Shipping comes from site.json.",
   "round_to": 50,
-  "max_strands": { "Bracelet": 3, "Necklace": 3 },
-  "strand_add_pct": [60, 50],
-  "pair_add_pct": 90,
-  "finish_add": { "gold": 0, "silver": 0, "black": 0 },
-  "extras": [
-    { "k": "box", "label": "Gift box + note", "price": 99 },
-    { "k": "letter", "label": "Letter beads", "price": 49, "ask": "Which letters?" },
-    { "k": "charm", "label": "A little charm", "price": 79, "ask": "Which charm? (heart, star, evil eye, moon…)" },
-    { "k": "rush", "label": "Rush: made in 48 hours", "price": 149 }
+  "max_strands": {
+    "Bracelet": 3,
+    "Necklace": 3
+  },
+  "strand_add_pct": [
+    60,
+    50
   ],
+  "pair_add_pct": 90,
+  "family_add_pct": 80,
+  "friends_discount_pct": 10,
+  "set_discount_pct": 10,
+  "derived_types": {
+    "Anklet": {
+      "from": "Single bracelet",
+      "morse_from": "Morse bracelet",
+      "pct": 120
+    },
+    "Phone charm": {
+      "from": "Single bracelet",
+      "morse_from": "Morse bracelet",
+      "pct": 70
+    },
+    "Bag charm": {
+      "from": "Bag chain",
+      "morse_from": "Bag chain",
+      "pct": 100
+    }
+  },
+  "finish_add": {
+    "gold": 0,
+    "silver": 0,
+    "black": 0
+  },
+  "extras": [
+    {
+      "k": "box",
+      "label": "Gift box + note",
+      "price": 99
+    },
+    {
+      "k": "letter",
+      "label": "Letter beads",
+      "price": 49,
+      "ask": "Which letters? (up to 8)"
+    },
+    {
+      "k": "charm",
+      "label": "A charm",
+      "price": 79
+    },
+    {
+      "k": "rush",
+      "label": "Rush: made in 48 hours",
+      "price": 149
+    }
+  ],
+  "charms": [
+    {
+      "k": "heart",
+      "label": "Heart"
+    },
+    {
+      "k": "evil-eye",
+      "label": "Evil eye"
+    },
+    {
+      "k": "moon",
+      "label": "Moon"
+    },
+    {
+      "k": "star",
+      "label": "Star"
+    },
+    {
+      "k": "flower",
+      "label": "Flower"
+    },
+    {
+      "k": "zodiac",
+      "label": "Zodiac sign"
+    }
+  ],
+  "birthstones": {
+    "1": [
+      "Garnet",
+      "garnet"
+    ],
+    "2": [
+      "Amethyst",
+      "amethyst"
+    ],
+    "3": [
+      "Aquamarine",
+      null
+    ],
+    "4": [
+      "Diamond, made with clear quartz",
+      "clear-quartz"
+    ],
+    "5": [
+      "Emerald, made with green aventurine",
+      "green-aventurine"
+    ],
+    "6": [
+      "Pearl",
+      "freshwater-pearl"
+    ],
+    "7": [
+      "Ruby",
+      null
+    ],
+    "8": [
+      "Peridot",
+      null
+    ],
+    "9": [
+      "Sapphire, made with lapis lazuli",
+      "lapis-lazuli"
+    ],
+    "10": [
+      "Opal",
+      null
+    ],
+    "11": [
+      "Citrine",
+      "citrine"
+    ],
+    "12": [
+      "Turquoise",
+      "turquoise"
+    ]
+  },
   "pickup": "Pick up in Bellandur, Bengaluru"
 }
