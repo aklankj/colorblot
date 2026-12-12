@@ -468,6 +468,28 @@ def write(pg, html_text):
 
 # ---------------------------------------------------------------- pages
 
+def finder_scripts(pg):
+    """design.js (headless) + finder.js and their data, for any page that shows the gift finder"""
+    shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
+             "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
+    return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
+            f'<script src="{pg.asset("static/design.js")}?v=7" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+
+def finder_widget(pg, inline=False):
+    icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
+    return (f'<div class="gf{" hf-quiz" if inline else ""}" id="gfQuiz"{" data-inline" if inline else ""}>'
+            '<div class="gf-top"><button type="button" class="gf-back" id="gfBack" hidden>← Back</button><div class="gf-progress" id="gfProgress" aria-hidden="true"></div></div>'
+            '<div class="gf-step" id="gfStep" aria-live="polite"><h2>Who is the gift for?</h2>'
+            f'<p class="muted">Seven quick taps. Or <a href="{pg.href("jewellery/")}">browse the collection</a>.</p></div></div>'
+            f'<template id="waIcon">{icon}</template>')
+
+def latest_guides(n):
+    from journal import GUIDES
+    today_ist = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+    live = [g for g in GUIDES if (g[5] if len(g) > 5 else {}).get("publish", "") <= today_ist]
+    live.sort(key=lambda g: (g[5] if len(g) > 5 else {}).get("publish", ""), reverse=True)
+    return live[:n]
+
 def build_home():
     pg = Page("")
     swallow = next(p for p in CATALOG if p["code"] == "CB-E02")
@@ -475,36 +497,54 @@ def build_home():
     featured = [p for p in CATALOG if p["featured"]] + [p for p in CATALOG if not p["featured"]]
     stones = [s for s in STONES if any(s in p["stones"] for p in CATALOG)][:6]
     stone_tiles = "".join(f'<a class="tile stone-tile" href="{pg.href("stones/"+s["k"]+"/")}"><span class="gem" style="background:{s["hex"]}"></span><div><h3>{s["n"]}</h3><div class="mean">{s["mean"]}</div></div></a>' for s in stones)
+    by_code = {p["code"]: p for p in CATALOG}
+    thumbs = "".join(f'<a href="{pg.href(p["path"])}"><img src="{pg.asset(p["thumb"])}" alt="{esc(p["title"])}, handmade by Colorblot" width="160" height="160"></a>' for p in featured[:4])
+    guides = latest_guides(3)
+    guide_tiles = "".join(f'<a class="tile" href="{pg.href("journal/" + g[0] + "/")}"><span class="k">Journal</span><h3>{esc(g[1])}</h3><p>{esc(g[2][:150].rsplit(" ", 1)[0])}…</p></a>' for g in guides)
+    gift_chips = "".join(f'<a class="chip" href="{pg.href("gifts/" + g["slug"] + "/")}">For {esc(g["short"].lower())}</a>' for g in GIFT_PAGES)
     body = f'''
-<div class="hero wrap"><div class="hero-grid">
-  <div>
-    <span class="eyebrow">Handmade jewellery · {SITE['city']}</span>
-    <h1>Semi-precious stone jewellery and personalised gifts from Bengaluru</h1>
-    <p class="lede">We make lariat necklaces, earrings and bracelets by hand in Bengaluru, working with a wide range of semi-precious stones, glass beads and freshwater pearls. Shopping for a friend? The bracelet pictured spells a nickname or an inside joke in beads.</p>
-    <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
-    <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "hero-morse", cls="btn btn-ghost")}</div>
-    <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
+<div class="hero hero-finder wrap" id="gfTop"><div class="hf-grid">
+  <div class="hf-copy">
+    <span class="eyebrow">Handmade jewellery gifts · {SITE['city']}</span>
+    <h1>Find the right gift in a minute</h1>
+    <p class="lede">Tell us who it's for, and we'll suggest three pieces Drishty can make for them, each with a picture and the price.<span class="hf-more"> Semi-precious stones, freshwater pearls and Morse code bracelets, made by hand in Bengaluru and shipped across India.</span></p>
+    <div class="hf-thumbs">{thumbs}</div>
+    <p class="hf-facts">From {rupee(min(p["num"] for p in CATALOG if p["num"]))} · made to order · ships across India · <a href="{pg.href('jewellery/')}">see all {len(CATALOG)} pieces</a></p>
   </div>
-  <div class="hero-art"><span class="blot b1"></span><span class="blot b2"></span><span class="blot b3"></span>
-    <img class="main" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
-    <span class="stamp"><img src="{pg.asset('logo-mark.svg')}" alt="">Made by hand</span></div>
-</div></div>
+  {finder_widget(pg, inline=True)}
+</div>
+<div id="gfResults" class="gf-results" hidden></div>
+<noscript><p>Our gift finder needs JavaScript. You can <a href="{pg.href('jewellery/')}">browse the collection</a> or {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "home-help", cls="")}.</p></noscript>
+</div>
 
-<section class="wrap"><div class="band">
-<div><h2>Secret Santa gifts under ₹500</h2><p>Our gold-tone swallow earrings are {swallow["price_text"]} a pair, or {delivered} with standard delivery in India. Send us your PIN and office exchange date so we can check the timing.</p>
-<div class="cta"><a class="btn btn-primary" href="{pg.href(swallow["path"])}">See the swallow earrings</a><a class="btn btn-ghost" href="{pg.href('journal/secret-santa-jewellery-colleague/')}">Read the Secret Santa guide</a></div></div>
-<img class="bimg" loading="lazy" src="{pg.asset(swallow["thumb"])}" alt="Gold-tone openwork swallow drop earrings"></div></section>
-<section class="wrap"><h2>Shop by stone or occasion</h2><div class="tiles">
-<a class="tile" href="{pg.href('stones/amethyst/')}"><h3>Amethyst jewellery</h3><p>Explore lavender earrings and necklaces, including designs that pair amethyst with glass.</p></a>
-<a class="tile" href="{pg.href('stones/garnet/')}"><h3>Garnet jewellery</h3><p>Deep red stones for a January birthday.</p></a>
-<a class="tile" href="{pg.href('stones/freshwater-pearl/')}"><h3>Freshwater pearl jewellery</h3><p>Shop pearl earrings and necklaces.</p></a>
-<a class="tile" href="{pg.href('gifts/')}"><h3>Jewellery gifts by budget</h3><p>Choose a Secret Santa present or a personalised birthday gift.</p></a></div></section>
-{coll_band(pg)}
 <section class="wrap" aria-labelledby="pieces">
   <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
   <p>Open any piece to see every angle and order it on WhatsApp. Shortlist the ones you love and send them together.</p></div>
   <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
   {grid(pg, featured[:8])}
+</section>
+{coll_band(pg)}
+<section class="wrap"><div class="band hero-morse">
+  <div><span class="eyebrow">Our signature piece</span><h2>A bracelet that secretly says something</h2>
+  <p>It spells a word in Morse code: a name, “MAA”, a date, an inside joke. Only you two know what it says.</p>
+  <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
+  <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
+  <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a><a class="btn btn-ghost" href="{pg.href('morse-code-translator/')}">See your word in Morse</a></div></div>
+  <img class="bimg" loading="lazy" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
+</div></section>
+
+<section class="wrap"><h2>Gift ideas by person</h2><nav class="chips" aria-label="Gift ideas by person" style="margin-top:.8rem">{gift_chips}<a class="chip" href="{pg.href('birthstones/')}">Birthstones by month</a></nav></section>
+
+<section class="wrap"><div class="band">
+<div><h2>Secret Santa gifts under ₹500</h2><p>Our gold-tone swallow earrings are {swallow["price_text"]} a pair, or {delivered} with standard delivery in India. Send us your PIN and office exchange date so we can check the timing.</p>
+<div class="cta"><a class="btn btn-primary" href="{pg.href(swallow["path"])}">See the swallow earrings</a><a class="btn btn-ghost" href="{pg.href('gifts/for-colleague-under-500/')}">More gifts under ₹500</a></div></div>
+<img class="bimg" loading="lazy" src="{pg.asset(swallow["thumb"])}" alt="Gold-tone openwork swallow drop earrings"></div></section>
+
+<section class="wrap" aria-labelledby="st">
+  <div class="sec-head"><div><span class="eyebrow">What the stones mean</span><h2 id="st">Choose a stone with a story</h2>
+  <p>The traditional meanings people have given each stone — a gentle way to choose a piece, or a gift, with a little more intention.</p></div>
+  <a class="more" href="{pg.href('stones/')}">All stones →</a></div>
+  <div class="tiles">{stone_tiles}</div>
 </section>
 
 <section class="wrap"><div class="band">
@@ -514,22 +554,16 @@ def build_home():
   <img class="bimg" src="{pg.asset(HERO_IMG)}" alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" loading="lazy">
 </div></section>
 
-<section class="wrap" aria-labelledby="st">
-  <div class="sec-head"><div><span class="eyebrow">What the stones mean</span><h2 id="st">Choose a stone with a story</h2>
-  <p>The traditional meanings people have given each stone — a gentle way to choose a piece, or a gift, with a little more intention.</p></div>
-  <a class="more" href="{pg.href('stones/')}">All stones →</a></div>
-  <div class="tiles">{stone_tiles}</div>
-</section>
-
 <section class="wrap" aria-labelledby="more">
   <h2 id="more" class="eyebrow" style="font-family:var(--body);margin-bottom:1rem">More from the studio</h2>
   <div class="tiles">
-    <a class="tile" href="{pg.href('gifts/')}"><span class="k">Gifting</span><h3>Gift guide</h3><p>By budget and by occasion — anniversaries, birthdays, mothers, festive.</p></a>
     <a class="tile" href="{pg.href('flowers/')}"><span class="k">Where we began</span><h3>Chenille Blooms</h3><p>Handmade flowers that never wilt — bouquets, bridal and single stems.</p></a>
     <a class="tile" href="{pg.href('workshops/')}"><span class="k">Workshops</span><h3>Kids' flower workshop</h3><p>Ages 8–18, {_R(WORKSHOP)} with all materials. Bengaluru.</p></a>
+    <a class="tile" href="{pg.href('gifts/')}"><span class="k">Gifting</span><h3>Gift guide</h3><p>By budget and by occasion — anniversaries, birthdays, mothers, festive.</p></a>
     <a class="tile" href="{pg.href('about/')}"><span class="k">Our story</span><h3>Two people, one little studio</h3><p>How a few pieces Drishty made for herself became Colorblot.</p></a>
   </div>
 </section>
+{f'<section class="wrap" aria-labelledby="jr"><div class="sec-head"><div><span class="eyebrow">From the journal</span><h2 id="jr">Guides and gift ideas</h2></div><a class="more" href="{pg.href("journal/")}">All guides →</a></div><div class="tiles">{guide_tiles}</div></section>' if guides else ""}
 
 <section class="wrap" aria-labelledby="in1">
   <div class="band" style="grid-template-columns:1fr"><div class="prose">
@@ -539,8 +573,8 @@ def build_home():
   </div></div>
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
-    write(pg, layout(pg, "Handmade semi-precious stone jewellery & personalised gifts in Bengaluru | Colorblot",
-        "Shop handmade lariat necklaces, earrings and bracelets from Bengaluru. Explore semi-precious stones, freshwater pearls and personalised gifts.", body, "plum", ld, og_img=MORSE_IMG))
+    write(pg, layout(pg, "Handmade jewellery gifts from Bengaluru — find the right one in a minute | Colorblot",
+        "Not sure what to gift? Answer a few quick questions and we'll suggest three handmade pieces with a picture and price. Semi-precious stones, pearls, Morse code bracelets.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
@@ -839,22 +873,14 @@ def design_data(pg):
 def build_finder():
     pg = Page("gift-finder/")
     crumbs = [("Home",""),("Gift finder",pg.path)]
-    shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
-             "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
-    icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap" id="gfTop"><span class="eyebrow">Gift finder</span><h1>Not sure what to get? We'll help.</h1>
 <p class="lede">Seven quick taps about who it's for, and we'll suggest three handmade pieces that suit them, with a picture of each and the price. Takes about a minute.</p></div>
-<section class="wrap" style="padding-top:.5rem"><div class="gf" id="gfQuiz">
-  <div class="gf-top"><button type="button" class="gf-back" id="gfBack" hidden>← Back</button><div class="gf-progress" id="gfProgress" aria-hidden="true"></div></div>
-  <div class="gf-step" id="gfStep" aria-live="polite"></div>
-</div>
+<section class="wrap" style="padding-top:.5rem">{finder_widget(pg)}
 <div id="gfResults" hidden></div>
 <noscript><p>The gift finder needs JavaScript. You can also {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "gift-finder-help", cls="")} and Drishty will suggest something.</p></noscript>
-<template id="waIcon">{icon}</template>
 </section>'''
-    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=6" defer></script><script src="{pg.asset("static/finder.js")}?v=4" defer></script>')
+    scripts = finder_scripts(pg)
     write(pg, layout(pg, "Gift finder — find the right handmade jewellery gift in a minute | Colorblot",
         "Not sure what to gift? Answer a few quick questions and get three handmade jewellery ideas with a preview and price. Bengaluru, ships across India.",
         body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))

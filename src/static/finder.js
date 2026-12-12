@@ -60,7 +60,7 @@
       return '<button type="button" class="gf-opt" data-k="' + o[0] + '" aria-pressed="' + (A[s.k] === o[0]) + '">' + (s.swatch ? '<span class="sw" style="background:' + o[2] + '"></span>' : "") + esc(o[1]) + '</button>';
     }).join("") + '</div>';
     Array.prototype.forEach.call(box.querySelectorAll(".gf-opt"), function(b){
-      b.onclick = function(){ A[s.k] = b.getAttribute("data-k"); step++; show(); window.scrollTo({top: $("#gfTop").offsetTop - 20, behavior: "smooth"}); };
+      b.onclick = function(){ A[s.k] = b.getAttribute("data-k"); step++; show(); var q = $("#gfQuiz"), r = q.getBoundingClientRect(); if (r.top < 0 || r.top > window.innerHeight * .4) window.scrollTo({top: window.scrollY + r.top - 80, behavior: "smooth"}); };
     });
   }
   if ($("#gfBack")) $("#gfBack").onclick = function(){ if (step > 0) { step--; show(); } };
@@ -228,10 +228,14 @@
     html += '<div class="gf-help"><div><h2>Still not sure?</h2><p class="muted">Send your answers to Drishty and she\'ll suggest something herself, usually within a few hours.</p></div>' +
       '<div class="cta"><a class="btn btn-wa" data-wa="' + esc(help) + '" data-wa-kind="gift-finder-help" href="#" target="_blank" rel="noopener">' + WAICON + 'Ask Drishty</a>' +
       '<button type="button" class="btn btn-ghost" id="gfAgain">Start again</button></div></div>';
-    $("#gfStep").innerHTML = ""; $("#gfProgress").innerHTML = ""; $("#gfBack").hidden = true; $("#gfQuiz").hidden = true;
+    var inline = $("#gfQuiz").hasAttribute("data-inline");   // home page: the quiz card stays in the hero
+    $("#gfProgress").innerHTML = ""; $("#gfBack").hidden = true;
+    if (inline) $("#gfStep").innerHTML = '<h2>Your ideas are ready</h2><p class="muted">Three pieces picked for ' + esc(forWhom) + ', just below.</p><div class="cta" style="margin-top:1rem"><a class="btn btn-primary" href="#gfResults">See my ideas ↓</a><button type="button" class="btn btn-ghost" id="gfAgainTop">Start again</button></div>';
+    else { $("#gfStep").innerHTML = ""; $("#gfQuiz").hidden = true; }
     $("#gfResults").innerHTML = html; $("#gfResults").hidden = false;
-    $("#gfAgain").onclick = function(){ step = 0; $("#gfResults").hidden = true; $("#gfQuiz").hidden = false; show(); window.scrollTo({top: $("#gfTop").offsetTop - 20, behavior: "smooth"}); };
-    window.scrollTo({top: $("#gfTop").offsetTop - 20, behavior: "smooth"});
+    var again = function(){ step = 0; $("#gfResults").hidden = true; $("#gfQuiz").hidden = false; show(); window.scrollTo({top: $("#gfTop").offsetTop - 20, behavior: "smooth"}); };
+    $("#gfAgain").onclick = again; if ($("#gfAgainTop")) $("#gfAgainTop").onclick = again;
+    var tgt = inline ? $("#gfResults") : $("#gfTop"); window.scrollTo({top: window.scrollY + tgt.getBoundingClientRect().top - 80, behavior: "smooth"});
   }
   function occPhrase(){
     var p = A.who === "me" ? "your " : pos() + " ";

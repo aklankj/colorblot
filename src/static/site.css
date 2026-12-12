@@ -351,3 +351,17 @@ section[id]{scroll-margin-top:80px}
 .mt-words a{display:flex;justify-content:space-between;gap:.8rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none}
 .mt-words .mc{font-size:1rem}
 .mt-table{max-width:420px}.mt-table th{width:3rem}
+/* Home: gift finder as the hero */
+.hero-finder{padding-block:clamp(1.5rem,4vw,3.5rem)}
+.hf-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(1.5rem,4vw,3rem);align-items:center}
+.hf-copy h1{font-size:clamp(2.3rem,5.6vw,4rem);margin-top:.7rem}
+.hf-copy .lede{margin-top:1rem}
+.hf-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:1.4rem;max-width:30rem}
+.hf-thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;box-shadow:var(--shadow);display:block}
+.hf-facts{margin-top:1rem;font-size:.9rem;color:var(--muted)}
+.hf-quiz{max-width:none;margin:0}
+.hf-quiz .gf-opts{grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr))}
+.gf-results{margin-top:2.5rem}
+.hero-morse .morse-demo{margin:1rem 0}
+@media(max-width:860px){.hf-grid{grid-template-columns:1fr}.hf-thumbs{display:none}.hf-copy .lede{font-size:1rem}}
+@media(max-width:860px){.hf-more{display:none}}
