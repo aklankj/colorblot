@@ -24,7 +24,12 @@ TODAY = datetime.date.today().isoformat()
 
 SITE = json.load(open(os.path.join(SRC, "site.json")))
 raw = open(os.path.join(SRC, "catalog.js")).read()
+TODAY_IST = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+# A piece can carry "live_from": "YYYY-MM-DD" (India time), the day its Instagram post is scheduled.
+# Until then it is left out of every page, the sitemap and the Google and ChatGPT feeds.
+CATALOG_LIVE_JSON = [p for p in json.loads(raw[raw.index("["): raw.rindex("]") + 1]) if p.get("live_from", "") <= TODAY_IST]
 CATALOG = json.loads(raw[raw.index("["): raw.rindex("]") + 1])
+CATALOG = [p for p in CATALOG if p.get("live_from", "") <= TODAY_IST]
 PRICES = json.load(open(os.path.join(SRC, "prices.json")))["rows"]
 # Instagram posts that show a piece (src/instagram.json): they appear on /seen-on-instagram/, on the matching
 # seasonal collection page, and as a "See it on Instagram" link on the piece's own page.
@@ -1134,7 +1139,7 @@ def copy_assets():
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):
         shutil.copytree(os.path.join(SRC, "img"), os.path.join(DIST, "img"), dirs_exist_ok=True)
-    shutil.copy(os.path.join(SRC, "catalog.js"), os.path.join(DIST, "catalog.js"))  # keeps old links working
+    open(os.path.join(DIST, "catalog.js"), "w").write("window.CB_DATA=" + json.dumps(CATALOG_LIVE_JSON, ensure_ascii=False) + ";")  # keeps old links working; scheduled pieces left out
     needed = {i for p in CATALOG for i in [p["thumb"]] + p["imgs"]} | {flower_img(f["img"]) for f in FLOWERS} | {"img/flowers/FL-WS.jpg"}
     missing = sorted(i for i in needed if not os.path.exists(os.path.join(SRC, i)))
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
