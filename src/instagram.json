@@ -1,68 +1,469 @@
 {
-  "_how": "Every Instagram post that shows a piece goes here, newest first. 'code' links it to a piece in catalog.js (leave null until the piece has photos and a price on the site). 'season' puts the post on that seasonal collection page. Posts without a code still show on /seen-on-instagram/ with an Order on WhatsApp button.",
+  "_how": "Every Instagram post that shows a piece, a flower or the workshop goes here, newest first. 'kind' is jewellery, flowers or workshop and sets which tab it sits under on /seen-on-instagram/ (flower posts also show on /flowers/, workshop posts on /workshops/). 'code' links it to a piece in catalog.js (leave null if the piece isn't in the shop). 'season' puts the post on that seasonal collection page. Left out on purpose: the pivot and hiatus announcements, personal reels, the pop-up stall recap and the 2020-2023 art posts.",
   "posts": [
     {
       "url": "https://www.instagram.com/p/Dg0CtL1TbOa/",
       "date": "2026-12-11",
       "title": "From the Christmas collection",
       "code": null,
-      "season": "christmas"
+      "season": "christmas",
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DgxRKOnCINR/",
       "date": "2026-12-10",
       "title": "Soft pink chip lariat with a gold-tone toggle",
       "code": null,
-      "season": "christmas"
+      "season": "christmas",
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/Dgu2FFCpVEv/",
       "date": "2026-12-09",
       "title": "Green crystal and seed-bead bracelet stack",
       "code": null,
-      "season": "christmas"
+      "season": "christmas",
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DgsHi5GD2eT/",
       "date": "2026-12-08",
       "title": "The Christmas collection",
       "code": null,
-      "season": "christmas"
+      "season": "christmas",
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgkZIKPjFvc/",
+      "date": "2026-12-05",
+      "title": "Forever flowers, packed for a pop-up",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
     },
     {
       "url": "https://www.instagram.com/p/Dgh0TNdjfET/",
       "date": "2026-12-04",
       "title": "Morse code bracelet",
       "code": "CB-B07",
-      "season": null
+      "season": null,
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DgfPb48Dw7d/",
       "date": "2026-12-03",
       "title": "Gold-tone hoops with deep red bead strands",
       "code": null,
-      "season": null
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgcqnssESCO/",
+      "date": "2026-12-02",
+      "title": "Red bead hoops for the sangeet",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DgFflBOIGKK/",
       "date": "2026-11-23",
       "title": "Pink bracelet stack",
       "code": "CB-B01",
-      "season": null
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgB832rjgow/",
+      "date": "2026-11-21",
+      "title": "Cherry-blossom bonsai",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DgAV8OdEfOE/",
+      "date": "2026-11-21",
+      "title": "Three-strand red, green and white necklace",
+      "code": "CB-N05",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/Df9xQ3_IWey/",
+      "date": "2026-11-20",
+      "title": "Secret Santa picks under ₹500",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/Df7MWvukb7k/",
+      "date": "2026-11-19",
+      "title": "Two glowing lotus lamps",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/Df4niCYHGB0/",
+      "date": "2026-11-18",
+      "title": "Lavender, two ways: drop necklace and Y-necklace",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/Dfo2gxPE1u8/",
+      "date": "2026-11-12",
+      "title": "Beaded bag chains",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/Dfd5w-lFbOv/",
+      "date": "2026-11-08",
+      "title": "A Diwali bouquet that never wilts",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfcS1VdlTq1/",
+      "date": "2026-11-07",
+      "title": "Long chain with mother-of-pearl accents",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfZuBbhFu3c/",
+      "date": "2026-11-06",
+      "title": "White-bead wrap bracelet",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfXJN9tIEL7/",
+      "date": "2026-11-05",
+      "title": "Blue chip lariat with a long drop",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DfUZtzez6Wu/",
       "date": "2026-11-04",
       "title": "Burgundy cascade necklace with pearl accents",
       "code": "CB-N04",
-      "season": null
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfUkcb4nNOD/",
+      "date": "2026-11-04",
+      "title": "Red bead necklace with a gold-tone pendant",
+      "code": "CB-N12",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfR_qfem1Gk/",
+      "date": "2026-11-03",
+      "title": "White drop earrings",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfPa7qLFO1_/",
+      "date": "2026-11-02",
+      "title": "Long citrine chip necklace",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfM2AshoIQy/",
+      "date": "2026-11-01",
+      "title": "Black and gold-tone dreamcatcher chandeliers",
+      "code": "CB-E01",
+      "season": null,
+      "kind": "jewellery"
     },
     {
       "url": "https://www.instagram.com/p/DfJnISQjSel/",
       "date": "2026-10-31",
       "title": "Glass pearl necklace with emerald drops",
       "code": "CB-N16",
-      "season": null
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfKRSJXERmH/",
+      "date": "2026-10-31",
+      "title": "Deep red beaded necklace with a long drop",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfHsdVMkSnw/",
+      "date": "2026-10-30",
+      "title": "Teal chandelier earrings with white drops",
+      "code": "CB-E10",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DfCi5roIBgI/",
+      "date": "2026-10-28",
+      "title": "Navy chandelier earrings",
+      "code": "CB-E14",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/De_-JAokWfO/",
+      "date": "2026-10-27",
+      "title": "Pink bead bracelet stack",
+      "code": "CB-B01",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/De9ZTPxEYyT/",
+      "date": "2026-10-26",
+      "title": "Keshi pearl necklace on a gold chain",
+      "code": "CB-N08",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/De60bQ2EclB/",
+      "date": "2026-10-25",
+      "title": "Sunday kids' flower workshop",
+      "code": null,
+      "season": null,
+      "kind": "workshop"
+    },
+    {
+      "url": "https://www.instagram.com/p/De4Pp3kERWf/",
+      "date": "2026-10-24",
+      "title": "Baroque shell pearls with tiger's eye",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/De1q8lRFIaH/",
+      "date": "2026-10-23",
+      "title": "Morse code bracelet: guess the word",
+      "code": "CB-B07",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DezLVXZzuyB/",
+      "date": "2026-10-22",
+      "title": "Freshwater pearl necklace and earring set",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DezGKoXlnFI/",
+      "date": "2026-10-22",
+      "title": "Lavender cascade necklace",
+      "code": "CB-N01",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DewhQYolcr-/",
+      "date": "2026-10-21",
+      "title": "Lavender chandelier earrings",
+      "code": "CB-E13",
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DemQiyAk2kS/",
+      "date": "2026-10-17",
+      "title": "Semi-precious stone bracelets",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DemP-QBk8xf/",
+      "date": "2026-10-17",
+      "title": "Glass bead necklaces",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/DemPWTfExXX/",
+      "date": "2026-10-17",
+      "title": "Unakite, sodalite and moss agate necklace",
+      "code": null,
+      "season": null,
+      "kind": "jewellery"
+    },
+    {
+      "url": "https://www.instagram.com/p/Dd3wu6WT74X/",
+      "date": "2026-09-29",
+      "title": "Lotus, every petal by hand",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DaqEVqwz6j0/",
+      "date": "2026-07-11",
+      "title": "Everyday flower decor",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DZ-Q18_TbF1/",
+      "date": "2026-06-24",
+      "title": "Mini blooms",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DZsFLN3TULv/",
+      "date": "2026-06-17",
+      "title": "Making a lotus lamp",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DZSbqpvTBz1/",
+      "date": "2026-06-07",
+      "title": "A custom memory bouquet",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYqBLn4k05m/",
+      "date": "2026-05-23",
+      "title": "Bridal bouquet",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYqAz_Bk7RS/",
+      "date": "2026-05-23",
+      "title": "Custom bouquet, petal by petal",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYSC5v8TvZg/",
+      "date": "2026-05-13",
+      "title": "Flowers that glow",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYPpnkwk9nX/",
+      "date": "2026-05-12",
+      "title": "A bunch of lilies",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYPPfNrFHOU/",
+      "date": "2026-05-12",
+      "title": "Hibiscus",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYJPZCakyZp/",
+      "date": "2026-05-10",
+      "title": "Flowers in your favourite colour",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYJPJw2kzlh/",
+      "date": "2026-05-10",
+      "title": "Desk Buddy",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DYCjMIRTZ22/",
+      "date": "2026-05-07",
+      "title": "Desk Buddy in blue, a custom order",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DX6867sCQ00/",
+      "date": "2026-05-04",
+      "title": "From pipe cleaners to a flower",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DXxFUCQT0Qs/",
+      "date": "2026-05-01",
+      "title": "Lotus lamp that blooms in the dark",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DXr5IRSk0zv/",
+      "date": "2026-04-29",
+      "title": "Tiny bouquet",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DXmjHttk4oq/",
+      "date": "2026-04-26",
+      "title": "A surprise bouquet",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DXkBv1pE1TS/",
+      "date": "2026-04-25",
+      "title": "Forever blooms that glow",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
+    },
+    {
+      "url": "https://www.instagram.com/p/DXPtSAZEzK1/",
+      "date": "2026-04-18",
+      "title": "Our first bouquet sale",
+      "code": null,
+      "season": null,
+      "kind": "flowers"
     }
   ]
 }

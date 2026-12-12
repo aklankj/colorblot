@@ -158,6 +158,16 @@ FLOWERS = [
  dict(img="FL-04", nm="Single Stems", pr=f"{_R(STEM_LO)}–{STEM_HI:,}", lo=STEM_LO, hi=STEM_HI, ds=f"A single lily, orchid, lotus or sunflower ({_R(STEM_LO)}), or a rose ({_R(STEM_HI)})."),
 ]
 
+FLOWER_SLUG = {"FL-01":"signature-bouquet","FL-03":"pastel-bouquet","FL-02":"bridal-bouquet","FL-05":"light-up-lotus","FL-06":"sakura-bonsai","FL-04":"single-stems"}
+FLOWER_MORE = {
+ "FL-01":"It comes wrapped and ready to give, and keeps its shape for years, so it outlives the occasion.",
+ "FL-03":"Soft pinks, lilacs and creams, mixed by hand. A gentle gift for anniversaries, birthdays and new homes.",
+ "FL-02":"Message us early: a full bridal bouquet takes several days to make.",
+ "FL-05":"It glows warm after dark, and every petal is shaped from chenille wire by hand.",
+ "FL-06":"It sits in a small pot, never needs watering and still looks like this next spring.",
+ "FL-04":"A small gift on its own, or the start of a bouquet you add to over time."}
+for _f in FLOWERS: _f["slug"] = FLOWER_SLUG[_f["img"]]; _f["path"] = "flowers/" + _f["slug"] + "/"
+
 def faq_core():
     out = [
      ("What is Colorblot?", ONE_PARAGRAPH),
@@ -589,33 +599,56 @@ def build_collections():
               "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}]
         write(pg, layout(pg, f"{c['h1']} | Colorblot", c["desc"], body, c["palette"], ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0], scripts=IG_EMBED_JS if any(x.get("season") == c["tag"] for x in IGPOSTS) else ""))
 
-IG_EMBED_JS = '<script async src="https://www.instagram.com/embed.js"></script>'
+# Instagram embeds load only as a card nears the screen, so a page with 50+ posts stays light.
+IG_EMBED_JS = """<script>(function(){var q=[].slice.call(document.querySelectorAll('.ig-slot[data-ig]'));if(!q.length)return;var s=null;
+function load(el){var u=el.getAttribute('data-ig');el.removeAttribute('data-ig');el.innerHTML='<blockquote class="instagram-media" data-instgrm-permalink="'+u+'?utm_source=ig_embed" data-instgrm-version="14" style="margin:0"><a href="'+u+'" target="_blank" rel="noopener">View on Instagram</a></blockquote>';
+if(window.instgrm){window.instgrm.Embeds.process();return}if(!s){s=document.createElement('script');s.async=true;s.src='https://www.instagram.com/embed.js';s.onload=function(){window.instgrm&&window.instgrm.Embeds.process()};document.body.appendChild(s)}}
+if(!('IntersectionObserver' in window)){q.forEach(load);return}var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);load(e.target)}})},{rootMargin:'600px 0px'});q.forEach(function(el){io.observe(el)})})();</script>"""
+IG_KIND = {"jewellery": "Jewellery", "flowers": "Flowers", "workshop": "Workshop"}
 def ig_card(pg, x):
     by_code = {q["code"]: q for q in CATALOG}
     q = by_code.get(x.get("code"))
-    msg = f"Hi Colorblot! I saw this on Instagram and I'd like to order it: {x['title']}\n{x['url']}"
-    shop = f'<a class="btn btn-ghost" href="{pg.href(q["path"] if q["code"] != "CB-B07" else "morse-code-bracelet/")}">See it in the shop</a>' if q else ""
-    return f'''<figure class="ig-card"><blockquote class="instagram-media" data-instgrm-permalink="{esc(x['url'])}?utm_source=ig_embed" data-instgrm-version="14"><a href="{esc(x['url'])}" target="_blank" rel="noopener">{esc(x['title'])} on Instagram</a></blockquote>
-<figcaption><b>{esc(x['title'])}</b><div class="cta">{wa_link(msg, "Order on WhatsApp", "instagram")}{shop}</div></figcaption></figure>'''
-def ig_section(pg, posts, heading, intro):
+    kind = x.get("kind", "jewellery")
+    if kind == "workshop":
+        msg = f"Hi Colorblot! I saw your workshop on Instagram. When is the next kids' flower-making workshop?\n{x['url']}"
+        btn, more = "Ask about the next workshop", f'<a class="btn btn-ghost" href="{pg.href("workshops/")}">Workshop details</a>'
+    elif kind == "flowers":
+        msg = f"Hi Colorblot! I saw these flowers on Instagram and I'd like something like this: {x['title']}\n{x['url']}"
+        btn, more = "Order on WhatsApp", f'<a class="btn btn-ghost" href="{pg.href("flowers/")}">Flower prices</a>'
+    else:
+        msg = f"Hi Colorblot! I saw this on Instagram and I'd like to order it: {x['title']}\n{x['url']}"
+        btn = "Order on WhatsApp"
+        more = f'<a class="btn btn-ghost" href="{pg.href(q["path"] if q["code"] != "CB-B07" else "morse-code-bracelet/")}">See it in the shop</a>' if q else ""
+    when = datetime.date.fromisoformat(x["date"]).strftime("%-d %b %Y")
+    return f'''<figure class="ig-card" data-kind="{kind}"><div class="ig-slot" data-ig="{esc(x['url'])}"><a class="ig-ph" href="{esc(x['url'])}" target="_blank" rel="noopener">{esc(x['title'])}<span>View on Instagram</span></a></div>
+<figcaption><b>{esc(x['title'])}</b><small class="muted">{IG_KIND.get(kind, "")} · {when}</small><div class="cta">{wa_link(msg, btn, "instagram")}{more}</div></figcaption></figure>'''
+def ig_section(pg, posts, heading, intro, sid=""):
     if not posts: return ""
-    return f'''<section class="wrap"><div class="sec-head"><div><span class="eyebrow">From @{esc(IG)}</span><h2>{esc(heading)}</h2><p class="muted">{esc(intro)}</p></div></div>
+    return f'''<section class="wrap"{f' id="{sid}"' if sid else ""}><div class="sec-head"><div><span class="eyebrow">From @{esc(IG)}</span><h2>{esc(heading)}</h2><p class="muted">{esc(intro)}</p></div></div>
 <div class="ig-grid">{"".join(ig_card(pg, x) for x in posts)}</div></section>'''
+def ig_posts(kind): return sorted([x for x in IGPOSTS if x.get("kind", "jewellery") == kind], key=lambda x: x["date"], reverse=True)
 
 def build_instagram():
     if not IGPOSTS: return
     path = "seen-on-instagram/"; pg = Page(path)
     crumbs = [("Home",""),("Seen on Instagram", path)]
-    posts = sorted(IGPOSTS, key=lambda x: x["date"], reverse=True)
+    groups = [("jewellery", "Jewellery", "Necklaces, earrings and bracelets as they appeared on Instagram, newest first. Pieces that are in the shop link straight to their page."),
+              ("flowers", "Chenille flowers", "Bouquets, lotus lamps, bonsai and Desk Buddies, every petal shaped by hand. Each one is made to order, so tell us your colours."),
+              ("workshop", "Kids' workshop", "Sundays in the studio, where children make their own flowers.")]
+    groups = [(k, h, t, ig_posts(k)) for k, h, t in groups]
+    groups = [g for g in groups if g[3]]
+    chips = "".join(f'<a class="chip" href="#{k}">{h} ({len(ps)})</a>' for k, h, t, ps in groups)
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">From @{esc(IG)}</span><h1>Seen on Instagram</h1>
-<p class="lede">Every piece we post on Instagram, in one place. Tap Order on WhatsApp under any post and we'll reply with the price and when it can reach you. Pieces already in the shop link straight to their page.</p></div>
-<section class="wrap"><div class="ig-grid">{"".join(ig_card(pg, x) for x in posts)}</div>
-<p class="muted" style="margin-top:1.6rem"><a href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Follow @{esc(IG)}</a> to see new pieces first. {esc(SITE['drop_schedule'])} You can also <a href="{pg.href('jewellery/')}">browse the whole collection</a>.</p></section>'''
+<p class="lede">Everything we've posted on Instagram, jewellery and flowers, in one place. Tap Order on WhatsApp under any post and we'll reply with the price and when it can reach you.</p>
+<nav class="chips" aria-label="Jump to" style="margin-top:1rem">{chips}</nav></div>
+{"".join(ig_section(pg, ps, f"{h} ({len(ps)})", t, k) for k, h, t, ps in groups)}
+<section class="wrap"><p class="muted"><a href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Follow @{esc(IG)}</a> to see new pieces first. {esc(SITE['drop_schedule'])} You can also <a href="{pg.href('jewellery/')}">browse the whole collection</a> or <a href="{pg.href('design-your-piece/')}">design your own piece</a>.</p></section>'''
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Seen on Instagram — Colorblot","url":absu(path),
-          "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID}}]
-    write(pg, layout(pg, "Seen on Instagram — handmade jewellery from Bengaluru | Colorblot",
-        "Every piece Colorblot posts on Instagram, from red bead hoops to the Christmas collection. Order any of them on WhatsApp. Made in Bengaluru, ships across India.",
+          "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
+          "mainEntity":{"@type":"ItemList","numberOfItems":len(IGPOSTS),"itemListElement":[{"@type":"ListItem","position":i+1,"url":x["url"],"name":x["title"]} for i,x in enumerate(sorted(IGPOSTS, key=lambda x: x["date"], reverse=True))]}}]
+    write(pg, layout(pg, "Seen on Instagram — handmade jewellery & chenille flowers from Bengaluru | Colorblot",
+        f"All {len(IGPOSTS)} Colorblot Instagram posts in one place: handmade jewellery, chenille bouquets, lotus lamps and the kids' workshop. Order any of them on WhatsApp.",
         body, "dusk", ld, scripts=IG_EMBED_JS))
 
 def build_products():
@@ -736,31 +769,45 @@ def build_design():
     stones = [{k: s[k] for k in ("k","n","hex","tier","mean")} for s in STONES] + DESIGN_ONLY
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Made for you</span><h1>Design your piece</h1>
-<p class="lede">Choose a style, a stone, how it's made and how it fastens. You'll see an estimate as you go, and we confirm the final price on WhatsApp before Drishty starts.</p></div>
+<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then send it to us on WhatsApp; we confirm the price before Drishty starts.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="studio"><div class="studio-grid">
   <div>
-    <div class="field"><span class="lab">1 · What would you like?</span><div class="opts" id="o-type"></div></div>
-    <div class="field"><span class="lab">2 · Your stone <span class="hint">— each one carries a meaning</span></span><div class="opts" id="o-stone"></div><div class="stone-note" id="stoneNote"></div></div>
-    <div class="field"><span class="lab">3 · Design idea</span><div class="opts" id="o-idea"></div>
-      <input type="text" id="ideaText" maxlength="80" placeholder="Anything specific in mind? (optional)" autocomplete="off" style="margin-top:.6rem" aria-label="Design notes"></div>
-    <div class="field" id="claspField"><span class="lab">4 · Clasp</span><div class="opts" id="o-clasp"></div></div>
+    <div class="field"><span class="lab">1 · Who is it for?</span><div class="opts" id="o-who"></div></div>
+    <div class="field"><span class="lab">2 · What would you like?</span><div class="opts" id="o-type"></div></div>
+    <div class="field"><span class="lab">3 · Style</span><div class="opts" id="o-style"></div></div>
+    <div class="field" id="strandField"><span class="lab">Strands</span><div class="opts" id="o-strands"></div></div>
+    <div class="field" id="morseField" hidden><span class="lab">Your word <span class="hint">— a name, “MAA”, initials or a date</span></span>
+      <input type="text" id="morseWord" maxlength="12" placeholder="e.g. LOVE" autocomplete="off" aria-label="Word for the bracelet"><div class="morse-out" id="morseOut"></div>
+      <div id="morseWord2Wrap" hidden style="margin-top:.7rem"><input type="text" id="morseWord2" maxlength="12" placeholder="Second strand, e.g. MAA (optional)" autocomplete="off" aria-label="Word for the second strand"><div class="morse-out" id="morseOut2"></div></div></div>
+    <div id="previewSlot"></div>
+    <div class="field"><span class="lab">4 · Stone <span class="hint">— each one carries a meaning</span></span><div class="opts" id="o-stone"></div><div class="stone-note" id="stoneNote"></div></div>
+    <div class="field"><span class="lab">5 · Finish</span><div class="opts" id="o-finish"></div></div>
+    <div class="field" id="sizeField"><span class="lab">6 · Size</span><div id="sizeBox"></div></div>
+    <div class="field" id="claspField"><span class="lab">Clasp</span><div class="opts" id="o-clasp"></div></div>
     <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div></div>
-    <div class="field" id="morseField" hidden><span class="lab">Your Morse code word <span class="hint">— spelled in beads</span></span>
-      <input type="text" id="morseWord" maxlength="14" placeholder="e.g. LOVE, MAA, a name" autocomplete="off" aria-label="Morse code word"><div class="morse-out" id="morseOut"></div></div>
+    <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
+      <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
+      <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
+      <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
+      <label><span>City or pincode</span><input type="text" id="cCity" maxlength="40" autocomplete="postal-code"></label></div>
+      <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
+      <input type="text" id="ideaText" maxlength="120" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
   </div>
-  <div><div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
+  <div class="side"><div class="preview" id="preview" aria-live="polite"></div>
+    <div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
     <div class="est"><span>Estimate</span><span class="amt" id="estAmt">—</span></div>
-    {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
-    <p class="muted" style="font-size:.8rem;margin-top:.7rem;text-align:center">Estimates only. Statement pieces, lariats and very long designs cost more; we confirm on WhatsApp.</p></div></div>
+    {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design on WhatsApp", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
+    <p class="muted" id="nameHint" style="font-size:.8rem;margin:.5rem 0 0;text-align:center">Add your name under “About you” so we know who's asking.</p>
+    <button type="button" class="btn btn-ghost" id="savePic" style="width:100%;justify-content:center;margin-top:.6rem">Save a picture of my design</button>
+    <p class="muted" style="font-size:.8rem;margin-top:.7rem;text-align:center">Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.</p></div></div>
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
-    tierbase = {"Bracelet": {"beaded": gp("Single bracelet","Glass"), "semi": gp("Single bracelet","Gemstone"), "pearl": gp("Single bracelet","Pearl")},
-                "Necklace": {"beaded": gp("Dainty necklace","Glass"), "semi": gp("Dainty necklace","Gemstone"), "pearl": gp("Dainty necklace","Pearl")},
-                "Earrings": {"beaded": gp("Drop earrings","Glass"), "semi": gp("Drop earrings","Gemstone"), "pearl": gp("Drop earrings","Pearl")}}
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_TIERBASE={json.dumps(tierbase)};</script><script src="{pg.asset("static/design.js")}" defer></script>'
-    write(pg, layout(pg, "Design your own handmade jewellery — choose stone, style & clasp | Colorblot",
-        "Design a custom necklace, bracelet or earrings: pick the stone, style, clasp and extras like a Morse code word, see an estimate, and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+    grid_prices = {}
+    for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
+    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};</script><script src="{pg.asset("static/design.js")}?v=2" defer></script>'
+    write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
+        "Design a bracelet, necklace or earrings for her, for him or as a matching pair. Pick the stone, finish and size, spell a word in Morse code and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
 def build_gifts():
     pg = Page("gifts/")
@@ -834,8 +881,8 @@ def build_journal():
 def build_flowers():
     pg = Page("flowers/")
     crumbs = [("Home",""),("Chenille flowers",pg.path)]
-    cards = "".join(f'''<article class="card"><div class="ph"><img loading="lazy" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
-<div class="body"><h3>{esc(f['nm'])}</h3><div class="mt">{esc(f['ds'])}</div><div class="pr">{f['pr']}</div></div></article>''' for f in FLOWERS)
+    cards = "".join(f'''<article class="card"><a href="{pg.href(f['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
+<div class="body"><h3>{esc(f['nm'])}</h3><div class="mt">{esc(f['ds'])}</div><div class="pr">{f['pr']}</div></div></a></article>''' for f in FLOWERS)
     faqs = [("What are chenille wire flowers?", "Flowers made from chenille wire — a soft, fuzzy, bendable craft wire. Each petal is twisted and shaped by hand, then assembled into roses, lilies, lotus, orchids, sunflowers and more."),
             ("How long do they last?", "They don't wilt, so they keep their shape for years. Kept indoors and out of strong sun, the colours stay bright for a long time."),
             ("How long does one flower take to make?", "Two to four hours, depending on the flower. A full bouquet can take a couple of days, so please message us early for weddings and occasions."),
@@ -847,12 +894,45 @@ def build_flowers():
 <p class="lede">Before the stones, there were flowers. Drishty shapes chenille wire petal by petal into roses, lilies, lotus, orchids and sunflowers. They never wilt and never need water — made to order for gifting, weddings and home.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="grid">{cards}</div>
 <div class="cta">{wa_link("Hi Colorblot! I'd like to order chenille flowers. Occasion: ", "Order flowers on WhatsApp", "flowers")}<a class="btn btn-ghost" href="{pg.href('workshops/')}">Learn to make them</a></div></section>
+{ig_section(pg, ig_posts("flowers"), "More flowers from Instagram", "Every bouquet, lamp and bonsai we've posted. All made to order, so ask for any of them in your colours.")}
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">About chenille flowers</h2>{faq_html(faqs, pg)}</section>'''
     prods = [{"@context":"https://schema.org","@type":"Product","name":f["nm"] + " (handmade chenille wire flowers)","image":img_abs(flower_img(f["img"])),
               "description":f["ds"],"brand":{"@type":"Brand","name":"Colorblot"},"material":"Chenille wire",
               **({"offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":f["lo"],**({"highPrice":f["hi"]} if f["hi"] else {}),"availability":"https://schema.org/InStock","url":absu(pg.path)}} if f["lo"] else {})} for f in FLOWERS if f["lo"]]
     write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt — handmade in Bengaluru | Colorblot",
-        "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. " + f"{_R(STEM_LO)}–{BOUQUET:,}" + ", made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01")))
+        "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. " + f"{_R(STEM_LO)}–{BOUQUET:,}" + ", made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01"), scripts=IG_EMBED_JS if ig_posts("flowers") else ""))
+
+def flower_ld(f, pg):
+    d = {"@context":"https://schema.org","@type":"Product","@id":absu(f["path"]) + "#product","name":f["nm"] + " — handmade chenille wire flowers","sku":f["img"],
+         "url":absu(f["path"]),"image":[img_abs(flower_img(f["img"]))],"description":f["ds"] + " " + FLOWER_MORE[f["img"]],
+         "category":"Home decor > Handmade flowers","material":"Chenille wire","brand":{"@type":"Brand","name":SITE["name"]},"manufacturer":{"@id":ORG_ID}}
+    if f["lo"]:
+        d["offers"] = {"@type":"Offer","price":f["lo"],"priceCurrency":"INR","url":absu(f["path"]),"availability":"https://schema.org/InStock",
+            "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},"shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}
+    return d
+
+def build_flower_pages():
+    for f in FLOWERS:
+        pg = Page(f["path"])
+        crumbs = [("Home",""),("Chenille flowers","flowers/"),(f["nm"], f["path"])]
+        msg = f"Hi Colorblot! I'd like to order: {f['img']} — {f['nm']} ({f['pr']}).\nOccasion: \nColours: "
+        others = "".join(f'''<article class="card"><a href="{pg.href(o['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" src="{pg.asset(flower_img(o['img']))}" alt="{esc(o['nm'])} by Colorblot" width="900" height="900"></div>
+<div class="body"><h3>{esc(o['nm'])}</h3><div class="pr">{o['pr']}</div></div></a></article>''' for o in FLOWERS if o is not f)
+        body = crumbs_html(pg, crumbs) + f'''
+<div class="wrap pdp">
+  <div class="gallery"><img class="main" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
+  <div class="pinfo"><span class="code">{f['img']} · Chenille flowers</span><h1>{esc(f['nm'])}</h1>
+    <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
+    <div class="desc"><p>{esc(f['ds'])}</p><p>{esc(FLOWER_MORE[f['img']])}</p></div>
+    <div class="cta">{wa_link(msg, "Order on WhatsApp", "flower-order")}<a class="btn btn-ghost" href="{pg.href('flowers/')}">All flowers</a></div>
+    <table class="spec"><tbody><tr><th>Code</th><td>{f['img']}</td></tr><tr><th>Made of</th><td>Chenille wire, shaped by hand</td></tr><tr><th>Price</th><td>{f['pr']}</td></tr>
+    <tr><th>Made</th><td>To order, by Drishty, in {SITE['city']}</td></tr><tr><th>Lasts</th><td>Years. Never wilts, never needs water</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
+  </div>
+</div>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Also made by hand</span><h2>More flowers</h2></div></div><div class="grid">{others}</div></section>'''
+        write(pg, layout(pg, f"{f['nm']} — handmade chenille wire flowers, {f['pr']} | Colorblot",
+            f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. Order on WhatsApp; ships across India."[:165], body, "kiln",
+            [flower_ld(f, pg), crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
 
 def build_workshops():
     pg = Page("workshops/")
@@ -874,7 +954,8 @@ def build_workshops():
     <tr><th>Price</th><td>{_R(WORKSHOP)} per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
   <div class="cta">{wa_link("Hi Colorblot! I'd like to know when your next kids' flower-making workshop is. Child's name and age: ", "Ask about the next workshop", "workshop")}</div></div>
 </div></section>
-<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Parents ask</h2>{faq_html(faqs, pg)}</section>'''
+<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Parents ask</h2>{faq_html(faqs, pg)}</section>
+{ig_section(pg, ig_posts("workshop"), "From our Sunday workshops", "A look inside the studio on a Sunday.")}'''
     # No Event markup: Google requires real dates. Add dated EducationEvents here once workshops are scheduled.
     service = {"@context":"https://schema.org","@type":"Service","name":"Kids' chenille flower-making workshop (Chenille Blooms)",
              "serviceType":"Kids' craft workshop",
@@ -883,7 +964,7 @@ def build_workshops():
              "areaServed":{"@type":"City","name":SITE["city"]},"audience":{"@type":"PeopleAudience","suggestedMinAge":8,"suggestedMaxAge":18},
              "offers":{"@type":"Offer","price":WORKSHOP,"priceCurrency":"INR","url":absu(pg.path)}}
     write(pg, layout(pg, f"Kids' craft workshop in Bengaluru — chenille flower-making, ages 8–18, {_R(WORKSHOP)} | Colorblot",
-        f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg"))
+        f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg", scripts=IG_EMBED_JS if ig_posts("workshop") else ""))
 
 def build_about():
     pg = Page("about/")
@@ -1058,7 +1139,7 @@ def copy_assets():
     missing = sorted(i for i in needed if not os.path.exists(os.path.join(SRC, i)))
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
 
-GOOGLE_CAT = {"Necklace":"Apparel & Accessories > Jewelry > Necklaces","Earrings":"Apparel & Accessories > Jewelry > Earrings","Bracelet":"Apparel & Accessories > Jewelry > Bracelets"}
+GOOGLE_CAT = {"Flowers":"Home & Garden > Decor > Artificial Flora","Necklace":"Apparel & Accessories > Jewelry > Necklaces","Earrings":"Apparel & Accessories > Jewelry > Earrings","Bracelet":"Apparel & Accessories > Jewelry > Bracelets"}
 def build_feeds():
     """Product feeds for ChatGPT shopping (OpenAI JSONL) and Google Merchant Center (TSV). Priced pieces only."""
     os.makedirs(os.path.join(DIST, "feeds"), exist_ok=True)
@@ -1072,6 +1153,12 @@ def build_feeds():
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"]))
+    for fl in FLOWERS:
+        if not fl["lo"]: continue
+        desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
+        rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
+            seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour"))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
@@ -1082,7 +1169,7 @@ def build_feeds():
         for r in rows:
             vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR"]
             f.write("\t".join(clean(v) for v in vals) + "\n")
-    print(f"feeds: {len(rows)} priced pieces")
+    print(f"feeds: {len(rows)} priced pieces (flowers included)")
 
 if __name__ == "__main__":
     if os.path.isdir(DIST):
@@ -1091,7 +1178,7 @@ if __name__ == "__main__":
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
     build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_stones()
-    build_gifts(); build_instagram(); build_journal(); build_flowers(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
+    build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
     for w in warnings: print("  ! " + w)
