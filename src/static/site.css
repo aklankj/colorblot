@@ -306,3 +306,7 @@ section[id]{scroll-margin-top:80px}
 .hint-line{flex-basis:100%;font-size:.82rem;color:var(--muted);margin:.2rem 0 0}
 .studio .field>.lab+.lab{margin-top:1rem}
 #previewSlot .preview{margin:0 0 1.3rem}
+.shared-design{padding-top:.5rem;padding-bottom:1.5rem}
+.shared-box{display:grid;grid-template-columns:1fr minmax(0,420px);gap:2rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(1.2rem,4vw,2.2rem)}
+.shared-box h2{font-size:1.8rem;margin:.3rem 0 .5rem}.shared-box .btn{margin-top:.8rem}
+@media(max-width:800px){.shared-box{grid-template-columns:1fr}}

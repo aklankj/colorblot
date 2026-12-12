@@ -805,7 +805,7 @@ def build_design():
 </section>'''
     grid_prices = {}
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};</script><script src="{pg.asset("static/design.js")}?v=2" defer></script>'
+    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};</script><script src="{pg.asset("static/design.js")}?v=3" defer></script>'
     write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
         "Design a bracelet, necklace or earrings for her, for him or as a matching pair. Pick the stone, finish and size, spell a word in Morse code and send it on WhatsApp.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 

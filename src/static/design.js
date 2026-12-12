@@ -36,6 +36,27 @@
   if (qs.get("for") === "him") { sel.who = "him"; sel.stone = "tigers-eye"; sel.finish = "black"; sel.wrist = "19"; }
   if (qs.get("stone") && STONES.some(function(s){return s.k===qs.get("stone")})) sel.stone = qs.get("stone");
   if (!STONES.some(function(s){return s.k===sel.stone})) sel.stone = STONES[0].k;
+  /* a design travels as ?d=… (choices + words only, never personal details), so the link in the WhatsApp message reopens the exact card */
+  var METAL_KEYS = {gold:1, silver:1, black:1};
+  var KEYS = ["who","type","style","stone","finish","strands","wrist","wrist2","len","clasp"];
+  function encodeDesign(w1, w2){
+    var parts = KEYS.map(function(k){ return String(sel[k]); });
+    parts.push(Object.keys(sel.extras).join(",") || "-", (w1 || "-").replace(/ /g,"_"), (w2 || "-").replace(/ /g,"_"));
+    return parts.join(".");
+  }
+  var shared = null;
+  try {
+    var d = (qs.get("d") || "").split(".");
+    if (d.length === KEYS.length + 3) {
+      KEYS.forEach(function(k, i){ sel[k] = d[i]; });
+      sel.strands = +sel.strands === 2 ? 2 : 1; sel.extras = {};
+      if (d[KEYS.length] !== "-") d[KEYS.length].split(",").forEach(function(k){ sel.extras[k] = true; });
+      var un = function(w){ return w === "-" ? "" : w.replace(/_/g," ").toUpperCase().replace(/[^A-Z0-9 ]/g,""); };
+      shared = {w1: un(d[KEYS.length+1]), w2: un(d[KEYS.length+2])};
+      if (!TYPES[sel.who] || !STYLES[sel.type] || !METAL_KEYS[sel.finish]) throw 0;
+    }
+  } catch (e) { shared = null; sel.who = "her"; sel.type = "Bracelet"; sel.finish = "gold"; }
+  if (!STONES.some(function(s){return s.k===sel.stone})) sel.stone = STONES[0].k;
   var stoneOf = function(k){return STONES.filter(function(s){return s.k===k})[0]};
 
   /* ---------- small helpers ---------- */
@@ -371,7 +392,10 @@
     if (sel.occ) msg += "\n• Occasion: " + sel.occ;
     if (by) msg += "\n• Needed by: " + new Date(by + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
     if (city) msg += "\n• Deliver to: " + city;
+    var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, sel.strands === 2 ? w2 : "");
+    msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
+    if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
 
@@ -400,5 +424,17 @@
   function place(){ var pv = $("#preview"); if (mq.matches) $("#previewSlot").appendChild(pv); else $(".studio .side").insertBefore(pv, $(".studio .side").firstChild); }
   if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place);
   place();
+  if (shared) {
+    if (shared.w1) $("#morseWord").value = shared.w1;
+    if (shared.w2) $("#morseWord2").value = shared.w2;
+    var head = document.createElement("section");
+    head.className = "wrap shared-design";
+    head.innerHTML = '<div class="shared-box"><div><span class="eyebrow">A design sent from colorblot.store</span><h2>Here\'s the design</h2>' +
+      '<p class="muted">This is the piece exactly as it was put together. Save the picture, or change anything below and send your own.</p>' +
+      '<button type="button" class="btn btn-primary" id="savePic2">Save this picture</button></div><div class="preview" id="sharedCard"></div></div>';
+    var studio = document.querySelector(".studio").closest("section");
+    studio.parentNode.insertBefore(head, studio);
+    $("#savePic2").addEventListener("click", function(){ $("#savePic").click(); });
+  }
   render();
 })();
