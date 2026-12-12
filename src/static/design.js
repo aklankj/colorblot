@@ -98,7 +98,8 @@
     Array.prototype.forEach.call(el.querySelectorAll(".opt"), function(b){ b.onclick = function(){ pick(b.getAttribute("data-k")); render(); }; });
   }
   var swatch = function(hex){ return '<span class="sw" style="background:'+hex+'"></span>'; };
-  function val(id){ var e = $(id); return e ? e.value.trim() : ""; }
+  var VALS = null;   // headless use: field values come from here instead of the form
+  function val(id){ if (VALS) return String(VALS[id] || "").trim(); var e = $(id); return e ? e.value.trim() : ""; }
   var clean = function(w){ return w.toUpperCase().replace(/[^A-Z0-9 ]/g,"").replace(/\s+/g," ").trim(); };
   var toMorse = function(w){ return w.split("").map(function(c){return c===" "?"/":MORSE[c]}).join(" "); };
   var isGroup = function(){ return !!GROUP[sel.who]; };
@@ -597,6 +598,32 @@
     $("#designWa").setAttribute("data-wa", msg);
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
+  }
+
+  /* headless use (the gift finder): draw a card, price it and build its designer link without the form */
+  if (window.CB_HEADLESS) {
+    var BASE = JSON.parse(JSON.stringify(sel));
+    window.CBDesign = {
+      make: function(cfg, n){
+        var keep = sel;
+        sel = JSON.parse(JSON.stringify(BASE));
+        Object.keys(cfg).forEach(function(k){ if (k !== "vals") sel[k] = cfg[k]; });
+        sel.extras = cfg.extras || {};
+        VALS = cfg.vals || {};
+        gpre = "f" + (n || 0) + "_";
+        var st = stoneOf(sel.stone) || STONES[0];
+        var isMorse = MORSE_TYPES[sel.type] && sel.style === "morse";
+        var multi = isMorse && sel.type === "Bracelet" && !isGroup() ? sel.strands : 1;
+        var w1 = clean(val("#morseWord")), w2 = clean(val("#morseWord2")), w3 = clean(val("#morseWord3"));
+        var out = {svg: cardSVG(st), price: estimate(st), label: pieceLabel(), stone: st, finish: METAL[sel.finish].name,
+                   word: isMorse ? (w1 || "LOVE") : "", morse: isMorse ? toMorse(w1 || "LOVE") : "",
+                   link: "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "")};
+        gpre = "g"; VALS = null; sel = keep;
+        return out;
+      },
+      stones: STONES, birth: BIRTH, months: MONTHS, ship: SHIP
+    };
+    return;
   }
 
   ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });

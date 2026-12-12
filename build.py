@@ -389,7 +389,7 @@ def fill_links(items):
     return [(q, a.format(**links)) for q,a in items]
 
 NAV = [("Jewellery","jewellery/"),("Stones","stones/"),("Morse bracelet","morse-code-bracelet/"),("Design yours","design-your-piece/"),
-       ("Gifts","gifts/"),("Flowers","flowers/"),("Workshops","workshops/"),("FAQ","faq/")]
+       ("Gift finder","gift-finder/"),("Flowers","flowers/"),("Workshops","workshops/"),("FAQ","faq/")]
 
 def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts="", og_type="website"):
     canonical = absu(pg.path)
@@ -774,10 +774,10 @@ def build_morse():
 def build_design():
     pg = Page("design-your-piece/")
     crumbs = [("Home",""),("Design your piece",pg.path)]
-    stones = [{k: s[k] for k in ("k","n","hex","tier","mean")} for s in STONES] + DESIGN_ONLY
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Made for you</span><h1>Design your piece</h1>
-<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then send it to us on WhatsApp; we confirm the price before Drishty starts.</p></div>
+<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then send it to us on WhatsApp; we confirm the price before Drishty starts.</p>
+<p class="muted" style="margin-top:.6rem">Buying a gift and not sure where to start? <a href="{pg.href('gift-finder/')}">Answer 7 quick questions</a> and we'll suggest three ideas.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="studio"><div class="studio-grid">
   <div>
     <div class="field"><span class="lab">1 · Who is it for?</span><div class="opts" id="o-who"></div></div>
@@ -821,13 +821,41 @@ def build_design():
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
+    scripts = f'<script>{design_data(pg)}</script><script src="{pg.asset("static/design.js")}?v=6" defer></script>'
+    write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
+        "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+
+def design_data(pg):
+    """the data design.js needs: stones, price grid, custom-pricing rules, shipping"""
+    stones = [{k: s[k] for k in ("k","n","hex","tier","mean")} for s in STONES] + DESIGN_ONLY
     grid_prices = {}
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
     ship = {"fee": SITE["shipping_fee"], "free_above": SITE["free_shipping_over"], "pickup": CUSTOM.get("pickup", "Pick up in Bengaluru"), "time": SITE["shipping_time"]}
     rules = {k: v for k, v in CUSTOM.items() if not k.startswith("_")}
-    scripts = f'<script>window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};window.CB_RULES={json.dumps(rules)};window.CB_SHIP={json.dumps(ship, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=5" defer></script>'
-    write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
-        "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+    return f'window.CB_STONES={json.dumps(stones)};window.CB_PRICES={json.dumps(grid_prices)};window.CB_RULES={json.dumps(rules, ensure_ascii=False)};window.CB_SHIP={json.dumps(ship, ensure_ascii=False)};'
+
+def build_finder():
+    pg = Page("gift-finder/")
+    crumbs = [("Home",""),("Gift finder",pg.path)]
+    shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
+             "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
+    icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap" id="gfTop"><span class="eyebrow">Gift finder</span><h1>Not sure what to get? We'll help.</h1>
+<p class="lede">Seven quick taps about who it's for, and we'll suggest three handmade pieces that suit them, with a picture of each and the price. Takes about a minute.</p></div>
+<section class="wrap" style="padding-top:.5rem"><div class="gf" id="gfQuiz">
+  <div class="gf-top"><button type="button" class="gf-back" id="gfBack" hidden>← Back</button><div class="gf-progress" id="gfProgress" aria-hidden="true"></div></div>
+  <div class="gf-step" id="gfStep" aria-live="polite"></div>
+</div>
+<div id="gfResults" hidden></div>
+<noscript><p>The gift finder needs JavaScript. You can also {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "gift-finder-help", cls="")} and Drishty will suggest something.</p></noscript>
+<template id="waIcon">{icon}</template>
+</section>'''
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
+               f'<script src="{pg.asset("static/design.js")}?v=6" defer></script><script src="{pg.asset("static/finder.js")}?v=3" defer></script>')
+    write(pg, layout(pg, "Gift finder — find the right handmade jewellery gift in a minute | Colorblot",
+        "Not sure what to gift? Answer a few quick questions and get three handmade jewellery ideas with a preview and price. Bengaluru, ships across India.",
+        body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
 def build_gifts():
     pg = Page("gifts/")
@@ -851,7 +879,8 @@ def build_gifts():
     tiles = "".join(f'<li><a href="{pg.href(t)}">{esc(n)}</a><p>{esc(d)}</p></li>' for n,d,t in occ)
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Gift guide</span><h1>Handmade jewellery gifts</h1>
-<p class="lede">We make each piece to order in {SITE['city']} and ship across India. Explore gifts from ₹250, from tiny swallow earrings to a bracelet carrying your own message.</p></div>
+<p class="lede">We make each piece to order in {SITE['city']} and ship across India. Explore gifts from ₹250, from tiny swallow earrings to a bracelet carrying your own message.</p>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('gift-finder/')}">Not sure what to get? Try the 1-minute gift finder</a></p></div>
 <section class="wrap gift-block"><h2>Three gifts for different tastes</h2><div class="gift-picks">{picks}</div></section>
 <section class="wrap gift-block"><h2>Shop by occasion</h2><a href="{pg.href('journal/personalised-valentines-gifts-under-1000/')}">Personalised Valentine’s gifts under ₹1,000</a><ul class="occasion-list">{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
@@ -1157,7 +1186,7 @@ def build_icons():
 
 def copy_assets():
     os.makedirs(os.path.join(DIST, "static"), exist_ok=True)
-    for f in ("site.css", "site.js", "design.js"):
+    for f in ("site.css", "site.js", "design.js", "finder.js"):
         shutil.copy(os.path.join(SRC, "static", f), os.path.join(DIST, "static", f))
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):
@@ -1205,7 +1234,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_stones()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); build_stones()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
