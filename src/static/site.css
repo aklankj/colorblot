@@ -280,3 +280,9 @@ footer.site .legal{border-top:1px solid color-mix(in srgb,var(--footer-fg) 18%,t
 .occasion-list p{margin:.5rem 0;max-width:48ch}
 .reading{max-width:72ch}.reading h1{font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.12}.reading h2{margin:2rem 0 .6rem}.reading p{line-height:1.75}.reading img{display:block;width:min(100%,26rem);margin:2rem auto;border-radius:.7rem}
 @media(max-width:650px){.gift-picks,.occasion-list{grid-template-columns:1fr}}
+/* Seen on Instagram: embedded posts with an order button under each */
+.ig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.4rem;align-items:start;margin-top:1rem}
+.ig-card{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.8rem;display:flex;flex-direction:column;gap:.7rem}
+.ig-card .instagram-media{margin:0!important;min-width:0!important;width:100%!important;max-width:100%!important}
+.ig-card figcaption b{display:block;font-family:"Playfair Display",serif;font-size:1.05rem}
+.ig-card .cta{margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.5rem}

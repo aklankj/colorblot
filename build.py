@@ -26,6 +26,10 @@ SITE = json.load(open(os.path.join(SRC, "site.json")))
 raw = open(os.path.join(SRC, "catalog.js")).read()
 CATALOG = json.loads(raw[raw.index("["): raw.rindex("]") + 1])
 PRICES = json.load(open(os.path.join(SRC, "prices.json")))["rows"]
+# Instagram posts that show a piece (src/instagram.json): they appear on /seen-on-instagram/, on the matching
+# seasonal collection page, and as a "See it on Instagram" link on the piece's own page.
+_igf = os.path.join(SRC, "instagram.json")
+IGPOSTS = json.load(open(_igf))["posts"] if os.path.exists(_igf) else []
 def gp(t, tier):
     """list price for a type of piece in a material tier, from src/prices.json (None = price on request)"""
     for r in PRICES:
@@ -129,7 +133,7 @@ CAT_SLUG = {c[0]: c[1] for c in CATS}
 COLLECTIONS = [
  dict(tag="lariat", slug="lariat-necklaces", live=True, palette="dusk",
       name="Lariat necklaces", h1="Handmade lariat necklaces", eyebrow="Necklaces",
-      lede="Choose a long strand of turquoise chips, a double layer of red beads or a freshwater pearl drop. We make each necklace to order in Bengaluru and ship across India. Prices for listed designs:",
+      lede="Choose a long strand of turquoise chips, a double layer of red beads or a freshwater pearl drop. We make each necklace to order in Bengaluru and ship across India.",
       desc="Shop handmade lariat necklaces in turquoise, amethyst, freshwater pearl and glass. Compare designs and prices, and choose your preferred length."),
  dict(tag="christmas", slug="christmas", live=True, palette="kiln",
       name="Christmas collection", h1="Christmas jewellery, made by hand",
@@ -428,7 +432,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -570,18 +574,48 @@ def build_collections():
         pg = Page(path); items = coll_items(c)
         crumbs = [("Home",""),("Jewellery","jewellery/"),(c["name"], path)]
         nums = [p["num"] for p in items if p["num"]]
-        rng = f" {rupee(min(nums))}–{rupee(max(nums))}." if nums else ""
+        rng = f" Listed designs cost {rupee(min(nums))}–{rupee(max(nums))}." if nums else ""
         fit = ""
         if c["tag"] == "lariat":
             fit = f'<div class="reading"><h2>Where will the drop sit?</h2><p>Lay a necklace you like flat and measure the part that goes around your neck. Then measure from the front junction to the tip of the drop. Send us both lengths with the piece code so we can discuss the fit before making yours.</p><a href="{pg.href("journal/how-to-wear-lariat-necklace/")}">See how to wear a lariat with three necklines</a></div>'
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">{esc(c['eyebrow'])}</span><h1>{esc(c['h1'])}</h1><p class="lede">{esc(c['lede'])}{rng}</p></div>
+{ig_section(pg, [x for x in IGPOSTS if x.get("season") == c["tag"]], "New this week on Instagram", "Pieces from the " + c["name"].lower() + " that are on Instagram before the shop. Order any of them on WhatsApp.")}
 <section class="wrap" style="padding-top:.5rem">{grid(pg, items)}{fit}
 <div class="cta">{wa_link("Hi Colorblot! I'd like something from the " + c['name'] + ". ", "Ask on WhatsApp", c['slug'])}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your own</a></div></section>'''
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":c["name"] + " — Colorblot","url":absu(path),
               "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
               "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}]
-        write(pg, layout(pg, f"{c['h1']} | Colorblot", c["desc"], body, c["palette"], ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0]))
+        write(pg, layout(pg, f"{c['h1']} | Colorblot", c["desc"], body, c["palette"], ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0], scripts=IG_EMBED_JS if any(x.get("season") == c["tag"] for x in IGPOSTS) else ""))
+
+IG_EMBED_JS = '<script async src="https://www.instagram.com/embed.js"></script>'
+def ig_card(pg, x):
+    by_code = {q["code"]: q for q in CATALOG}
+    q = by_code.get(x.get("code"))
+    msg = f"Hi Colorblot! I saw this on Instagram and I'd like to order it: {x['title']}\n{x['url']}"
+    shop = f'<a class="btn btn-ghost" href="{pg.href(q["path"] if q["code"] != "CB-B07" else "morse-code-bracelet/")}">See it in the shop</a>' if q else ""
+    return f'''<figure class="ig-card"><blockquote class="instagram-media" data-instgrm-permalink="{esc(x['url'])}?utm_source=ig_embed" data-instgrm-version="14"><a href="{esc(x['url'])}" target="_blank" rel="noopener">{esc(x['title'])} on Instagram</a></blockquote>
+<figcaption><b>{esc(x['title'])}</b><div class="cta">{wa_link(msg, "Order on WhatsApp", "instagram")}{shop}</div></figcaption></figure>'''
+def ig_section(pg, posts, heading, intro):
+    if not posts: return ""
+    return f'''<section class="wrap"><div class="sec-head"><div><span class="eyebrow">From @{esc(IG)}</span><h2>{esc(heading)}</h2><p class="muted">{esc(intro)}</p></div></div>
+<div class="ig-grid">{"".join(ig_card(pg, x) for x in posts)}</div></section>'''
+
+def build_instagram():
+    if not IGPOSTS: return
+    path = "seen-on-instagram/"; pg = Page(path)
+    crumbs = [("Home",""),("Seen on Instagram", path)]
+    posts = sorted(IGPOSTS, key=lambda x: x["date"], reverse=True)
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">From @{esc(IG)}</span><h1>Seen on Instagram</h1>
+<p class="lede">Every piece we post on Instagram, in one place. Tap Order on WhatsApp under any post and we'll reply with the price and when it can reach you. Pieces already in the shop link straight to their page.</p></div>
+<section class="wrap"><div class="ig-grid">{"".join(ig_card(pg, x) for x in posts)}</div>
+<p class="muted" style="margin-top:1.6rem"><a href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Follow @{esc(IG)}</a> to see new pieces first. {esc(SITE['drop_schedule'])} You can also <a href="{pg.href('jewellery/')}">browse the whole collection</a>.</p></section>'''
+    ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Seen on Instagram — Colorblot","url":absu(path),
+          "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID}}]
+    write(pg, layout(pg, "Seen on Instagram — handmade jewellery from Bengaluru | Colorblot",
+        "Every piece Colorblot posts on Instagram, from red bead hoops to the Christmas collection. Order any of them on WhatsApp. Made in Bengaluru, ships across India.",
+        body, "dusk", ld, scripts=IG_EMBED_JS))
 
 def build_products():
     for p in CATALOG:
@@ -617,6 +651,7 @@ def build_products():
       <tr><th>Delivery</th><td>Ships across India</td></tr>
       {"".join(f'<tr><th>Collection</th><td><a href="{pg.href("jewellery/"+c["slug"]+"/")}">{esc(c["name"])}</a></td></tr>' for c in LIVE_COLLS if c["tag"] in p.get("tags",[]))}
     </tbody></table>
+    {"".join(f'<p class="note"><a href="{esc(x["url"])}" target="_blank" rel="noopener">See it on Instagram</a></p>' for x in IGPOSTS if x.get("code") == p["code"])}
     <div class="note">Want it in another stone or length? <a href="{pg.href('design-your-piece/')}">Design your own version</a> or just ask on WhatsApp.</div>
   </div>
 </div>
@@ -1046,7 +1081,7 @@ if __name__ == "__main__":
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
     build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_stones()
-    build_gifts(); build_journal(); build_flowers(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
+    build_gifts(); build_instagram(); build_journal(); build_flowers(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
     for w in warnings: print("  ! " + w)
