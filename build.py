@@ -206,6 +206,11 @@ def faq_core():
      ("Is everything really handmade?", f"Yes. Drishty designs and strings every piece by hand. {SITE['making_time']}"),
      ("Do you ship outside Bengaluru?", "Yes — we ship across India."),
      ("Can I get a custom piece made?", "Yes. Use <a href=\"{design}\">Design your piece</a> to choose the type, stone, style and clasp, then send it to us on WhatsApp. We'll confirm the price before we start."),
+     ("How soon will my piece arrive?", f"{SITE['making_time']} " + (SITE.get("shipping_time") or "") + " For custom pieces we first send you a photo of the finished piece on WhatsApp, and ship once you say it's right."),
+     ("Do you make jewellery for men?", "Yes. Morse code bracelets and stone bracelets work well for men, for example in tiger's eye with a black finish. See <a href=\"{forhim}\">gift ideas for a husband or boyfriend</a>, or <a href=\"{design}\">design one</a> and choose “for him”."),
+     ("Can you make matching bracelets for a couple, friends or mother and daughter?", "Yes. <a href=\"{design}\">Design your piece</a> has options for a pair (hers and his), mother and daughter, and two to four sisters or friends, each with their own wrist size."),
+     ("What bracelet size should I order?", "Wrap a strip of paper round the wrist, mark it and measure it. Kids are usually 11–14 cm, most women 15–17 cm and most men 18–20 cm, and we add a little for comfort. We make wrist sizes from 11 to 21 cm."),
+     ("Do you have jewellery under ₹500?", f"Yes. {sum(1 for p in CATALOG if 0 < p['num'] <= 500)} pieces cost ₹500 or less, most of them earrings from {rupee(PRICE_MIN)}, and the Morse code bracelet starts at {_R(MORSE_FROM)} in glass beads. Shipping is {_R(SITE['shipping_fee'])}. Our <a href=\"{{under500}}\">guide to gifts for ₹500 or less</a> works out the delivered price."),
      ("What is a Morse code bracelet?", "A bracelet that spells a word — a name, “MAA”, “LOVE”, a date — in Morse code, using two kinds of beads for the dots and dashes. Only the wearer knows what it says. It starts at " + _R(MORSE_FROM) + " in glass beads. <a href=\"{morse}\">More about it</a>."),
      ("What do your pieces cost?", f"Each kind of piece has one price for everyone, set by what it's made of: glass beads, natural stone or freshwater pearl. Earrings are {cat_range('Earrings')}, bracelets {cat_range('Bracelet')} and necklaces {cat_range('Necklace')}." + (" A few one-off pieces are priced on WhatsApp." if any(not p['num'] for p in CATALOG) else "")),
      ("Do the stones have healing properties?", "We share the traditional meanings people have given each stone, because they make choosing a gift more personal. We don't make any health or healing claims."),
@@ -399,7 +404,8 @@ def crumbs_html(pg, items):
 
 def faq_html(items, pg):
     links = dict(design=pg.href("design-your-piece/"), morse=pg.href("morse-code-bracelet/"), stones=pg.href("stones/"),
-                 flowers=pg.href("flowers/"), workshops=pg.href("workshops/"))
+                 flowers=pg.href("flowers/"), workshops=pg.href("workshops/"),
+                 forhim=pg.href("gifts/for-husband/"), under500=pg.href("journal/jewellery-gifts-under-500/"))
     out = []
     for q,a in items:
         out.append(f'<details><summary>{esc(q)}</summary><div class="ans">{a.format(**links)}</div></details>')
@@ -408,7 +414,8 @@ def faq_html(items, pg):
 def fill_links(items):
     pg = Page("")
     links = dict(design=absu("design-your-piece/"), morse=absu("morse-code-bracelet/"), stones=absu("stones/"),
-                 flowers=absu("flowers/"), workshops=absu("workshops/"))
+                 flowers=absu("flowers/"), workshops=absu("workshops/"),
+                 forhim=absu("gifts/for-husband/"), under500=absu("journal/jewellery-gifts-under-500/"))
     return [(q, a.format(**links)) for q,a in items]
 
 NAV = [("Jewellery","jewellery/"),("Stones","stones/"),("Morse bracelet","morse-code-bracelet/"),("Design yours","design-your-piece/"),
@@ -1343,6 +1350,18 @@ def build_about():
 <div class="page-head wrap"><span class="eyebrow">Our story</span><h1>Two people, one little studio</h1></div>
 <div class="wrap prose">
 <p class="lede">{ONE_PARAGRAPH}</p>
+<h2>Colorblot at a glance</h2>
+<table class="spec"><tbody>
+<tr><th>What we make</th><td>Handmade stone, bead and freshwater pearl jewellery, personalised Morse code bracelets, and chenille wire flowers</td></tr>
+<tr><th>Maker</th><td>Drishty Vashishtha makes every piece by hand. Aklank runs everything else.</td></tr>
+<tr><th>Where</th><td>Home studio in {SITE['area']}, {SITE['city']} (Bangalore), {SITE['region']}, India</td></tr>
+<tr><th>Prices</th><td>{rupee(PRICE_MIN)} to {rupee(PRICE_MAX)}; earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}</td></tr>
+<tr><th>How to order</th><td>On WhatsApp at {esc(SITE['whatsapp_display'])}. There is no online checkout.</td></tr>
+<tr><th>Delivery</th><td>{esc(SITE['shipping_time'])} {esc(SITE['shipping_cost'])}</td></tr>
+<tr><th>Returns</th><td>No returns on custom pieces; damaged pieces are replaced free. <a href="{pg.href('shipping-returns/')}">Details</a></td></tr>
+<tr><th>New pieces</th><td>{esc(SITE['drop_schedule'])}</td></tr>
+<tr><th>Find us</th><td><a href="https://instagram.com/{IG}" rel="me">Instagram @{IG}</a>{(' · <a href="' + SITE['google_profile'] + '">Google</a>') if SITE.get('google_profile') else ''}</td></tr>
+</tbody></table>
 <h2>How it started</h2>
 <p>Colorblot began with flowers. Drishty started shaping chenille wire into roses and lilies as a hobby — two to four hours a flower — and friends kept saying “sell these”. So we did, and started teaching kids to make them.</p>
 <p>Then came the jewellery. Drishty made a few stone and bead pieces to wear herself. Aklank nudged her to put them out at our society, the response was lovely, and women started coming home to have pieces made. Today jewellery is most of what we make.</p>
