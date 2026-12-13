@@ -95,6 +95,8 @@
   $$(".thumbs button").forEach(function(b){
     b.addEventListener("click", function(){
       var main = $(".gallery .main");
+      main.removeAttribute("srcset");
+      if (b.getAttribute("data-srcset")) main.srcset = b.getAttribute("data-srcset");
       main.src = b.getAttribute("data-src");
       $$(".thumbs button").forEach(function(x){ x.setAttribute("aria-current", x===b); });
     });

@@ -62,6 +62,29 @@ HERO_IMG = pick("img/CB-N01-hero-retouched.jpg", "img/CB-N01__1.jpg")
 MORSE_IMG = pick("img/CB-B07-styled-retouched.jpg", "img/CB-B07__1.jpg")
 def flower_img(name): return pick(f"img/retouched/{name}.jpg", f"img/flowers/{name}.jpg")
 
+# Smaller copies of every photo (tools/img_variants.py; regenerated here when Pillow is installed), used in srcset
+# so grids and phones download ~40 KB images instead of full-size ones. A photo without variants uses the original.
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+try:
+    from img_variants import run as _variants
+    VARIANTS = _variants(quiet=True)
+except Exception as _e:
+    VARIANTS = {}; print("image variants skipped:", _e)
+def _var(a):
+    rel = a[4:] if a.startswith("img/") else None
+    return VARIANTS.get(rel) if rel else None
+def small(a):
+    """the 440px copy of a photo, for thumbnails"""
+    v = _var(a)
+    return f"img/s/440/{a[4:]}" if v and 440 in v["widths"] else a
+def img_attrs(pg, a, sizes):
+    """src + srcset + sizes for a photo; the browser picks the smallest copy that is sharp enough"""
+    v = _var(a)
+    if not v or not v["widths"]: return f'src="{pg.asset(a)}"'
+    cands = [(f"img/s/{w}/{a[4:]}", w) for w in v["widths"]] + [(a, v["w"])]
+    return f'src="{pg.asset(cands[0][0])}" srcset="{", ".join(f"{pg.asset(u)} {w}w" for u, w in cands)}" sizes="{sizes}"'
+CARD_SIZES = "(max-width: 520px) 46vw, 300px"
+
 # ---------------------------------------------------------------- content
 
 STONES = [
@@ -361,8 +384,8 @@ def card(pg, p, h="h3"):
     badge = '<span class="badge">Favourite</span>' if p["featured"] else ""
     pr = f'<span class="dm">{p["price_text"]}</span>' if not p["num"] else p["price_text"]
     return f'''<article class="card">
-  <div class="ph">{badge}<button class="fav" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(p['thumb'])}" aria-pressed="false" aria-label="Shortlist {esc(p['title'])}">♡</button>
-  <img loading="lazy" width="900" height="900" src="{pg.asset(p['thumb'])}" alt="{esc(alt)}"></div>
+  <div class="ph">{badge}<button class="fav" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(small(p['thumb']))}" aria-pressed="false" aria-label="Shortlist {esc(p['title'])}">♡</button>
+  <img loading="lazy" width="900" height="900" {img_attrs(pg, p['thumb'], CARD_SIZES)} alt="{esc(alt)}"></div>
   <div class="body"><{h}><a class="cover" href="{pg.href(p['path'])}" aria-label="{esc(p['title'])}"></a>{esc(p['title'])}</{h}>
   <div class="mt">{esc(p['material'])}</div>
   <div class="pr">{pr}</div></div>
@@ -511,7 +534,7 @@ def build_home():
     stones = [s for s in STONES if any(s in p["stones"] for p in CATALOG)][:6]
     stone_tiles = "".join(f'<a class="tile stone-tile" href="{pg.href("stones/"+s["k"]+"/")}"><span class="gem" style="background:{s["hex"]}"></span><div><h3>{s["n"]}</h3><div class="mean">{s["mean"]}</div></div></a>' for s in stones)
     by_code = {p["code"]: p for p in CATALOG}
-    thumbs = "".join(f'<a href="{pg.href(p["path"])}"><img src="{pg.asset(p["thumb"])}" alt="{esc(p["title"])}, handmade by Colorblot" width="160" height="160"></a>' for p in featured[:4])
+    thumbs = "".join(f'<a href="{pg.href(p["path"])}"><img src="{pg.asset(small(p["thumb"]))}" alt="{esc(p["title"])}, handmade by Colorblot" width="160" height="160"></a>' for p in featured[:4])
     guides = latest_guides(3)
     guide_tiles = "".join(f'<a class="tile" href="{pg.href("journal/" + g[0] + "/")}"><span class="k">Journal</span><h3>{esc(g[1])}</h3><p>{esc(g[2][:150].rsplit(" ", 1)[0])}…</p></a>' for g in guides)
     gift_chips = "".join(f'<a class="chip" href="{pg.href("gifts/" + g["slug"] + "/")}">For {esc(g["short"].lower())}</a>' for g in GIFT_PAGES)
@@ -536,7 +559,7 @@ def build_home():
   <div class="morse-demo" aria-label="LOVE in Morse code">{morse_demo("LOVE")}</div>
   <div class="facts"><span><b>{_R(MORSE_FROM)}</b>in glass beads</span><span><b>{_R(MORSE_STONE)}</b>in natural stone</span><span><b>{_R(MORSE_PEARL)}</b>in freshwater pearl</span></div>
   <div class="cta"><a class="btn btn-primary" href="{pg.href('morse-code-bracelet/')}">Personalise a bracelet</a><a class="btn btn-ghost" href="{pg.href('morse-code-translator/')}">See your word in Morse</a></div></div>
-  <img class="bimg" loading="lazy" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
+  <img class="bimg" loading="lazy" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 45vw")} alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
 </div></section>
 
 <section class="wrap" aria-labelledby="pieces">
@@ -553,7 +576,7 @@ def build_home():
 <section class="wrap"><div class="band">
 <div><h2>Secret Santa gifts under ₹500</h2><p>Our gold-tone swallow earrings are {swallow["price_text"]} a pair, or {delivered} with standard delivery in India. Send us your PIN and office exchange date so we can check the timing.</p>
 <div class="cta"><a class="btn btn-primary" href="{pg.href(swallow["path"])}">See the swallow earrings</a><a class="btn btn-ghost" href="{pg.href('gifts/for-colleague-under-500/')}">More gifts under ₹500</a></div></div>
-<img class="bimg" loading="lazy" src="{pg.asset(swallow["thumb"])}" alt="Gold-tone openwork swallow drop earrings"></div></section>
+<img class="bimg" loading="lazy" {img_attrs(pg, swallow["thumb"], "(max-width: 800px) 100vw, 45vw")} alt="Gold-tone openwork swallow drop earrings"></div></section>
 
 <section class="wrap" aria-labelledby="st">
   <div class="sec-head"><div><span class="eyebrow">What the stones mean</span><h2 id="st">Choose a stone with a story</h2>
@@ -566,7 +589,7 @@ def build_home():
   <div><span class="eyebrow">Stone, pearl &amp; glass</span><h2>Jewellery made one at a time</h2>
   <p>{len(CATALOG)} pieces strung by hand by Drishty — amethyst, freshwater pearl, turquoise, garnet and more. Each kind of piece has one fair price for everyone: earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}.</p>
   <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop the collection</a><a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your piece</a></div></div>
-  <img class="bimg" src="{pg.asset(HERO_IMG)}" alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" loading="lazy">
+  <img class="bimg" {img_attrs(pg, HERO_IMG, "(max-width: 800px) 100vw, 45vw")} alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" loading="lazy">
 </div></section>
 
 <section class="wrap" aria-labelledby="more">
@@ -631,7 +654,7 @@ def coll_band(pg):
         out += f'''<section class="wrap"><div class="band" data-palette="{c['palette']}">
   <div><span class="eyebrow">{esc(c['eyebrow'])}</span><h2>{esc(c['name'])}</h2><p>{esc(c['lede'])}</p>
   <div class="cta"><a class="btn btn-primary" href="{pg.href("jewellery/"+c["slug"]+"/")}">See all {len(items)} pieces</a></div></div>
-  <img class="bimg" src="{pg.asset((items[0]["imgs"] or [items[0]["thumb"]])[0])}" alt="{esc(items[0]['title'])} — {esc(c['name'])} by Colorblot" loading="lazy">
+  <img class="bimg" {img_attrs(pg, (items[0]["imgs"] or [items[0]["thumb"]])[0], "(max-width: 800px) 100vw, 45vw")} alt="{esc(items[0]['title'])} — {esc(c['name'])} by Colorblot" loading="lazy">
 </div></section>'''
     return out
 
@@ -713,7 +736,7 @@ def build_products():
         pg = Page(p["path"])
         cat_slug = CAT_SLUG[p["cat"]]; cat_label = dict((c[0], c[2]) for c in CATS)[p["cat"]]
         imgs = p["imgs"] or [p["thumb"]]
-        thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(i)}" alt="" loading="lazy"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
+        thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(p["title"])}, photo {k+1}" loading="lazy"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
         extra_imgs = ""
         stones_rows = ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in p["stones"]) or "—"
         msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nIs this one still available?"
@@ -722,14 +745,14 @@ def build_products():
         crumbs = [("Home",""),("Jewellery","jewellery/"),(cat_label,"jewellery/"+cat_slug+"/"),(p["title"],p["path"])]
         body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
-  <div class="gallery"><img class="main" src="{pg.asset(imgs[0])}" alt="{esc(p['title'])} — handmade {p['cat'].lower()} by Colorblot" width="900" height="900"><div class="thumbs">{thumbs}</div></div>
+  <div class="gallery"><img class="main" {img_attrs(pg, imgs[0], "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(p['title'])} — handmade {p['cat'].lower()} by Colorblot" width="900" height="900"><div class="thumbs">{thumbs}</div></div>
   <div class="pinfo">
     <span class="code">{p['code']} · {cat_label.rstrip('s') if p['cat']!='Earrings' else 'Earrings'}</span>
     <h1>{esc(p['title'])}</h1>
     <div class="price">{p['price_text']}{' <small>· quoted on WhatsApp</small>' if not p['num'] else ''}</div>
     {ship_line(p['num'])}
     <div class="desc">{product_desc(p)}</div>
-    <div class="cta">{wa_link(msg, "Order on WhatsApp", "order")}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(p['thumb'])}" aria-pressed="false">♡ Shortlist</button></div>
+    <div class="cta">{wa_link(msg, "Order on WhatsApp", "order")}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(small(p['thumb']))}" aria-pressed="false">♡ Shortlist</button></div>
     <table class="spec"><tbody>
       <tr><th>Piece code</th><td>{p['code']}</td></tr>
       <tr><th>Type</th><td>{esc(p.get('type') or p['cat'])}</td></tr>
@@ -808,7 +831,7 @@ def build_morse():
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
-  <div class="gallery"><img class="main" src="{pg.asset(MORSE_IMG)}" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
+  <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
   <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Morse code bracelet</h1>
     <div class="price">From {_R(MORSE_FROM)}</div>
     <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
@@ -1164,7 +1187,7 @@ def build_gifts():
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
 <section class="wrap"><div class="band"><div><span class="eyebrow">Personalised</span><h2>Make it theirs</h2><p>Choose their birthstone, add letter beads, a charm, or a word in Morse code, and a gift box with a note.</p>
 <div class="cta"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design a gift</a>{wa_link("Hi Colorblot! I'm looking for a gift. It's for: ", "Ask us for ideas", "gift", cls="btn btn-ghost")}</div></div>
-<img class="bimg" src="{pg.asset('img/CB-E09__1.jpg')}" alt="Baroque pearl and citrine earrings by Colorblot" loading="lazy"></div></section>'''
+<img class="bimg" {img_attrs(pg, 'img/CB-E09__1.jpg', "(max-width: 800px) 100vw, 45vw")} alt="Baroque pearl and citrine earrings by Colorblot" loading="lazy"></div></section>'''
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Handmade jewellery gift guide — Colorblot","url":absu(pg.path),
           "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(under+mid+premium+req)]}}]
     write(pg, layout(pg, "Handmade jewellery gifts up to ₹1,000 — birthdays & Secret Santa | Colorblot",
@@ -1199,7 +1222,7 @@ def build_journal():
             paragraphs += "<p>" + " · ".join(f'<a href="{pg.href(path)}">{esc(text)}</a>' for text, path in meta["links"]) + "</p>"
         pub = meta.get("publish", "")
         dateline = f'<p class="muted" style="font-size:.9rem">By Colorblot · <time datetime="{pub}">{datetime.date.fromisoformat(pub).strftime("%-d %B %Y")}</time></p>' if pub else ""
-        body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1>{dateline}<p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
+        body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1>{dateline}<p class="lede">{esc(intro)}</p><img {img_attrs(pg, photo["thumb"], "(max-width: 760px) 100vw, 700px")} alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
         article = {"@context":"https://schema.org","@type":"BlogPosting","@id":absu(pg.path) + "#article","headline":title,
             "description":trim_desc(intro, 300),"url":absu(pg.path),"mainEntityOfPage":absu(pg.path),"inLanguage":"en-IN",
             "image":[img_abs(photo["thumb"])] + [img_abs(i) for i in photo["imgs"][:2]],
@@ -1220,7 +1243,7 @@ def build_journal():
 def build_flowers():
     pg = Page("flowers/")
     crumbs = [("Home",""),("Chenille flowers",pg.path)]
-    cards = "".join(f'''<article class="card"><a href="{pg.href(f['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
+    cards = "".join(f'''<article class="card"><a href="{pg.href(f['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" {img_attrs(pg, flower_img(f['img']), CARD_SIZES)} alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
 <div class="body"><h3>{esc(f['nm'])}</h3><div class="mt">{esc(f['ds'])}</div><div class="pr">{f['pr']}</div></div></a></article>''' for f in FLOWERS)
     faqs = [("What are chenille wire flowers?", "Flowers made from chenille wire — a soft, fuzzy, bendable craft wire. Each petal is twisted and shaped by hand, then assembled into roses, lilies, lotus, orchids, sunflowers and more."),
             ("How long do they last?", "They don't wilt, so they keep their shape for years. Kept indoors and out of strong sun, the colours stay bright for a long time."),
@@ -1262,11 +1285,11 @@ def build_flower_pages():
         pg = Page(f["path"])
         crumbs = [("Home",""),("Chenille flowers","flowers/"),(f["nm"], f["path"])]
         msg = f"Hi Colorblot! I'd like to order: {f['img']} — {f['nm']} ({f['pr']}).\nOccasion: \nColours: "
-        others = "".join(f'''<article class="card"><a href="{pg.href(o['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" src="{pg.asset(flower_img(o['img']))}" alt="{esc(o['nm'])} by Colorblot" width="900" height="900"></div>
+        others = "".join(f'''<article class="card"><a href="{pg.href(o['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" {img_attrs(pg, flower_img(o['img']), CARD_SIZES)} alt="{esc(o['nm'])} by Colorblot" width="900" height="900"></div>
 <div class="body"><h3>{esc(o['nm'])}</h3><div class="pr">{o['pr']}</div></div></a></article>''' for o in FLOWERS if o is not f)
         body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
-  <div class="gallery"><img class="main" src="{pg.asset(flower_img(f['img']))}" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
+  <div class="gallery"><img class="main" {img_attrs(pg, flower_img(f['img']), "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
   <div class="pinfo"><span class="code">{f['img']} · Chenille flowers</span><h1>{esc(f['nm'])}</h1>
     <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
     {ship_line(f['lo'], "from ")}
@@ -1295,7 +1318,7 @@ def build_workshops():
 <div class="page-head wrap"><span class="eyebrow">Small batches · {SITE['city']}</span><h1>Kids' flower-making workshop</h1>
 <p class="lede">Screen time becomes skill time. Children learn to make chenille wire flowers with Drishty in a small, friendly home studio — and take every flower home.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="band">
-  <img class="bimg" src="{pg.asset('img/flowers/FL-WS.jpg')}" alt="Drishty teaching children to make chenille wire flowers at a Colorblot workshop" style="aspect-ratio:4/3" loading="lazy">
+  <img class="bimg" {img_attrs(pg, 'img/flowers/FL-WS.jpg', "(max-width: 800px) 100vw, 45vw")} alt="Drishty teaching children to make chenille wire flowers at a Colorblot workshop" style="aspect-ratio:4/3" loading="lazy">
   <div><table class="spec"><tbody>
     <tr><th>Ages</th><td>8–18</td></tr><tr><th>Length</th><td>About two hours</td></tr><tr><th>When</th><td>Message us for the next date</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
     <tr><th>Price</th><td>{_R(WORKSHOP)} per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
