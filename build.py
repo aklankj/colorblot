@@ -490,6 +490,19 @@ def latest_guides(n):
     live.sort(key=lambda g: (g[5] if len(g) > 5 else {}).get("publish", ""), reverse=True)
     return live[:n]
 
+def live_guides():
+    from journal import GUIDES
+    today_ist = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
+    return [g for g in GUIDES if (g[5] if len(g) > 5 else {}).get("publish", "") <= today_ist]
+
+def guides_for(code):
+    """journal guides (title, path) that feature this piece, so product pages link to them"""
+    return [(g[1], "journal/" + g[0] + "/") for g in live_guides() if code in g[4]]
+
+def trim_desc(text, n=155):
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(",;:—") + "…"
+
 def build_home():
     pg = Page("")
     swallow = next(p for p in CATALOG if p["code"] == "CB-E02")
@@ -731,6 +744,7 @@ def build_products():
     </tbody></table>
     {"".join(f'<p class="note"><a href="{esc(x["url"])}" target="_blank" rel="noopener">See it on Instagram</a></p>' for x in IGPOSTS if x.get("code") == p["code"])}
     <div class="note">Want it in another stone or length? <a href="{pg.href('design-your-piece/')}">Design your own version</a> or just ask on WhatsApp.</div>
+    {('<p class="note">In our journal: ' + " · ".join(f'<a href="{pg.href(path)}">{esc(t)}</a>' for t, path in guides_for(p["code"])) + "</p>") if guides_for(p["code"]) else ""}
   </div>
 </div>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">You may also like</span><h2>More like this</h2></div></div>{grid(pg, related[:4])}</section>'''
@@ -1160,7 +1174,7 @@ def build_journal():
     from journal import GUIDES
     by_code = {p["code"]: p for p in CATALOG}
     index = Page("journal/")
-    links = []
+    links, posts_ld = [], []
     # A guide can carry a 6th item: {"publish": "YYYY-MM-DD", "links": [(text, path)]}.
     # Until its publish date (India time) it is left out of the site, the journal index and the sitemap.
     today_ist = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)).date().isoformat()
@@ -1183,11 +1197,25 @@ def build_journal():
             paragraphs += f'<p><a href="{pg.href("jewellery/lariat-necklaces/")}">Shop all lariat necklaces</a></p>'
         if meta.get("links"):
             paragraphs += "<p>" + " · ".join(f'<a href="{pg.href(path)}">{esc(text)}</a>' for text, path in meta["links"]) + "</p>"
-        body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1><p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
-        write(pg, layout(pg, title + " | Colorblot", intro.split(". ")[0].rstrip(".") + ".", body, ld=[crumbs_ld(crumbs)], og_img=photo["thumb"]))
+        pub = meta.get("publish", "")
+        dateline = f'<p class="muted" style="font-size:.9rem">By Colorblot · <time datetime="{pub}">{datetime.date.fromisoformat(pub).strftime("%-d %B %Y")}</time></p>' if pub else ""
+        body = crumbs_html(pg, crumbs) + f'<article class="wrap reading"><h1>{esc(title)}</h1>{dateline}<p class="lede">{esc(intro)}</p><img src="{pg.asset(photo["thumb"])}" alt="{esc(photo["title"])}">{paragraphs}</article><section class="wrap gift-block"><h2>Pieces in this guide</h2><div class="gift-picks">{"".join(card(pg, by_code[c]) for c in codes)}</div></section>'
+        article = {"@context":"https://schema.org","@type":"BlogPosting","@id":absu(pg.path) + "#article","headline":title,
+            "description":trim_desc(intro, 300),"url":absu(pg.path),"mainEntityOfPage":absu(pg.path),"inLanguage":"en-IN",
+            "image":[img_abs(photo["thumb"])] + [img_abs(i) for i in photo["imgs"][:2]],
+            "author":{"@type":"Organization","@id":ORG_ID,"name":SITE["name"],"url":BASE + "/"},
+            "publisher":{"@id":ORG_ID},"isPartOf":{"@id":absu(index.path) + "#blog"},
+            "about":[{"@type":"Product","name":by_code[c]["title"],"url":absu(by_code[c]["path"])} for c in codes]}
+        if pub: article["datePublished"] = pub
+        posts_ld.append({"@type":"BlogPosting","headline":title,"url":absu(pg.path), **({"datePublished":pub} if pub else {})})
+        write(pg, layout(pg, title + " | Colorblot", trim_desc(intro), body, ld=[crumbs_ld(crumbs), article], og_img=photo["thumb"], og_type="article"))
         links.append(f'<li><a href="{index.href(pg.path)}">{esc(title)}</a><p>{esc(intro)}</p></li>')
-    body = '<section class="wrap gift-block"><h1>Jewellery buying guides</h1><ul class="occasion-list">' + "".join(links) + "</ul></section>"
-    write(index, layout(index, "Jewellery buying guides | Colorblot", "Find a jewellery gift by budget, stone and style.", body))
+    icrumbs = [("Home", ""), ("Journal", index.path)]
+    body = crumbs_html(index, icrumbs) + '<section class="wrap gift-block"><h1>Jewellery journal: gift and buying guides</h1><p class="lede">Practical guides from our Bengaluru studio: what to gift on a budget, how to choose a stone, how to wear a lariat and how to get a personalised piece right.</p><ul class="occasion-list">' + "".join(links) + "</ul></section>"
+    blog = {"@context":"https://schema.org","@type":"Blog","@id":absu(index.path) + "#blog","name":"Colorblot jewellery journal","url":absu(index.path),
+            "publisher":{"@id":ORG_ID},"inLanguage":"en-IN","blogPost":posts_ld}
+    write(index, layout(index, "Jewellery journal: gift and buying guides | Colorblot",
+        "Gift and buying guides from Colorblot in Bengaluru: jewellery gifts under ₹500, Secret Santa, choosing stones and pearls, wearing a lariat, personalised bracelets.", body, ld=[crumbs_ld(icrumbs), blog]))
 
 def build_flowers():
     pg = Page("flowers/")
