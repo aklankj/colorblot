@@ -178,7 +178,7 @@ for _f in FLOWERS: _f["slug"] = FLOWER_SLUG[_f["img"]]; _f["path"] = "flowers/" 
 def faq_core():
     out = [
      ("What is Colorblot?", ONE_PARAGRAPH),
-     ("Where is Colorblot based?", f"In {SITE['city']} ({SITE['area']}), {SITE['region']}, India. We work from a small home studio and ship across India."),
+     ("Where is Colorblot based?", f"In {SITE['city']} (Bangalore), in {SITE['area']}, {SITE['region']}, India. We work from a small home studio and ship across India."),
      ("How do I order?", "On WhatsApp. Tap “Order on WhatsApp” on any piece — the message is filled in for you with the piece code. We confirm availability, the final price and delivery in the chat."),
      ("Is everything really handmade?", f"Yes. Drishty designs and strings every piece by hand. {SITE['making_time']}"),
      ("Do you ship outside Bengaluru?", "Yes — we ship across India."),
@@ -262,7 +262,7 @@ def cat_range(cat):
     return f"{rupee(min(ns))}–{rupee(max(ns))}" if ns else "priced on request"
 STONE_NAMES = sorted({s["n"] for p in CATALOG for s in p["stones"]})
 
-ONE_PARAGRAPH = (f"Colorblot is a small handmade jewellery brand from {SITE['city']}, India, run by Drishty, who makes every piece, "
+ONE_PARAGRAPH = (f"Colorblot is a small handmade jewellery brand from {SITE['city']} (Bangalore), India, run by Drishty, who makes every piece, "
     f"and Aklank. It makes stone and bead jewellery — necklaces, earrings and bracelets in amethyst, freshwater pearl, turquoise, "
     f"garnet, citrine, rose quartz and more — priced from about {rupee(PRICE_MIN)} to {rupee(PRICE_MAX)}, along with personalised "
     f"Morse code bracelets and chenille wire flower bouquets that never wilt. Orders are taken on WhatsApp and shipped across India.")
@@ -340,7 +340,7 @@ def faq_ld(items):
     return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
         {"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":plain(a)}} for q,a in items]}
 
-def plain(h): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h)).strip()
+def plain(h): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.sub(r"</(?:p|li|h[1-6]|div|dd|dt)>|<br\s*/?>", " ", h))).strip()
 
 def product_desc(p):
     if p["description"]:
@@ -575,8 +575,8 @@ def build_home():
   </div></div>
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
-    write(pg, layout(pg, "Handmade jewellery gifts from Bengaluru — find the right one in a minute | Colorblot",
-        "Not sure what to gift? Answer a few quick questions and we'll suggest three handmade pieces with a picture and price. Semi-precious stones, pearls, Morse code bracelets.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
+    write(pg, layout(pg, "Colorblot | Handmade jewellery & gifts in Bengaluru (Bangalore)",
+        f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, shipped across India. Not sure what to gift? Get three ideas in a minute.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
@@ -690,7 +690,7 @@ def build_instagram():
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Seen on Instagram — Colorblot","url":absu(path),
           "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
           "mainEntity":{"@type":"ItemList","numberOfItems":len(IGPOSTS),"itemListElement":[{"@type":"ListItem","position":i+1,"url":x["url"],"name":x["title"]} for i,x in enumerate(sorted(IGPOSTS, key=lambda x: x["date"], reverse=True))]}}]
-    write(pg, layout(pg, "Seen on Instagram — handmade jewellery & chenille flowers from Bengaluru | Colorblot",
+    write(pg, layout(pg, "Seen on Instagram: shop our latest pieces | Colorblot",
         f"All {len(IGPOSTS)} Colorblot Instagram posts in one place: handmade jewellery, chenille bouquets, lotus lamps and the kids' workshop. Order any of them on WhatsApp.",
         body, "dusk", ld, scripts=IG_EMBED_JS))
 
@@ -754,7 +754,7 @@ def build_stones():
 <table class="spec"><thead><tr><th>Month</th><th>Stone</th></tr></thead><tbody>{rows}</tbody></table></div></section>'''
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Stones and their meanings — Colorblot","url":absu("stones/"),
           "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu("stones/"+s["k"]+"/"),"name":s["n"]} for i,s in enumerate(STONES)]}}]
-    write(pg, layout(pg, "Gemstone meanings & birthstones — amethyst, pearl, turquoise and more | Colorblot",
+    write(pg, layout(pg, "Gemstone meanings & birthstones: amethyst, pearl & more | Colorblot",
         "Traditional meanings, birthstones and care for amethyst, rose quartz, turquoise, citrine, lapis, garnet, pearl and more — with handmade pieces in each.", body, "wisteria", ld))
     for s in STONES:
         pg = Page("stones/" + s["k"] + "/")
@@ -806,7 +806,7 @@ def build_morse():
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
     prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from " + _R(MORSE_FROM) + "."
     prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
-    write(pg, layout(pg, f"Personalised Morse code bracelet — handmade in Bengaluru, from {_R(MORSE_FROM)} | Colorblot",
+    write(pg, layout(pg, f"Personalised Morse code bracelet in India, from {_R(MORSE_FROM)} | Colorblot",
         f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product"))
 
 def build_design():
@@ -860,7 +860,7 @@ def build_design():
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
     scripts = f'<script>{design_data(pg)}</script><script src="{pg.asset("static/design.js")}?v=6" defer></script>'
-    write(pg, layout(pg, "Design your own handmade jewellery — for him or her, with a live preview | Colorblot",
+    write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
 def design_data(pg):
@@ -883,7 +883,7 @@ def build_finder():
 <noscript><p>The gift finder needs JavaScript. You can also {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "gift-finder-help", cls="")} and Drishty will suggest something.</p></noscript>
 </section>'''
     scripts = finder_scripts(pg)
-    write(pg, layout(pg, "Gift finder — find the right handmade jewellery gift in a minute | Colorblot",
+    write(pg, layout(pg, "Gift finder: the right handmade jewellery gift | Colorblot",
         "Not sure what to gift? Answer a few quick questions and get three handmade jewellery ideas with a preview and price. Bengaluru, ships across India.",
         body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1034,7 +1034,8 @@ def build_gift_pages():
 <section class="wrap"><p class="muted">More gift ideas: {" · ".join(f'<a href="{pg.href("gifts/" + o["slug"] + "/")}">For {esc(o["short"].lower())}</a>' for o in others)} · <a href="{pg.href('birthstones/')}">Birthstone jewellery</a> · <a href="{pg.href('gift-finder/')}">Gift finder</a></p></section>'''
         ld = [crumbs_ld(crumbs), faq_ld(fill_links(g["faqs"])),
               {"@context":"https://schema.org","@type":"ItemList","name":g["h1"],"itemListElement":[{"@type":"ListItem","position":i+1,"name":c["title"],"url":absu("design-your-piece/") + c["link"]} for i, c in enumerate(res["picks"])]}]
-        title = f"{g['h1'].split(':')[0]} — handmade jewellery ideas | Colorblot"
+        head = g['h1'].split(':')[0]
+        title = f"{head} — handmade jewellery ideas | Colorblot" if len(head) < 34 else f"{head} | Colorblot"
         write(pg, layout(pg, title, g["lede"][:160].rsplit(" ", 1)[0] + "…", body, "dusk", ld))
 
 def build_birthstones():
@@ -1114,7 +1115,7 @@ def build_translator():
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
                f'<script src="{pg.asset("static/design.js")}?v=7" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
-    write(pg, layout(pg, "Morse code translator — see any word as dots, dashes and beads | Colorblot",
+    write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
 def build_gifts():
@@ -1209,7 +1210,7 @@ def build_flowers():
     prods = [{"@context":"https://schema.org","@type":"Product","name":f["nm"] + " (handmade chenille wire flowers)","image":img_abs(flower_img(f["img"])),
               "description":f["ds"],"brand":{"@type":"Brand","name":"Colorblot"},"material":"Chenille wire",
               **({"offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":f["lo"],**({"highPrice":f["hi"]} if f["hi"] else {}),"availability":"https://schema.org/InStock","url":absu(pg.path)}} if f["lo"] else {})} for f in FLOWERS if f["lo"]]
-    write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt — handmade in Bengaluru | Colorblot",
+    write(pg, layout(pg, "Chenille wire flowers & bouquets that never wilt | Colorblot",
         "Handmade chenille wire bouquets, bridal bouquets, lotus and single stems — flowers that never wilt. " + f"{_R(STEM_LO)}–{BOUQUET:,}" + ", made to order in Bengaluru.", body, "kiln", [crumbs_ld(crumbs), faq_ld(faqs)] + prods, og_img=flower_img("FL-01"), scripts=IG_EMBED_JS if ig_posts("flowers") else ""))
 
 def ship_line(num, pre=""):
@@ -1248,7 +1249,7 @@ def build_flower_pages():
   </div>
 </div>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Also made by hand</span><h2>More flowers</h2></div></div><div class="grid">{others}</div></section>'''
-        write(pg, layout(pg, f"{f['nm']} — handmade chenille wire flowers, {f['pr']} | Colorblot",
+        write(pg, layout(pg, f"{f['nm']}, chenille wire flowers, {f['pr']} | Colorblot",
             f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. Order on WhatsApp; ships across India."[:165], body, "kiln",
             [flower_ld(f, pg), crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
 
@@ -1281,7 +1282,7 @@ def build_workshops():
              "image":img_abs("img/flowers/FL-WS.jpg"),"provider":{"@id":ORG_ID},
              "areaServed":{"@type":"City","name":SITE["city"]},"audience":{"@type":"PeopleAudience","suggestedMinAge":8,"suggestedMaxAge":18},
              "offers":{"@type":"Offer","price":WORKSHOP,"priceCurrency":"INR","url":absu(pg.path)}}
-    write(pg, layout(pg, f"Kids' craft workshop in Bengaluru — chenille flower-making, ages 8–18, {_R(WORKSHOP)} | Colorblot",
+    write(pg, layout(pg, f"Kids' flower-making workshop in Bengaluru, {_R(WORKSHOP)} | Colorblot",
         f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg", scripts=IG_EMBED_JS if ig_posts("workshop") else ""))
 
 def build_about():
@@ -1304,7 +1305,7 @@ def build_about():
 <li><b>Easy to reach.</b> Every order is a conversation on WhatsApp with the people who made it.</li></ul>
 <div class="cta">{wa_link("Hi Colorblot!", "Say hello on WhatsApp", "about")}<a class="btn btn-ghost" href="https://instagram.com/{IG}" target="_blank" rel="noopener">Instagram @{IG}</a></div>
 </div>'''
-    write(pg, layout(pg, "About Colorblot — handmade jewellery by Drishty in Bengaluru",
+    write(pg, layout(pg, "About Colorblot: handmade jewellery from Bengaluru (Bangalore)",
         "Colorblot is a two-person handmade jewellery and chenille flower studio in Bellandur, Bengaluru. Drishty makes every piece by hand; Aklank handles everything else.", body, "dusk",
         [org_ld(), crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"AboutPage","url":absu(pg.path),"about":{"@id":ORG_ID}}]))
 
