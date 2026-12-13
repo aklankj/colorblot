@@ -1,0 +1,43 @@
+name: Tell Bing and other search engines about new pages (IndexNow)
+
+# After each push to main, Cloudflare rebuilds colorblot.store in about a minute.
+# This job waits for that, reads the live sitemap and sends its URLs to IndexNow,
+# which Bing (and through it ChatGPT search and Copilot), Yandex, Seznam and Naver use
+# to find new and changed pages within hours instead of weeks. Google doesn't use IndexNow;
+# for Google, submit the sitemap once in Search Console.
+# The key is "indexnow_key" in src/site.json; build.py publishes it at /<key>.txt.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the Cloudflare build
+        run: sleep 180
+      - name: Send the sitemap URLs to IndexNow
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request
+          site = json.load(open("src/site.json"))
+          key, base = site.get("indexnow_key"), site["base_url"].rstrip("/")
+          if not key:
+              raise SystemExit("no indexnow_key in site.json")
+          host = base.split("//", 1)[1]
+          ua = {"User-Agent": "colorblot-indexnow"}
+          live_key = urllib.request.urlopen(urllib.request.Request(f"{base}/{key}.txt", headers=ua), timeout=30).read().decode().strip()
+          if live_key != key:
+              raise SystemExit("key file not live yet; skipping")
+          sitemap = urllib.request.urlopen(urllib.request.Request(f"{base}/sitemap.xml", headers=ua), timeout=30).read().decode()
+          urls = re.findall(r"<loc>(.*?)</loc>", sitemap)
+          urls = [u for u in urls if "/img/" not in u][:10000]
+          body = json.dumps({"host": host, "key": key, "keyLocation": f"{base}/{key}.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body, method="POST",
+                                       headers={"Content-Type": "application/json; charset=utf-8", **ua})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              print("IndexNow:", r.status, len(urls), "URLs")
+          PY

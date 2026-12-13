@@ -1421,8 +1421,11 @@ def build_machine_files():
     prio = lambda p: "1.0" if p == "" else "0.9" if p in ("jewellery/","morse-code-bracelet/") else "0.8" if p.startswith("jewellery/") else "0.7"
     sm = ['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     img_for = {p["path"]: (p["imgs"] or [p["thumb"]]) for p in CATALOG}
+    # lastmod only where we know when the page changed (dated journal posts); a lastmod that is always today gets ignored by Google
+    known = {"journal/" + g[0] + "/": g[5]["publish"] for g in live_guides() if len(g) > 5 and g[5].get("publish")}
     for path in pages:
-        sm.append(f"  <url><loc>{absu(path)}</loc><lastmod>{TODAY}</lastmod><priority>{prio(path)}</priority>" +
+        lm = f"<lastmod>{known[path]}</lastmod>" if path in known else ""
+        sm.append(f"  <url><loc>{absu(path)}</loc>{lm}<priority>{prio(path)}</priority>" +
                   "".join(f"<image:image><image:loc>{img_abs(i)}</image:loc></image:image>" for i in img_for.get(path, [])) + "</url>")
     sm.append("</urlset>")
     open(os.path.join(DIST, "sitemap.xml"), "w").write("\n".join(sm))
@@ -1433,6 +1436,8 @@ def build_machine_files():
     for b in bots: robots += [f"User-agent: {b}", "Allow: /", ""]
     robots.append(f"Sitemap: {absu('sitemap.xml')}")
     open(os.path.join(DIST, "robots.txt"), "w").write("\n".join(robots) + "\n")
+    if SITE.get("indexnow_key"):
+        open(os.path.join(DIST, SITE["indexnow_key"] + ".txt"), "w").write(SITE["indexnow_key"])
 
     cat_lines = lambda key: "\n".join(f"- [{p['title']}]({absu(p['path'])}): {p['material']}, {p['display_color'].lower()}. {p['price_text']}. Code {p['code']}." for p in CATALOG if p["cat"] == key)
     llms = f"""# Colorblot
