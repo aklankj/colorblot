@@ -492,7 +492,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stone jewellery</a><a class="ln" href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a><a class="ln" href="{pg.href('matching-bracelets/')}">Matching bracelets</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -833,7 +833,7 @@ def build_stones():
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Stones &amp; meanings</span><h1>The stones we work with, and what they mean</h1>
 <p class="lede">These are the traditional meanings people have given each stone over centuries — a lovely way to choose a piece, or a gift, with a little more intention. We share them as tradition, not as health claims.</p>
-<p class="muted" style="margin-top:.6rem">Looking for a birthstone? See <a href="{pg.href('birthstones/')}">birthstones by month</a>.</p></div>
+<p class="muted" style="margin-top:.6rem">Looking for a birthstone? See <a href="{pg.href('birthstones/')}">birthstones by month</a>. Shopping by stone? See <a href="{pg.href('semi-precious-stone-jewellery/')}">all semi-precious stone jewellery</a> or have a <a href="{pg.href('custom-jewellery-bangalore/')}">custom piece</a> made.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="tiles">{tiles}</div></section>
 <section class="wrap"><div class="band" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">Birthstones</span><h2>Gifting by birth month</h2><p>A birthstone piece is one of the easiest personal gifts. These are the months our stones belong to.</p></div>
 <table class="spec"><thead><tr><th>Month</th><th>Stone</th></tr></thead><tbody>{rows}</tbody></table></div></section>'''
@@ -850,6 +850,14 @@ def build_stones():
         faqs = [(f"What does {s['n'].lower()} mean?", f"{s['n']} is traditionally associated with {s['mean'].lower()}. We share this as tradition — not as a health or healing claim."),
                 (f"How do I care for {s['n'].lower()} jewellery?", s["care"]),
                 (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on WhatsApp.")]
+        nl = s['n'].lower(); bp = gp("Single bracelet", "Pearl" if s["tier"] == "pearl" else "Gemstone")
+        faqs.insert(1, (f"How much is a {nl} bracelet at Colorblot?", f"A handmade {nl} bracelet is {rupee(bp)}, and a matching pair {rupee(morse_pair(bp))}. Earrings, necklaces and Morse code bracelets in {nl} follow our fixed price list. " + SITE["shipping_cost"]))
+        if s["tier"] == "pearl":
+            faqs.append(("Are freshwater pearls real pearls?", "Yes. Freshwater pearls are real cultured pearls grown in freshwater mussels, which is why each one has its own shape and lustre. Every piece page says exactly which pearls are used."))
+        else:
+            faqs.append((f"Is your {nl} real?", f"Yes. Our {nl} pieces are made with natural {nl} beads or chips, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Real stones vary slightly in colour from bead to bead and often have tiny natural marks inside; perfectly identical, very glossy beads at a very low price are often glass. Where we use glass beads, the page says so."))
+            faqs.append((f"Which hand should I wear a {nl} bracelet on?", f"There is no fixed rule. In many crystal traditions people wear a stone like {nl} on the left wrist to 'receive' its meaning and on the right to 'give' it, but plenty simply wear it on the hand they don't write with so it lasts longer. Wear it where you will enjoy it."))
+            faqs.append((f"Can men wear {nl}?", f"Of course. For men we usually string {nl} with slightly bigger beads on a black or silver finish. Tell us the wrist size and we'll make it to fit — see <a href=\"{{forhim}}\">gift ideas for him</a>."))
         if s["birth"]: faqs.insert(1, (f"Is {s['n'].lower()} a birthstone?", f"Yes — {s['n'].lower()} is a birthstone for {s['birth']}, which makes it a thoughtful birthday gift for anyone born that month."))
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap" style="display:flex;gap:1.2rem;align-items:center"><span class="gem" style="background:{s['hex']};width:4rem;height:4rem"></span>
@@ -860,11 +868,121 @@ def build_stones():
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Made by hand</span><h2>{s['n']} pieces</h2></div>
 <a class="more" href="{pg.href('design-your-piece/')}?stone={s['k']}">Design a {s['n'].lower()} piece →</a></div>{pieces}</section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions about {s['n'].lower()}</h2>{faq_html(faqs, pg)}</section>'''
-        ld = [crumbs_ld(crumbs), faq_ld(faqs)]
+        ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
         if items: ld.append({"@context":"https://schema.org","@type":"ItemList","name":f"{s['n']} jewellery by Colorblot","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]})
-        title = f"{s['n']} jewellery — meaning, care & handmade pieces | Colorblot"
+        title = f"{s['n']} jewellery in Bengaluru — meaning, price & handmade pieces | Colorblot"
         desc = f"{s['n']}: traditionally associated with {s['mean'].lower()}." + (f" Birthstone for {s['birth']}." if s['birth'] else "") + f" Care tips and {len(items) or 'custom'} handmade {s['n'].lower()} pieces from Bengaluru."
         write(pg, layout(pg, title, desc, body, "wisteria", ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0] if items else None))
+
+LANDING = [("custom-jewellery-bangalore/", "Custom jewellery"), ("semi-precious-stone-jewellery/", "Semi-precious stones"), ("matching-bracelets/", "Matching bracelets")]
+JEWEL_TYPES = ["Drop earrings","Chandelier earrings","Single bracelet","Bracelet stack or pair","Morse bracelet","Dainty necklace","Bead-strung necklace","Statement / fringe necklace","Lariat","Necklace + earring set","Bag chain"]
+def _rnd(v): r = CUSTOM.get("round_to", 50); return int(round(v / r) * r)
+def group_prices(base):
+    """what the designer charges for a matching set, from custom-pricing.json"""
+    return dict(pair=_rnd(base * (100 + CUSTOM.get("pair_add_pct", 90)) / 100),
+                family=_rnd(base * (100 + CUSTOM.get("family_add_pct", 80)) / 100),
+                friends3=_rnd(3 * base * (100 - CUSTOM.get("friends_discount_pct", 10)) / 100))
+def price_table(tiers=("Glass","Gemstone","Pearl")):
+    head = "".join(f"<th>{ {'Glass':'Glass beads','Gemstone':'Natural stone','Pearl':'Freshwater pearl'}[t] }</th>" for t in tiers)
+    rows = "".join(f"<tr><td>{esc(t)}</td>" + "".join(f"<td>{rupee(gp(t,x)) if gp(t,x) else 'On request'}</td>" for x in tiers) + "</tr>" for t in JEWEL_TYPES if any(gp(t,x) for x in tiers))
+    return f'<table class="spec"><thead><tr><th>Piece</th>{head}</tr></thead><tbody>{rows}</tbody></table>'
+
+def build_landing_pages():
+    SEMI = [s for s in STONES if s["tier"] == "semi"]
+    stone_pieces = [p for p in CATALOG if p["stones"]]
+    b_stone, b_glass, b_pearl = gp("Single bracelet","Gemstone"), gp("Single bracelet","Glass"), gp("Single bracelet","Pearl")
+    ex = {e["k"]: e["price"] for e in CUSTOM.get("extras", [])}
+    ship = f"{SITE['shipping_time']} {SITE['shipping_cost']}"
+    
+    # 1. Semi-precious stone jewellery
+    pg = Page("semi-precious-stone-jewellery/")
+    crumbs = [("Home",""),("Semi-precious stone jewellery", pg.path)]
+    tiles = "".join(f'<a class="tile stone-tile" href="{pg.href("stones/"+s["k"]+"/")}"><span class="gem" style="background:{s["hex"]}"></span><div><h2 style="font-size:1.12rem">{s["n"]}</h2><div class="mean">{s["mean"]}</div><p>{sum(1 for p in CATALOG if s in p["stones"]) or "Made to order"}{" pieces" if any(s in p["stones"] for p in CATALOG) else ""}</p></div></a>' for s in STONES)
+    names = ", ".join(s["n"].lower() for s in SEMI)
+    faqs = [("What are semi-precious stones?", f"Semi-precious is the everyday name for natural gemstones other than diamond, ruby, sapphire and emerald. The ones we work with are {names}, plus freshwater pearl. They are real stones, cut into beads and chips, and they cost far less than precious gems, which is why they are lovely for jewellery you wear every day."),
+            ("Are your stones real?", "Yes. Our stone pieces are made with real gemstone beads, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Pieces made only of glass beads say so and cost less. Natural stones vary a little in colour and often have tiny marks inside — that is part of what makes each piece one of a kind."),
+            ("How much does semi-precious stone jewellery cost at Colorblot?", f"A natural stone bracelet is {rupee(b_stone)}, drop earrings {rupee(gp('Drop earrings','Gemstone'))}, a dainty necklace {rupee(gp('Dainty necklace','Gemstone'))} and a bead-strung necklace {rupee(gp('Bead-strung necklace','Gemstone'))}. The full price list is on this page. {SITE['shipping_cost']}"),
+            ("Where can I buy semi-precious stone jewellery in Bengaluru?", f"Colorblot is a home studio in {SITE['area']}, Bengaluru. Every piece is made by hand by Drishty. Order on WhatsApp and we ship anywhere in India, or pick up in {SITE['area']} by arrangement. {SITE['hours_display']}"),
+            ("Can I choose the stone for a custom piece?", "Yes. Pick the stone, the type of piece, the colour of the metal and the clasp in <a href=\"{design}\">Design your piece</a>, and send it to us on WhatsApp. Drishty makes it and sends you a photo before it ships."),
+            ("How do I look after stone jewellery?", "Keep it away from perfume, water and lotions, wipe it with a soft dry cloth and store each piece in its pouch. Purple stones like amethyst can fade in strong sunlight over time.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Natural gemstones · handmade in Bengaluru</span><h1>Semi-precious stone jewellery, made by hand</h1>
+<p class="lede">Necklaces, earrings and bracelets in real {names} and freshwater pearl — strung by hand by Drishty in our Bengaluru studio and shipped across India. Natural stone bracelets from {rupee(b_stone)}.</p>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design your own stone piece</a> {wa_link("Hi Colorblot! I'd like a semi-precious stone piece.", "Ask on WhatsApp", "landing-semi")}</p></div>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Choose by stone</span><h2>The stones we work with</h2></div><a class="more" href="{pg.href('stones/')}">Stone meanings →</a></div><div class="tiles">{tiles}</div></section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">In the collection</span><h2>{len(stone_pieces)} stone and pearl pieces</h2></div></div>{grid(pg, stone_pieces)}</section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices</h2><p class="muted" style="margin-bottom:.8rem">One price for each type of piece and material, whatever the stone.</p>{price_table()}</section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"CollectionPage","name":"Semi-precious stone jewellery — Colorblot","url":absu(pg.path),
+          "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(stone_pieces)]}}]
+    write(pg, layout(pg, "Semi-precious stone jewellery, handmade in Bengaluru | Colorblot",
+        f"Handmade jewellery in real amethyst, rose quartz, turquoise, garnet and pearl. Stone bracelets from {rupee(b_stone)}. Made in Bengaluru, ships across India.", body, "wisteria", ld,
+        og_img=(stone_pieces[0]["imgs"] or [stone_pieces[0]["thumb"]])[0] if stone_pieces else None))
+
+    # 2. Custom jewellery
+    pg = Page("custom-jewellery-bangalore/")
+    crumbs = [("Home",""),("Custom jewellery", pg.path)]
+    steps = [("Tell us what you want", f"Design it in our designer, or send a photo or an idea on WhatsApp: the type of piece, the stone or colour, a word or name, the occasion and when you need it."),
+             ("We confirm the price", "We reply with the price, the delivery date and any questions, in the same chat. Prices come from our fixed price list, so there are no surprises."),
+             ("Drishty makes it by hand", f"{SITE['making_time']} We send you a photo of the finished piece, and it only ships once you approve it."),
+             ("It reaches you", f"{ship} Or pick it up in {SITE['area']}, Bengaluru.")]
+    can = ["Bracelets in natural stone, glass beads or freshwater pearl, in one to three strands", "Morse code bracelets that spell a name, a date or a word only you two know",
+           "Names and initials in letter beads", "Necklaces: dainty, bead-strung, lariat and statement fringe", "Drop and chandelier earrings, and necklace + earring sets",
+           "Birthstone pieces — see which months we can make", "Matching sets: couples, mother and daughter, sisters and best friends", "Anklets, phone charms, bag charms and bag chains",
+           "Charms: heart, evil eye, moon, star, flower or a zodiac sign", "Gold, silver or black metal, and the clasp you prefer"]
+    faqs = [("Can you make a custom piece of jewellery for me?", "Yes — most of what we make is made to order. Choose the piece, the stone or colour, the metal and any words or charms, and Drishty makes it by hand in Bengaluru. You approve a photo of the finished piece before it ships."),
+            ("How much does custom jewellery cost?", f"Custom pieces cost the same as our price list: a single bracelet is {rupee(b_glass)} in glass beads, {rupee(b_stone)} in natural stone and {rupee(b_pearl)} in freshwater pearl; a Morse code bracelet starts at {rupee(MORSE_FROM)}; drop earrings start at {rupee(gp('Drop earrings','Glass'))}. Extras: letter beads {rupee(ex.get('letter',49))}, a charm {rupee(ex.get('charm',79))}, a gift box with a note {rupee(ex.get('box',99))}."),
+            ("How long does a custom order take?", f"{SITE['shipping_time']} If you need it sooner, ask for rush making in 48 hours ({rupee(ex.get('rush',149))})."),
+            ("Can I send a photo of a design I like?", "Yes. Send it on WhatsApp and we'll tell you honestly whether we can make something like it with our stones and beads, and what it would cost."),
+            ("Can I return a custom piece?", f"{SITE['returns_policy']}"),
+            ("Where are you in Bangalore?", f"We are a home studio in {SITE['area']} ({SITE.get('locality_detail','')}), Bengaluru {SITE.get('postal_code','')}. {SITE['hours_display']} Pickup is by arrangement on WhatsApp.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Made to order in Bengaluru</span><h1>Custom jewellery in Bangalore, made by hand</h1>
+<p class="lede">Tell us the piece you have in mind — a name bracelet, a birthstone necklace, matching bracelets, earrings in your colour — and Drishty makes it by hand in our {SITE['area']} studio. Fixed prices, a photo for your approval, and delivery anywhere in India.</p>
+<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design your piece</a> {wa_link("Hi Colorblot! I'd like a custom piece made.", "Describe it on WhatsApp", "landing-custom")}</p></div>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">How it works</h2><ol class="tips">{"".join(f"<li><b>{esc(a)}.</b> {esc(b)}</li>" for a,b in steps)}</ol></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">What we can make for you</h2><ul class="tips">{"".join(f"<li>{c if c.startswith('<') else esc(c)}</li>" for c in can)}</ul>
+<p class="muted" style="margin-top:.6rem">Popular starting points: <a href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a> · <a href="{pg.href('matching-bracelets/')}">Matching bracelets</a> · <a href="{pg.href('birthstones/')}">Birthstone jewellery</a> · <a href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stones</a> · <a href="{pg.href('gift-finder/')}">Gift finder</a></p></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices</h2>{price_table()}<p class="muted" style="margin-top:.6rem">Extras: letter beads {rupee(ex.get('letter',49))} · charm {rupee(ex.get('charm',79))} · gift box + note {rupee(ex.get('box',99))} · made in 48 hours {rupee(ex.get('rush',149))}. {esc(SITE['shipping_cost'])}</p></section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Recent work</span><h2>Pieces Drishty has made</h2></div><a class="more" href="{pg.href('jewellery/')}">All jewellery →</a></div>{grid(pg, [p for p in CATALOG if p.get("featured")][:8] or CATALOG[:8])}</section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)),
+          {"@context":"https://schema.org","@type":"Service","name":"Custom handmade jewellery","serviceType":"Custom jewellery making","provider":{"@type":"JewelryStore","name":SITE["name"],"url":BASE},
+           "areaServed":[{"@type":"City","name":"Bengaluru"},{"@type":"Country","name":"India"}],"url":absu(pg.path),
+           "offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":min(gp(t,x) for t in JEWEL_TYPES for x in ("Glass","Gemstone","Pearl") if gp(t,x)),"highPrice":max(gp(t,x) for t in JEWEL_TYPES for x in ("Glass","Gemstone","Pearl") if gp(t,x))}}]
+    write(pg, layout(pg, "Custom jewellery in Bangalore — handmade to order | Colorblot",
+        f"Custom bracelets, necklaces and earrings handmade in Bengaluru: name, Morse code and birthstone pieces. From {rupee(b_glass)}, photo approval, ships India-wide.", body, "dusk", ld))
+
+    # 3. Matching bracelets
+    pg = Page("matching-bracelets/")
+    crumbs = [("Home",""),("Matching bracelets", pg.path)]
+    gs, gg, gpl, gm = group_prices(b_stone), group_prices(b_glass), group_prices(b_pearl), group_prices(MORSE_FROM)
+    sets = [("pair", "Couples", "His and hers", f"Two bracelets that go together: the same stone in two sizes, or a Morse code word split across both (like YOU and ME). A natural stone pair is {rupee(gs['pair'])}; a Morse code pair from {rupee(gm['pair'])}.", "Idea: tiger's eye on black for him, amethyst or rose quartz on gold for her."),
+            ("family", "Mother & daughter", "Mum and me", f"Two bracelets sized for mum and daughter, with a matching stone or word (MAA, a date, her initial). A natural stone set is {rupee(gs['family'])}; glass beads {rupee(gg['family'])}.", "Lovely for Mother's Day, a birthday or a daughter leaving home."),
+            ("friends", "Best friends & sisters", "2 to 4 matching", f"Matching bracelets for your group, each sized for its wearer. A set of three in natural stone is {rupee(gs['friends3'])}; in glass beads {rupee(gg['friends3'])}.", "Spell BFF or SIS in Morse code, or give each friend her own birthstone.")]
+    cards = "".join(f'<div class="band" style="display:block"><span class="eyebrow">{esc(c)}</span><h2 style="font-size:1.4rem">{esc(t)}</h2><p>{esc(d)}</p><p class="muted">{esc(tip)}</p><p style="margin-top:.6rem"><a class="btn btn-primary" href="{pg.href("design-your-piece/")}?for={k}">Design {dict(pair="a couple pair", family="a mum & me set", friends="a friends set")[k]}</a></p></div>' for k,t,c,d,tip in sets)
+    table = f'''<table class="spec"><thead><tr><th>Set</th><th>Glass beads</th><th>Natural stone</th><th>Freshwater pearl</th><th>Morse code (glass)</th></tr></thead><tbody>
+<tr><td>Couple pair (2)</td><td>{rupee(gg['pair'])}</td><td>{rupee(gs['pair'])}</td><td>{rupee(gpl['pair'])}</td><td>{rupee(gm['pair'])}</td></tr>
+<tr><td>Mother &amp; daughter (2)</td><td>{rupee(gg['family'])}</td><td>{rupee(gs['family'])}</td><td>{rupee(gpl['family'])}</td><td>{rupee(gm['family'])}</td></tr>
+<tr><td>Friends or sisters (3)</td><td>{rupee(gg['friends3'])}</td><td>{rupee(gs['friends3'])}</td><td>{rupee(gpl['friends3'])}</td><td>{rupee(gm['friends3'])}</td></tr></tbody></table>'''
+    ready = [p for p in CATALOG if p["cat"] == "Bracelet"]
+    faqs = [("How much do matching bracelets cost?", f"A couple pair is {rupee(gg['pair'])} in glass beads, {rupee(gs['pair'])} in natural stone and {rupee(gpl['pair'])} in freshwater pearl. A mother and daughter set is {rupee(gg['family'])}–{rupee(gpl['family'])}. For three friends or sisters, {rupee(gg['friends3'])} in glass beads or {rupee(gs['friends3'])} in natural stone. {SITE['shipping_cost']}"),
+            ("Can matching bracelets have a hidden message?", "Yes. A Morse code bracelet spells a word in beads and tubes — a name, a date, YOU and ME, BFF, SIS or MAA. Only the two of you know what it says. See the <a href=\"{morse}\">Morse code bracelet</a>."),
+            ("Can each bracelet be a different size?", "Yes. Give us each wrist size when you order (11 to 21 cm) and each bracelet is made to fit its wearer."),
+            ("Do you make matching bracelets for men?", "Yes. For him we usually suggest tiger's eye or a darker stone on black or silver, with a slightly bigger bead; for her the same stone or word in a lighter style."),
+            ("How long do they take?", f"{SITE['shipping_time']} We send you a photo before they ship."),
+            ("Can I gift them in a box?", f"Yes. Add a gift box with a handwritten note for {rupee(ex.get('box',99))}.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Couples · mother &amp; daughter · best friends</span><h1>Matching bracelets, handmade for the two (or four) of you</h1>
+<p class="lede">Matching bracelets in natural stone, glass beads or freshwater pearl, each sized for its wearer — with a hidden word in Morse code if you like. Made by hand in Bengaluru, couple pairs from {rupee(gg['pair'])}.</p></div>
+<section class="wrap"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))">{cards}</div></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices for a set</h2>{table}<p class="muted" style="margin-top:.6rem">Letter beads {rupee(ex.get('letter',49))} and charms {rupee(ex.get('charm',79))} are per bracelet. Gift box + note {rupee(ex.get('box',99))}.</p></section>
+{f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">From the collection</span><h2>Bracelets to start from</h2></div></div>{grid(pg, ready)}</section>' if ready else ""}
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
+<section class="wrap"><p class="muted">More: <a href="{pg.href('gifts/for-best-friend/')}">Gifts for your best friend</a> · <a href="{pg.href('gifts/for-mum/')}">Gifts for mum</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a></p></section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
+    write(pg, layout(pg, "Matching bracelets for couples, best friends & mother-daughter | Colorblot",
+        f"Handmade matching bracelets for couples, mother & daughter and best friends, in stone, glass or pearl. Pairs from {rupee(gg['pair'])}. Made in Bengaluru.", body, "dusk", ld))
 
 def build_morse():
     p = next(x for x in CATALOG if x["code"] == "CB-B07")
@@ -1571,6 +1689,9 @@ Key facts:
 - [Bracelets]({absu('jewellery/bracelets/')})
 - [Morse code bracelet]({absu('morse-code-bracelet/')}): personalised, from {_R(MORSE_FROM)}
 - [Design your piece]({absu('design-your-piece/')}): choose type, stone, style, clasp and extras
+- [Custom jewellery in Bengaluru]({absu('custom-jewellery-bangalore/')}): made to order at list prices, photo approval before shipping
+- [Semi-precious stone jewellery]({absu('semi-precious-stone-jewellery/')}): every natural stone and pearl piece, with prices
+- [Matching bracelets]({absu('matching-bracelets/')}): couples, mother & daughter, best friends and sisters
 """ + "".join(f"- [{c['name']}]({absu('jewellery/'+c['slug']+'/')}): {len(coll_items(c))} pieces\n" for c in LIVE_COLLS) + f"""
 
 ## Guides
@@ -1694,7 +1815,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_birthstones(); build_translator(); build_stones()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_birthstones(); build_translator(); build_stones(); build_landing_pages()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
