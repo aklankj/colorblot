@@ -10,6 +10,7 @@ UTM = "?utm_source=pinterest&utm_medium=social"
 GEN = "One-of-a-kind semi-precious stone jewellery"
 boards = {GEN: "Handmade semi-precious stone necklaces, bracelets and earrings by Colorblot. Every piece is designed with you and made to order, one of a kind."}
 pins = []
+pinned = set()  # each piece is pinned once, on the board of its first stone
 
 def board_for(s):
     name = f"{s['n']} jewellery"
@@ -28,7 +29,8 @@ for s in b.STONES:
         desc=clip(f"{s['n']} is traditionally linked with {s['mean'].rstrip('.').lower()}. See handmade {s['n'].lower()} necklaces, bracelets and earrings, what they cost, and how to tell real {s['n'].lower()} from glass. Share your idea and Drishty designs a one-of-a-kind piece for you.", 500),
         kw=f"{s['n'].lower()} jewellery, {s['n'].lower()} bracelet, {s['n'].lower()} necklace, semi precious stone jewellery, handmade jewellery"))
     for p in items:
-        if p["code"] == "CB-B07": continue
+        if p["code"] == "CB-B07" or p["code"] in pinned: continue
+        pinned.add(p["code"])
         pins.append(dict(title=clip(f"{p['title']} — handmade {s['n'].lower()} {p['cat'].lower()}", 100),
             img=b.img_abs(p["thumb"]), board=bd, link=b.absu(p["path"]) + UTM,
             desc=clip(f"{p['title']} in {p['material'].lower()}. Designed and hand-strung by Drishty at Colorblot, one of a kind, with close attention to detail. Want it in your colours or length? Share your idea and we'll get back with a design.", 500),
