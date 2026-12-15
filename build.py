@@ -519,7 +519,7 @@ def product_ld(p):
          "material":p["material"],"color":p["display_color"],"brand":{"@type":"Brand","name":SITE["name"]},
          "manufacturer":{"@id":ORG_ID},
          "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"},
-                               {"@type":"PropertyValue","name":"Availability","value":"Made to order, usually the same day"}]
+                               {"@type":"PropertyValue","name":"Availability","value":"Made to order; every piece is one of a kind"}]
                               + [{"@type":"PropertyValue","name":"Gemstone","value":st["n"]} for st in p["stones"]]}
     if p["num"]:
         d["offers"] = {"@type":"Offer","price":p["num"],"priceCurrency":"INR","url":absu(p["path"]),
@@ -963,7 +963,7 @@ def build_products():
       <tr><th>Colour</th><td>{swatch(p['color'])} {esc(p['display_color'])}</td></tr>
       <tr><th>Price</th><td>{p['price_text']}</td></tr>
       <tr><th>Made</th><td>By hand, by Drishty, in {SITE['city']}</td></tr>
-      <tr><th>Availability</th><td>Made to order: Drishty can make it again the same day you order</td></tr>
+      <tr><th>Availability</th><td>Made to order. Each piece is one of a kind, so yours is made for you with the same care. Share your idea or colours and we'll get back to you.</td></tr>
       <tr><th>Delivery</th><td>Dispatched within 2 days, ships across India</td></tr>
       {"".join(f'<tr><th>Collection</th><td><a href="{pg.href("jewellery/"+c["slug"]+"/")}">{esc(c["name"])}</a></td></tr>' for c in LIVE_COLLS if c["tag"] in p.get("tags",[]))}
     </tbody></table>
@@ -1001,7 +1001,7 @@ def build_stones():
         items = [p for p in CATALOG if s in p["stones"]]
         crumbs = [("Home",""),("Stones","stones/"),(s["n"], pg.path)]
         bl = f' It is the birthstone for <b>{s["birth"]}</b>.' if s["birth"] and s["birth"] not in s["about"] else ""
-        pieces = grid(pg, items) if items else f'<p class="muted">We haven\'t photographed a {s["n"].lower()} piece yet. Drishty makes any piece on our price list in {s["n"].lower()} to order, usually the same day: <a href="{pg.href("design-your-piece/")}?stone={s["k"]}">design it</a> or ask on WhatsApp.</p>'
+        pieces = grid(pg, items) if items else f'<p class="muted">We haven\'t photographed a {s["n"].lower()} piece yet. Drishty designs one-of-a-kind pieces in {s["n"].lower()} to order. Tell us what you have in mind and we\'ll get back to you with a design: <a href="{pg.href("design-your-piece/")}?stone={s["k"]}">design it</a> or ask on WhatsApp.</p>'
         faqs = [(f"What does {s['n'].lower()} mean?", f"{s['n']} is traditionally associated with {s['mean'].lower()}. We share this as tradition — not as a health or healing claim."),
                 (f"How do I care for {s['n'].lower()} jewellery?", s["care"]),
                 (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on WhatsApp.")]
@@ -1026,17 +1026,18 @@ def build_stones():
 <h2>How to tell real {s['n'].lower()}</h2><p>{STONE_MORE[s['k']]['fake']}</p><p>{STONE_MORE[s['k']]['treat']} More in our <a href="{pg.href('stones/buying-guide/')}">buying guide</a>.</p></div>
 <section class="wrap"><div class="band" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">At a glance</span><h2>{s['n']}</h2>
 <table class="spec"><tbody><tr><th>Colour</th><td>{STONE_MORE[s['k']]['colour']}</td></tr><tr><th>Hardness</th><td>{s['mohs']} (Mohs)</td></tr><tr><th>Wear</th><td>{WEAR_NOTE[STONE_MORE[s['k']]['wear']]}</td></tr>
-<tr><th>Birthstone</th><td>{s['birth'] or '—'}</td></tr><tr><th>Traditional meaning</th><td>{s['mean']}</td></tr><tr><th>Availability</th><td>Made to order, usually the same day</td></tr></tbody></table></div>
+<tr><th>Birthstone</th><td>{s['birth'] or '—'}</td></tr><tr><th>Traditional meaning</th><td>{s['mean']}</td></tr><tr><th>Availability</th><td>Made to order, one of a kind</td></tr></tbody></table></div>
 <div><span class="eyebrow">Prices at Colorblot</span><h2>{s['n']} pieces from {rupee(stone_from(s))}</h2><table class="spec"><tbody>{stone_price_rows(s)}</tbody></table>
 <p class="muted" style="margin-top:.5rem">Prices for a new piece made in {s['n'].lower()}, set by what the stone costs; pieces in the collection keep their listed price. <a href="{pg.href('design-your-piece/')}?stone={s['k']}">Design yours</a> or ask on WhatsApp.</p></div></div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Made by hand</span><h2>{s['n']} pieces</h2></div>
 <a class="more" href="{pg.href('design-your-piece/')}?stone={s['k']}">Design a {s['n'].lower()} piece →</a></div>{pieces}</section>
+{design_with_you(pg, s)}
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions about {s['n'].lower()}</h2>{faq_html(faqs, pg)}</section>
 <section class="wrap"><p class="muted">Similar stones: {" · ".join(f'<a href="{pg.href("stones/"+x+"/")}">{STONE_BY_K[x]["n"]}</a>' for x in STONE_MORE[s['k']]['similar'])}</p>{stone_subnav(pg)}</section>'''
         ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebPage","name":f"{s['n']} jewellery","url":absu(pg.path),
               "about":{"@type":"Thing","name":s["n"],"sameAs":STONE_MORE[s["k"]]["wiki"]},"publisher":{"@id":ORG_ID}}]
         if items: ld.append({"@context":"https://schema.org","@type":"ItemList","name":f"{s['n']} jewellery by Colorblot","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]})
-        title = f"{s['n']} jewellery in Bengaluru — meaning, price & handmade pieces | Colorblot"
+        title = f"{s['n']} jewellery — meaning, price & one-of-a-kind handmade pieces | Colorblot"
         desc = f"{s['n']}: traditionally associated with {s['mean'].lower()}." + (f" Birthstone for {s['birth']}." if s['birth'] else "") + f" Care tips and {len(items) or 'custom'} handmade {s['n'].lower()} pieces from Bengaluru."
         write(pg, layout(pg, title, desc, body, "wisteria", ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0] if items else None))
 
@@ -1052,6 +1053,15 @@ def price_table(tiers=("Glass","Gemstone","Pearl")):
     head = "".join(f"<th>{ {'Glass':'Glass beads','Gemstone':'Natural stone','Pearl':'Freshwater pearl'}[t] }</th>" for t in tiers)
     rows = "".join(f"<tr><td>{esc(t)}</td>" + "".join(f"<td>{rupee(gp(t,x)) if gp(t,x) else 'On request'}</td>" for x in tiers) + "</tr>" for t in JEWEL_TYPES if any(gp(t,x) for x in tiers))
     return f'<table class="spec"><thead><tr><th>Piece</th>{head}</tr></thead><tbody>{rows}</tbody></table>'
+
+def design_with_you(pg, stone=None):
+    """the one-of-a-kind / designed-with-you band: we design each piece, the buyer shares their idea and we get back"""
+    nm = stone["n"].lower() if stone else "stone"
+    msg = f"Hi Colorblot! I'd love a one-of-a-kind {nm} piece. Here's what I have in mind:"
+    return f'''<section class="wrap"><div class="band" style="display:block"><span class="eyebrow">One of a kind</span><h2>Designed with you, made with care</h2>
+<p>No two Colorblot pieces are the same. Drishty chooses every bead by hand for its colour and finish, and designs each piece around the person who will wear it, down to the spacing, the clasp and how it sits on the wrist or neck.</p>
+<p>Tell us what's in your mind: an idea, the colours you love, an outfit, an occasion or a photo. Share it on WhatsApp and we'll get back to you with a design and a price.</p>
+<p style="margin-top:.8rem">{wa_link(msg, "Share your idea on WhatsApp", "design-with-you")} <a class="btn btn-ghost" href="{pg.href('design-your-piece/')}{('?stone=' + stone['k']) if stone else ''}">Or design it yourself</a></p></div></section>'''
 
 def build_landing_pages():
     SEMI = [s for s in STONES if s["tier"] == "semi"]
@@ -1075,7 +1085,8 @@ def build_landing_pages():
 <div class="page-head wrap"><span class="eyebrow">Natural gemstones · handmade in Bengaluru</span><h1>Semi-precious stone jewellery, made by hand</h1>
 <p class="lede">Necklaces, earrings and bracelets in {len(SEMI)} real stones, from amethyst, rose quartz and moonstone to black onyx, labradorite and jade, and in freshwater pearl — strung by hand by Drishty in our Bengaluru studio and shipped across India. Natural stone bracelets from {rupee(b_stone)}.</p>
 <p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design your own stone piece</a> {wa_link("Hi Colorblot! I'd like a semi-precious stone piece.", "Ask on WhatsApp", "landing-semi")}</p></div>
-<section class="wrap"><p class="muted">New to stones? Read <a href="{pg.href('stones/buying-guide/')}">how to tell real stones from fakes</a>, <a href="{pg.href('stones/compare/')}">compare every stone</a> or <a href="{pg.href('stones/by-meaning/')}">choose by meaning</a>. Every piece is made to order, usually the same day.</p></section>
+<section class="wrap"><p class="muted">New to stones? Read <a href="{pg.href('stones/buying-guide/')}">how to tell real stones from fakes</a>, <a href="{pg.href('stones/compare/')}">compare every stone</a> or <a href="{pg.href('stones/by-meaning/')}">choose by meaning</a>.</p></section>
+{design_with_you(pg)}
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Choose by stone</span><h2>The stones we work with</h2></div><a class="more" href="{pg.href('stones/')}">Stone meanings →</a></div><div class="tiles">{tiles}</div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">In the collection</span><h2>{len(stone_pieces)} stone and pearl pieces</h2></div></div>{grid(pg, stone_pieces)}</section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices</h2><p class="muted" style="margin-bottom:.8rem">One price for each type of piece and material, whatever the stone.</p>{price_table()}</section>
@@ -1108,6 +1119,7 @@ def build_landing_pages():
 <p class="lede">Tell us the piece you have in mind — a name bracelet, a birthstone necklace, matching bracelets, earrings in your colour — and Drishty makes it by hand in our {SITE['area']} studio. Fixed prices, a photo for your approval, and delivery anywhere in India.</p>
 <p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design your piece</a> {wa_link("Hi Colorblot! I'd like a custom piece made.", "Describe it on WhatsApp", "landing-custom")}</p></div>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">How it works</h2><ol class="tips">{"".join(f"<li><b>{esc(a)}.</b> {esc(b)}</li>" for a,b in steps)}</ol></section>
+{design_with_you(pg)}
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">What we can make for you</h2><ul class="tips">{"".join(f"<li>{c if c.startswith('<') else esc(c)}</li>" for c in can)}</ul>
 <p class="muted" style="margin-top:.6rem">Popular starting points: <a href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a> · <a href="{pg.href('matching-bracelets/')}">Matching bracelets</a> · <a href="{pg.href('birthstones/')}">Birthstone jewellery</a> · <a href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stones</a> · <a href="{pg.href('gift-finder/')}">Gift finder</a></p></section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices</h2>{price_table()}<p class="muted" style="margin-top:.6rem">Extras: letter beads {rupee(ex.get('letter',49))} · charm {rupee(ex.get('charm',79))} · gift box + note {rupee(ex.get('box',99))} · made in 48 hours {rupee(ex.get('rush',149))}. {esc(SITE['shipping_cost'])}</p></section>
@@ -1186,7 +1198,7 @@ def build_stone_guides():
     by_col = "".join(f'<li><b>{esc(c)}:</b> ' + ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in ss) + "</li>" for c, ss in colours.items())
     faqs = [("Which semi-precious stone is best for everyday wear?", "Harder stones wear best: amethyst, rose quartz, citrine, clear quartz and tiger's eye (all 7 on the Mohs scale), garnet and green aventurine. Turquoise, lapis lazuli and pearl are softer, so they suit earrings and necklaces or a little extra care."),
             ("Which stone should I choose as a gift?", "Start with her birth month, a meaning that suits the moment (rose quartz for love, amethyst for calm, citrine for a fresh start) or simply her favourite colour. If you're unsure, the {finder} picks three ideas for you."),
-            ("Are all these stones available?", f"Yes. Drishty makes every piece to order, usually the same day you order, and it is dispatched within 2 days. Prices start at {rupee(min(stone_from(s) for s in STONES))} for natural stone.")]
+            ("Are all these stones available?", f"Yes. Drishty designs and makes every piece to order, so each one is one of a kind. Share what you have in mind on WhatsApp and we'll get back to you with a design and price. Prices start at {rupee(min(stone_from(s) for s in STONES))} for natural stone.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Stone guide</span><h1>Compare semi-precious stones: colour, hardness, meaning and price</h1>
 <p class="lede">Every stone we work with side by side, so you can choose by colour, by how much wear it will take, by birth month or by meaning. Prices are what a piece costs at Colorblot, made by hand in {SITE['city']}.</p>{stone_subnav(pg)}</div>
@@ -1937,7 +1949,7 @@ Key facts:
 - Hours: {SITE.get('hours_display','')}
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
-- Availability: every piece in the catalogue is made to order and can usually be made the same day; dispatched within 2 days.
+- Availability: every piece is designed and made to order, one of a kind, with close attention to detail. Customers share their idea, colours or a photo on WhatsApp and we get back with a design and price.
 - How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout: you tap "Order on WhatsApp" on a piece, we confirm the price and delivery in the chat, and for custom pieces we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
 - Reviews: Google {SITE.get('google_profile','')}
 - Instagram: https://instagram.com/{IG}
