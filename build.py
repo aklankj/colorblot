@@ -1561,13 +1561,14 @@ def build_feeds():
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"]))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
+            short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     for fl in FLOWERS:
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
         rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour"))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
@@ -1578,6 +1579,15 @@ def build_feeds():
         for r in rows:
             vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR"]
             f.write("\t".join(clean(v) for v in vals) + "\n")
+    # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
+    # Connected to the WhatsApp Business app, it keeps the WhatsApp catalogue in step with the website: short titles, as WhatsApp shows them.
+    import csv
+    with open(os.path.join(DIST, "feeds", "meta-products.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id","title","description","availability","condition","price","link","image_link","additional_image_link","brand","google_product_category","material","color"])
+        for r in rows:
+            w.writerow([r["item_id"], r.get("short_title") or r["title"], r["description"], "in stock", "new", r["price"], r["url"], r["image_url"], ",".join(r["extra_imgs"][:10]),
+                        r["brand"], GOOGLE_CAT[r["cat"]], r["material"], r["color"]])
     print(f"feeds: {len(rows)} priced pieces (flowers included)")
 
 if __name__ == "__main__":
