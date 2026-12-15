@@ -219,6 +219,7 @@ a.tile:hover{box-shadow:var(--shadow)}
 .mo-form .field{margin-bottom:1rem}
 .mo-form input[aria-invalid="true"]{border-color:var(--accent-fg)}
 .mo-err{color:var(--accent-fg);font-size:.9rem;font-weight:500}
+.mo-price{font-weight:600;font-size:1.05rem;margin:.4rem 0 0}
 .mo-help{margin-top:.9rem;font-size:.92rem;color:var(--muted)}
 .mo-ask{color:var(--accent-fg);text-decoration:underline}.mo-ask svg{display:none}
 
