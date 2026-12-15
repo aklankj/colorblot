@@ -417,6 +417,7 @@
       base = from == null ? null : from * dt.pct / 100;
     }
     if (base == null) return null;
+    if (st.pct) base = base * st.pct / 100;  /* stone band from custom-pricing.json stone_bands */
     total = base;
     for (var i = 2; i <= sel.strands; i++) total += base * ((RULES.strand_add_pct || [])[i-2] || 0) / 100;
     if (sel.who === "pair") total += total * (RULES.pair_add_pct || 0) / 100;

@@ -15,7 +15,7 @@ Sources (edit these, never the HTML in dist/):
 Every page is plain HTML with its own title, description, canonical URL and JSON-LD,
 so search engines and AI assistants can read the whole catalogue without running JavaScript.
 """
-import json, re, os, sys, shutil, html, datetime, urllib.parse, subprocess
+import json, re, os, sys, shutil, html, datetime, urllib.parse, subprocess, math
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(ROOT, "src"), os.path.join(ROOT, "dist")
@@ -91,43 +91,43 @@ CARD_SIZES = "(max-width: 520px) 46vw, 300px"
 # ---------------------------------------------------------------- content
 
 STONES = [
- dict(k="amethyst", n="Amethyst", hex="#9C7BC0", tier="semi", mean="Calm, clarity and intuition",
+ dict(k="amethyst", band="standard", n="Amethyst", hex="#9C7BC0", tier="semi", mean="Calm, clarity and intuition",
       match=["amethyst"], birth="February", mohs="7",
       about="Amethyst is the purple variety of quartz. Its colour runs from soft lilac to deep violet, and it is the birthstone for February.",
       care="At 7 on the Mohs scale it is hard enough for everyday wear. Like many purple stones it can slowly fade in strong, direct sunlight, so store it in a pouch or box."),
- dict(k="rose-quartz", n="Rose Quartz", hex="#E7B9C6", tier="semi", mean="Love and gentle self-worth",
+ dict(k="rose-quartz", band="standard", n="Rose Quartz", hex="#E7B9C6", tier="semi", mean="Love and gentle self-worth",
       match=["rose quartz"], birth="", mohs="7",
       about="Rose quartz is a soft, milky pink quartz. It is one of the most loved stones for gifting because of the meaning people have long given it.",
       care="It is a hard stone (7 on the Mohs scale). Keep it out of long, strong sun to protect the pink, and wipe it with a soft dry cloth."),
- dict(k="turquoise", n="Turquoise", hex="#3FA9B5", tier="semi", mean="Protection and courage",
+ dict(k="turquoise", band="premium", n="Turquoise", hex="#3FA9B5", tier="semi", mean="Protection and courage",
       match=["turquoise"], birth="December", mohs="5–6",
       about="Turquoise is a blue-green mineral that has been worn as jewellery for thousands of years. It is one of the birthstones for December.",
       care="Turquoise is softer and slightly porous, so keep it away from perfume, oils, lotions and water. Put it on after you've dressed and taken care of skincare."),
- dict(k="citrine", n="Citrine", hex="#E0B24E", tier="semi", mean="Abundance and optimism",
+ dict(k="citrine", band="standard", n="Citrine", hex="#E0B24E", tier="semi", mean="Abundance and optimism",
       match=["citrine"], birth="November", mohs="7",
       about="Citrine is golden-yellow quartz, warm like honey. It is one of the birthstones for November and pairs beautifully with pearls and gold-tone metal.",
       care="A hard stone (7 on the Mohs scale) that wears well. Clean it with a soft cloth; store it away from harder stones so they don't scratch each other."),
- dict(k="lapis-lazuli", n="Lapis Lazuli", hex="#355A9E", tier="semi", mean="Wisdom and truth",
+ dict(k="lapis-lazuli", band="premium", n="Lapis Lazuli", hex="#355A9E", tier="semi", mean="Wisdom and truth",
       match=["lapis"], birth="", mohs="5–5.5",
       about="Lapis lazuli is a deep blue stone, often flecked with gold-coloured pyrite. It has been prized for its colour since ancient times — it was even ground into the ultramarine pigment painters used.",
       care="It is fairly soft (around 5 on the Mohs scale), so avoid knocks, water and chemicals. Wipe with a dry cloth."),
- dict(k="garnet", n="Garnet", hex="#9E3B44", tier="semi", mean="Passion and strength",
+ dict(k="garnet", band="standard", n="Garnet", hex="#9E3B44", tier="semi", mean="Passion and strength",
       match=["garnet"], birth="January", mohs="6.5–7.5",
       about="Garnet is best known in its deep wine-red colour. It is the birthstone for January and a natural choice for festive, celebratory pieces.",
       care="Garnet is durable for everyday wear. Clean it with a soft cloth and store it separately from softer stones and pearls."),
- dict(k="green-aventurine", n="Green Aventurine", hex="#6FAE7E", tier="semi", mean="Luck and new growth",
+ dict(k="green-aventurine", band="standard", n="Green Aventurine", hex="#6FAE7E", tier="semi", mean="Luck and new growth",
       match=["aventurine"], birth="", mohs="6.5",
       about="Green aventurine is a quartz with tiny mineral flakes inside that give it a soft shimmer when it catches the light.",
       care="Hard enough for daily wear. Wipe clean with a soft cloth."),
- dict(k="clear-quartz", n="Clear Quartz", hex="#E7EDF2", tier="semi", mean="Clarity and focus",
+ dict(k="clear-quartz", band="standard", n="Clear Quartz", hex="#E7EDF2", tier="semi", mean="Clarity and focus",
       match=["clear quartz", "crystal quartz"], birth="", mohs="7",
       about="Clear quartz is colourless, glass-like crystal. In jewellery it reads as light and dainty, and goes with everything.",
       care="A hard stone that wears well every day. Clean with a soft cloth to keep it sparkling."),
- dict(k="freshwater-pearl", n="Freshwater Pearl", hex="#ECE3D2", tier="pearl", mean="Purity, grace and calm",
+ dict(k="freshwater-pearl", band="standard", n="Freshwater Pearl", hex="#ECE3D2", tier="pearl", mean="Purity, grace and calm",
       match=["pearl"], birth="June", mohs="2.5–4.5",
       about="Freshwater pearls grow in freshwater molluscs. No two are exactly alike: baroque pearls have irregular, organic shapes, and keshi pearls are small and lustrous. Pearl is the birthstone for June.",
       care="Pearls are soft. Put them on last and take them off first — after perfume, hairspray and make-up. Wipe with a soft cloth after wearing and store them flat, on their own."),
- dict(k="tigers-eye", n="Tiger's Eye", hex="#9A7B3F", tier="semi", mean="Grounding and confidence",
+ dict(k="tigers-eye", band="standard", n="Tiger's Eye", hex="#9A7B3F", tier="semi", mean="Grounding and confidence",
       match=["tiger"], birth="", mohs="7",
       about="Tiger's eye is a golden-brown stone with a silky band of light that moves as you turn it.",
       care="Hard and easy to live with. Wipe clean with a soft cloth."),
@@ -168,47 +168,47 @@ STONE_MORE = {
     treat="Tiger's eye is sometimes heat-treated to a red-brown or dyed; natural tiger's eye is golden brown."),
 }
 NEW_STONES = [
- dict(k="moonstone", n="Moonstone", hex="#DCD6CF", tier="semi", mean="Intuition, new beginnings and calm",
+ dict(k="moonstone", band="fine", n="Moonstone", hex="#DCD6CF", tier="semi", mean="Intuition, new beginnings and calm",
       match=["moonstone"], birth="", mohs="6–6.5",
       about="Moonstone is a feldspar with a soft, floating glow, called adularescence, that seems to move across the stone as you turn it. It comes in white, peach and grey, and is often given as an alternative June birthstone.",
       care="Moonstone can split along its layers if it is knocked, so keep it away from hard surfaces and store it on its own. Wipe it with a soft cloth."),
- dict(k="black-onyx", n="Black Onyx", hex="#1F1F22", tier="semi", mean="Strength, focus and protection",
+ dict(k="black-onyx", band="standard", n="Black Onyx", hex="#1F1F22", tier="semi", mean="Strength, focus and protection",
       match=["onyx"], birth="", mohs="6.5–7",
       about="Black onyx is a deep, glossy black stone from the chalcedony family. It is a classic for men's bracelets and goes with every metal and every outfit.",
       care="Hard enough for everyday wear. Wipe with a soft cloth and keep it away from harsh cleaners."),
- dict(k="labradorite", n="Labradorite", hex="#5F6E76", tier="semi", mean="Transformation and intuition",
+ dict(k="labradorite", band="fine", n="Labradorite", hex="#5F6E76", tier="semi", mean="Transformation and intuition",
       match=["labradorite"], birth="", mohs="6–6.5",
       about="Labradorite looks like a quiet grey stone until the light catches it, when flashes of blue, green and gold appear. That play of colour is called labradorescence.",
       care="Avoid knocks and store it separately from harder stones. Clean with a soft dry cloth."),
- dict(k="carnelian", n="Carnelian", hex="#C8552D", tier="semi", mean="Energy, courage and creativity",
+ dict(k="carnelian", band="standard", n="Carnelian", hex="#C8552D", tier="semi", mean="Energy, courage and creativity",
       match=["carnelian"], birth="", mohs="7",
       about="Carnelian is a warm orange to red-brown chalcedony that glows when light passes through it. It has been worn and carved into seals and beads since ancient times.",
       care="Durable for everyday wear. Wipe clean with a soft cloth."),
- dict(k="jade", n="Jade", hex="#4F9A6B", tier="semi", mean="Luck, harmony and prosperity",
+ dict(k="jade", band="premium", n="Jade", hex="#4F9A6B", tier="semi", mean="Luck, harmony and prosperity",
       match=["jade"], birth="", mohs="6–7",
       about="Jade is the name for two tough green stones, nephrite and jadeite, prized in Asia for thousands of years. It comes in many greens, from pale mint to deep forest.",
       care="Jade is very tough and wears well every day. Wipe it with a soft damp cloth and dry it."),
- dict(k="hematite", n="Hematite", hex="#55585E", tier="semi", mean="Grounding and focus",
+ dict(k="hematite", band="value", n="Hematite", hex="#55585E", tier="semi", mean="Grounding and focus",
       match=["hematite"], birth="", mohs="5.5–6.5",
       about="Hematite is an iron mineral polished to a heavy, metallic silver-grey shine. It is a favourite for minimal, modern bracelets for men and women.",
       care="Hematite can crack if dropped. Keep it dry and away from water and perfume so the shine lasts."),
- dict(k="lava-stone", n="Lava Stone", hex="#2C2A2B", tier="semi", mean="Grounding and strength",
+ dict(k="lava-stone", band="value", n="Lava Stone", hex="#2C2A2B", tier="semi", mean="Grounding and strength",
       match=["lava"], birth="", mohs="5–6",
       about="Lava stone is volcanic rock, full of tiny pores from the gas bubbles trapped as it cooled. Because it is porous it can hold a drop of essential oil, which is why lava beads are popular for diffuser bracelets.",
       care="Keep it away from water and lotions, which the pores soak up. If you add oil, use only a drop and let it dry before wearing."),
- dict(k="sodalite", n="Sodalite", hex="#2E4A8C", tier="semi", mean="Logic, truth and calm communication",
+ dict(k="sodalite", band="value", n="Sodalite", hex="#2E4A8C", tier="semi", mean="Logic, truth and calm communication",
       match=["sodalite"], birth="", mohs="5.5–6",
       about="Sodalite is a royal-blue stone with white veins. It is often mistaken for lapis lazuli, but it is lighter in tone and has no gold flecks.",
       care="Fairly soft, so avoid knocks, water and chemicals. Wipe with a dry cloth."),
- dict(k="amazonite", n="Amazonite", hex="#6CC3B5", tier="semi", mean="Hope, calm and truth",
+ dict(k="amazonite", band="standard", n="Amazonite", hex="#6CC3B5", tier="semi", mean="Hope, calm and truth",
       match=["amazonite"], birth="", mohs="6–6.5",
       about="Amazonite is a soft blue-green feldspar, often with fine white streaks. Its sea-glass colour makes it a summery, easy-to-wear stone.",
       care="Avoid knocks and long, strong sunlight, which can fade it. Wipe with a soft cloth."),
- dict(k="smoky-quartz", n="Smoky Quartz", hex="#7A6A5B", tier="semi", mean="Grounding and calm protection",
+ dict(k="smoky-quartz", band="standard", n="Smoky Quartz", hex="#7A6A5B", tier="semi", mean="Grounding and calm protection",
       match=["smoky quartz"], birth="", mohs="7",
       about="Smoky quartz is a see-through quartz in shades from pale grey-brown to deep chocolate. It is subtle and earthy, and works well for men's and minimal pieces.",
       care="Hard enough for everyday wear. Keep it out of long, strong sunlight and clean it with a soft cloth."),
- dict(k="red-jasper", n="Red Jasper", hex="#A33B2E", tier="semi", mean="Stability, strength and endurance",
+ dict(k="red-jasper", band="value", n="Red Jasper", hex="#A33B2E", tier="semi", mean="Stability, strength and endurance",
       match=["red jasper"], birth="", mohs="6.5–7",
       about="Red jasper is an opaque, brick-red stone, sometimes with darker swirls and patterns. It has been worn as a stone of strength since ancient times.",
       care="Durable for everyday wear. Wipe with a soft cloth."),
@@ -1005,7 +1005,7 @@ def build_stones():
         faqs = [(f"What does {s['n'].lower()} mean?", f"{s['n']} is traditionally associated with {s['mean'].lower()}. We share this as tradition — not as a health or healing claim."),
                 (f"How do I care for {s['n'].lower()} jewellery?", s["care"]),
                 (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on WhatsApp.")]
-        nl = s['n'].lower(); bp = gp("Single bracelet", "Pearl" if s["tier"] == "pearl" else "Gemstone")
+        nl = s['n'].lower(); bp = sgp("Single bracelet", s)
         faqs.insert(1, (f"How much is a {nl} bracelet at Colorblot?", f"A handmade {nl} bracelet is {rupee(bp)}, and a matching pair {rupee(morse_pair(bp))}. Earrings, necklaces and Morse code bracelets in {nl} follow our fixed price list. " + SITE["shipping_cost"]))
         if s["tier"] == "pearl":
             faqs.append(("Are freshwater pearls real pearls?", "Yes. Freshwater pearls are real cultured pearls grown in freshwater mussels, which is why each one has its own shape and lustre. Every piece page says exactly which pearls are used."))
@@ -1028,7 +1028,7 @@ def build_stones():
 <table class="spec"><tbody><tr><th>Colour</th><td>{STONE_MORE[s['k']]['colour']}</td></tr><tr><th>Hardness</th><td>{s['mohs']} (Mohs)</td></tr><tr><th>Wear</th><td>{WEAR_NOTE[STONE_MORE[s['k']]['wear']]}</td></tr>
 <tr><th>Birthstone</th><td>{s['birth'] or '—'}</td></tr><tr><th>Traditional meaning</th><td>{s['mean']}</td></tr><tr><th>Availability</th><td>Made to order, usually the same day</td></tr></tbody></table></div>
 <div><span class="eyebrow">Prices at Colorblot</span><h2>{s['n']} pieces from {rupee(stone_from(s))}</h2><table class="spec"><tbody>{stone_price_rows(s)}</tbody></table>
-<p class="muted" style="margin-top:.5rem">Any of these can be made in {s['n'].lower()}. <a href="{pg.href('design-your-piece/')}?stone={s['k']}">Design yours</a> or ask on WhatsApp.</p></div></div></section>
+<p class="muted" style="margin-top:.5rem">Prices for a new piece made in {s['n'].lower()}, set by what the stone costs; pieces in the collection keep their listed price. <a href="{pg.href('design-your-piece/')}?stone={s['k']}">Design yours</a> or ask on WhatsApp.</p></div></div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Made by hand</span><h2>{s['n']} pieces</h2></div>
 <a class="more" href="{pg.href('design-your-piece/')}?stone={s['k']}">Design a {s['n'].lower()} piece →</a></div>{pieces}</section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions about {s['n'].lower()}</h2>{faq_html(faqs, pg)}</section>
@@ -1042,7 +1042,7 @@ def build_stones():
 
 LANDING = [("custom-jewellery-bangalore/", "Custom jewellery"), ("semi-precious-stone-jewellery/", "Semi-precious stones"), ("matching-bracelets/", "Matching bracelets")]
 JEWEL_TYPES = ["Drop earrings","Chandelier earrings","Single bracelet","Bracelet stack or pair","Morse bracelet","Dainty necklace","Bead-strung necklace","Statement / fringe necklace","Lariat","Necklace + earring set","Bag chain"]
-def _rnd(v): r = CUSTOM.get("round_to", 50); return int(round(v / r) * r)
+def _rnd(v): r = CUSTOM.get("round_to", 50); return int(math.floor(v / r + 0.5) * r)  # half rounds up, like Math.round in design.js
 def group_prices(base):
     """what the designer charges for a matching set, from custom-pricing.json"""
     return dict(pair=_rnd(base * (100 + CUSTOM.get("pair_add_pct", 90)) / 100),
@@ -1153,12 +1153,16 @@ def build_landing_pages():
 
 STONE_BY_K = {s["k"]: s for s in STONES}
 def stone_tier(s): return "Pearl" if s["tier"] == "pearl" else "Gemstone"
+BAND_NAME = {"value":"Value","standard":"Standard","premium":"Premium","fine":"Fine"}
+def band_pct(s): return CUSTOM.get("stone_bands", {}).get(s.get("band", "standard"), 100)
+def sgp(t, s):
+    """price of a type of piece made in stone s: the tier price scaled by the stone's band"""
+    v = gp(t, stone_tier(s)); return None if v is None else _rnd(v * band_pct(s) / 100)
 def stone_from(s):
-    t = stone_tier(s); return min(gp(x, t) for x in JEWEL_TYPES if gp(x, t))
+    return min(sgp(x, s) for x in JEWEL_TYPES if sgp(x, s))
 def stone_items(s): return [p for p in CATALOG if s in p["stones"]]
 def stone_price_rows(s):
-    t = stone_tier(s)
-    return "".join(f"<tr><td>{esc(x)}</td><td>{rupee(gp(x, t))}</td></tr>" for x in JEWEL_TYPES if gp(x, t))
+    return "".join(f"<tr><td>{esc(x)}</td><td>{rupee(sgp(x, s))}</td></tr>" for x in JEWEL_TYPES if sgp(x, s))
 MEANING_GROUPS = [
  ("love", "Love and affection", ["rose-quartz","garnet","freshwater-pearl"], "For a partner, a mother or a best friend: stones long tied to love, warmth and devotion."),
  ("calm", "Calm and balance", ["amethyst","freshwater-pearl","amazonite","clear-quartz"], "Soft, cool stones people have long worn for calm, peace and a clear head."),
@@ -1352,7 +1356,7 @@ def build_design():
 
 def design_data(pg):
     """the data design.js needs: stones, price grid, custom-pricing rules, shipping"""
-    stones = [{k: s[k] for k in ("k","n","hex","tier","mean")} for s in STONES] + DESIGN_ONLY
+    stones = [dict({k: s[k] for k in ("k","n","hex","tier","mean")}, pct=band_pct(s)) for s in STONES] + DESIGN_ONLY
     grid_prices = {}
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
     ship = {"fee": SITE["shipping_fee"], "free_above": SITE["free_shipping_over"], "pickup": CUSTOM.get("pickup", "Pick up in Bengaluru"), "time": SITE["shipping_time"]}
