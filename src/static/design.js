@@ -54,6 +54,7 @@
              clasp:"lobster", extras:{}, occ:"", deliv:"ship", count:2, charm:"heart", zodiac:"0", month:"", ankle:"23"};
   if (qs.get("morse")) sel.style = "morse";
   if (qs.get("for") === "him") { sel.who = "him"; sel.stone = "tigers-eye"; sel.finish = "black"; sel.wrist = "19"; }
+  if (GROUP[qs.get("for")]) sel.who = qs.get("for");
   if (qs.get("stone") && STONES.some(function(s){return s.k===qs.get("stone")})) sel.stone = qs.get("stone");
 
   /* a design travels as ?d=…&e=… (choices + words only, never personal details), so the link in the WhatsApp message reopens the exact card.
