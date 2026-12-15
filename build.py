@@ -43,6 +43,9 @@ def gp(t, tier):
     return None
 _R = lambda n: "₹" + f"{int(n):,}"
 MORSE_FROM, MORSE_STONE, MORSE_PEARL = gp("Morse bracelet","Glass"), gp("Morse bracelet","Gemstone"), gp("Morse bracelet","Pearl")
+MORSE_STERLING = CUSTOM.get("morse_sterling_from", 2000)
+def morse_pair(v):  # two bracelets: the second adds pair_add_pct of the first, rounded like the designer does
+    r = CUSTOM.get("round_to", 50); return int(round(v * (100 + CUSTOM.get("pair_add_pct", 90)) / 100 / r) * r)
 WORKSHOP = gp("Kids workshop (per child)", "—")
 STEM_LO, STEM_HI = gp("Flower stem","Chenille"), gp("Rose stem","Chenille")
 POT, BOUQUET, BONSAI = gp("Flower in a pot","Chenille"), gp("Bouquet","Chenille"), gp("Sakura bonsai","Chenille")
@@ -831,14 +834,21 @@ def build_morse():
     crumbs = [("Home",""),("Jewellery","jewellery/"),("Bracelets","jewellery/bracelets/"),("Morse code bracelet",pg.path)]
     faqs = [("What is a Morse code bracelet?", "A beaded bracelet that spells a word in Morse code. One kind of bead stands for a dot and another for a dash, with small spacers between letters. To anyone else it looks like a pretty bracelet; the wearer knows what it says."),
             ("What can it spell?", "Anything short and meaningful: a name, an initial, “MAA”, “PAPA”, “LOVE”, “HOPE”, a pet's name, or a date like 14 02. Short words work best — up to about 14 letters or numbers."),
-            ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
+            ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls, on a stainless steel chain in silver or gold. On a sterling silver chain it starts at {_R(MORSE_STERLING)}. A matching pair (one for each of you) costs {_R(morse_pair(MORSE_STONE))} in natural stone. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
             ("How do I order?", "Type your word on this page, pick your beads and tap “Order on WhatsApp”, or build it in “Design your piece”, which shows the dots and dashes as you type."),
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
-    beads = "".join(f'<button type="button" class="opt" aria-pressed="false" data-beads="{n}, {_R(v)}"><span>{n}<small>{_R(v)}</small></span></button>'
-                    for n, v in (("Glass", MORSE_FROM), ("Natural stone", MORSE_STONE), ("Freshwater pearl", MORSE_PEARL)))
-    scripts = f'<script>window.CB_MORSE={json.dumps(MORSE_PY)};</script><script src="{pg.asset("static/morse-order.js")}?v=1" defer></script>'
+    def opts(group, items, pressed=None):
+        return "".join(f'<button type="button" class="opt" aria-pressed="{str(v == pressed).lower()}" data-{group}="{v}"><span>{n}<small>{sub}</small></span></button>' for n, sub, v in items)
+    beads = opts("beads", [(n, _R(v), n) for n, v in (("Glass", MORSE_FROM), ("Natural stone", MORSE_STONE), ("Freshwater pearl", MORSE_PEARL))])
+    chain = opts("chain", [("Stainless steel", "included", "Stainless steel"), ("Sterling silver", "from " + _R(MORSE_STERLING), "Sterling silver")], "Stainless steel")
+    finish = opts("finish", [("Silver", "", "Silver"), ("Gold", "", "Gold"), ("One of each", "for a pair", "One of each")], "Silver")
+    count = opts("count", [("Just one", "", "1"), ("A matching pair", "one for each of you", "2")], "1")
+    mo_cfg = {"morse": MORSE_PY, "beads": {"Glass": MORSE_FROM, "Natural stone": MORSE_STONE, "Freshwater pearl": MORSE_PEARL},
+              "sterling": MORSE_STERLING, "pair_pct": CUSTOM.get("pair_add_pct", 90), "round": CUSTOM.get("round_to", 50),
+              "ship": SITE["shipping_fee"], "free_over": SITE["free_shipping_over"]}
+    scripts = f'<script>window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script><script src="{pg.asset("static/morse-order.js")}?v=2" defer></script>'
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -850,12 +860,17 @@ def build_morse():
       <div class="field"><label class="lab" for="moWord">Your word <span class="hint">— a name, initials, “MAA” or a date like 1402</span></label>
         <input type="text" id="moWord" maxlength="14" placeholder="e.g. LOVE" autocomplete="off" autocapitalize="characters" aria-describedby="moErr"><div class="morse-out" id="moOut" aria-live="polite"></div><p class="mo-err" id="moErr" role="alert" hidden></p></div>
       <div class="field"><span class="lab">Beads</span><div class="opts" role="group" aria-label="Beads">{beads}</div></div>
+      <div class="field"><span class="lab">Chain</span><div class="opts" role="group" aria-label="Chain">{chain}</div></div>
+      <div class="field"><span class="lab">Finish</span><div class="opts" role="group" aria-label="Finish">{finish}</div></div>
+      <div class="field"><span class="lab">How many</span><div class="opts" role="group" aria-label="How many">{count}</div></div>
+      <div class="field"><label class="lab" for="moDate">A date to add <span class="hint">(optional, e.g. 10.12.2026 6:00 AM)</span></label><input type="text" id="moDate" maxlength="40" placeholder="Your day, as Morse or on a small tag" autocomplete="off"></div>
       <div class="field"><label class="lab" for="moColour">Colour <span class="hint">(optional)</span></label><input type="text" id="moColour" maxlength="40" placeholder="e.g. lavender and gold" autocomplete="off"></div>
-      <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. a matching pair, by 14 Feb" autocomplete="off"></div>
+      <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. delicate, needed by 14 Feb" autocomplete="off"></div>
+      <p class="mo-price" id="moPrice" aria-live="polite"></p>
     </div>
     <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Design it with a live preview</a></div>
     <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")}</p>
-    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass or natural stone beads, your choice</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)}</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
+    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
@@ -1561,13 +1576,14 @@ def build_feeds():
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"]))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
+            short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     for fl in FLOWERS:
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
         rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour"))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
@@ -1578,6 +1594,15 @@ def build_feeds():
         for r in rows:
             vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR"]
             f.write("\t".join(clean(v) for v in vals) + "\n")
+    # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
+    # Connected to the WhatsApp Business app, it keeps the WhatsApp catalogue in step with the website: short titles, as WhatsApp shows them.
+    import csv
+    with open(os.path.join(DIST, "feeds", "meta-products.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id","title","description","availability","condition","price","link","image_link","additional_image_link","brand","google_product_category","material","color"])
+        for r in rows:
+            w.writerow([r["item_id"], r.get("short_title") or r["title"], r["description"], "in stock", "new", r["price"], r["url"], r["image_url"], ",".join(r["extra_imgs"][:10]),
+                        r["brand"], GOOGLE_CAT[r["cat"]], r["material"], r["color"]])
     print(f"feeds: {len(rows)} priced pieces (flowers included)")
 
 if __name__ == "__main__":
