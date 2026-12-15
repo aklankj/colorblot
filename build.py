@@ -834,16 +834,27 @@ def build_morse():
             ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
-            ("How do I order?", "Tap “Order on WhatsApp” and tell us the word, or build it in “Design your piece”, which shows the dots and dashes as you type."),
+            ("How do I order?", "Type your word on this page, pick your beads and tap “Order on WhatsApp”, or build it in “Design your piece”, which shows the dots and dashes as you type."),
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
+    beads = "".join(f'<button type="button" class="opt" aria-pressed="false" data-beads="{n}, {_R(v)}"><span>{n}<small>{_R(v)}</small></span></button>'
+                    for n, v in (("Glass", MORSE_FROM), ("Natural stone", MORSE_STONE), ("Freshwater pearl", MORSE_PEARL)))
+    scripts = f'<script>window.CB_MORSE={json.dumps(MORSE_PY)};</script><script src="{pg.asset("static/morse-order.js")}?v=1" defer></script>'
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
   <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Morse code bracelet</h1>
     <div class="price">From {_R(MORSE_FROM)}</div>
     <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
-    <div class="morse-demo">{morse_demo("MAA")}</div></div>
-    <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. The word is: ", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Personalise a bracelet</a></div>
+    <div class="morse-demo" id="moDemo">{morse_demo("MAA")}</div></div>
+    <div class="mo-form" id="moForm" hidden>
+      <div class="field"><label class="lab" for="moWord">Your word <span class="hint">— a name, initials, “MAA” or a date like 1402</span></label>
+        <input type="text" id="moWord" maxlength="14" placeholder="e.g. LOVE" autocomplete="off" autocapitalize="characters" aria-describedby="moErr"><div class="morse-out" id="moOut" aria-live="polite"></div><p class="mo-err" id="moErr" role="alert" hidden></p></div>
+      <div class="field"><span class="lab">Beads</span><div class="opts" role="group" aria-label="Beads">{beads}</div></div>
+      <div class="field"><label class="lab" for="moColour">Colour <span class="hint">(optional)</span></label><input type="text" id="moColour" maxlength="40" placeholder="e.g. lavender and gold" autocomplete="off"></div>
+      <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. a matching pair, by 14 Feb" autocomplete="off"></div>
+    </div>
+    <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Design it with a live preview</a></div>
+    <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")}</p>
     <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass or natural stone beads, your choice</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)}</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
@@ -851,7 +862,7 @@ def build_morse():
     prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from " + _R(MORSE_FROM) + "."
     prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
     write(pg, layout(pg, f"Personalised Morse code bracelet in India, from {_R(MORSE_FROM)} | Colorblot",
-        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product"))
+        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product", scripts=scripts))
 
 def build_design():
     pg = Page("design-your-piece/")
@@ -1527,7 +1538,7 @@ def build_icons():
 
 def copy_assets():
     os.makedirs(os.path.join(DIST, "static"), exist_ok=True)
-    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js"):
+    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js", "morse-order.js"):
         shutil.copy(os.path.join(SRC, "static", f), os.path.join(DIST, "static", f))
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):

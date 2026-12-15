@@ -214,6 +214,14 @@ a.tile:hover{box-shadow:var(--shadow)}
 .faq .ans{color:var(--muted);margin-top:.6rem;max-width:68ch}
 .faq .ans a{color:var(--accent-fg)}
 
+/* Morse bracelet order form */
+.mo-form{margin-top:1.4rem}.morse-demo[hidden]{display:none}
+.mo-form .field{margin-bottom:1rem}
+.mo-form input[aria-invalid="true"]{border-color:var(--accent-fg)}
+.mo-err{color:var(--accent-fg);font-size:.9rem;font-weight:500}
+.mo-help{margin-top:.9rem;font-size:.92rem;color:var(--muted)}
+.mo-ask{color:var(--accent-fg);text-decoration:underline}.mo-ask svg{display:none}
+
 /* customizer */
 .studio{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(1.3rem,4vw,2.4rem)}
 .studio-grid{display:grid;grid-template-columns:1fr .85fr;gap:2rem;align-items:start}
@@ -227,7 +235,7 @@ a.tile:hover{box-shadow:var(--shadow)}
 .opt small{display:block;font-weight:400;font-size:.72rem;opacity:.85}
 .stone-note{font-size:.88rem;color:var(--muted);margin-top:.55rem;min-height:1.3em}
 .stone-note b{color:var(--accent-fg)}
-.studio input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.7em .85em;font:1rem var(--body)}
+.studio input[type=text],.mo-form input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.7em .85em;font:1rem var(--body)}
 .morse-out{font-family:var(--display);letter-spacing:.3em;color:var(--accent-fg);min-height:1.3em;margin-top:.5rem;font-size:1.1rem;word-break:break-word}
 .summary{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:1.3rem;position:sticky;top:5rem}
 .summary h2{font-size:1.35rem;margin-bottom:.8rem}
