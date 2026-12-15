@@ -15,7 +15,7 @@ Sources (edit these, never the HTML in dist/):
 Every page is plain HTML with its own title, description, canonical URL and JSON-LD,
 so search engines and AI assistants can read the whole catalogue without running JavaScript.
 """
-import json, re, os, sys, shutil, html, datetime, urllib.parse, subprocess
+import json, re, os, sys, shutil, html, datetime, urllib.parse, subprocess, math
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC, DIST = os.path.join(ROOT, "src"), os.path.join(ROOT, "dist")
@@ -91,47 +91,199 @@ CARD_SIZES = "(max-width: 520px) 46vw, 300px"
 # ---------------------------------------------------------------- content
 
 STONES = [
- dict(k="amethyst", n="Amethyst", hex="#9C7BC0", tier="semi", mean="Calm, clarity and intuition",
+ dict(k="amethyst", band="standard", n="Amethyst", hex="#9C7BC0", tier="semi", mean="Calm, clarity and intuition",
       match=["amethyst"], birth="February", mohs="7",
       about="Amethyst is the purple variety of quartz. Its colour runs from soft lilac to deep violet, and it is the birthstone for February.",
       care="At 7 on the Mohs scale it is hard enough for everyday wear. Like many purple stones it can slowly fade in strong, direct sunlight, so store it in a pouch or box."),
- dict(k="rose-quartz", n="Rose Quartz", hex="#E7B9C6", tier="semi", mean="Love and gentle self-worth",
+ dict(k="rose-quartz", band="standard", n="Rose Quartz", hex="#E7B9C6", tier="semi", mean="Love and gentle self-worth",
       match=["rose quartz"], birth="", mohs="7",
       about="Rose quartz is a soft, milky pink quartz. It is one of the most loved stones for gifting because of the meaning people have long given it.",
       care="It is a hard stone (7 on the Mohs scale). Keep it out of long, strong sun to protect the pink, and wipe it with a soft dry cloth."),
- dict(k="turquoise", n="Turquoise", hex="#3FA9B5", tier="semi", mean="Protection and courage",
+ dict(k="turquoise", band="standard", n="Turquoise", hex="#3FA9B5", tier="semi", mean="Protection and courage",
       match=["turquoise"], birth="December", mohs="5–6",
       about="Turquoise is a blue-green mineral that has been worn as jewellery for thousands of years. It is one of the birthstones for December.",
       care="Turquoise is softer and slightly porous, so keep it away from perfume, oils, lotions and water. Put it on after you've dressed and taken care of skincare."),
- dict(k="citrine", n="Citrine", hex="#E0B24E", tier="semi", mean="Abundance and optimism",
+ dict(k="citrine", band="standard", n="Citrine", hex="#E0B24E", tier="semi", mean="Abundance and optimism",
       match=["citrine"], birth="November", mohs="7",
       about="Citrine is golden-yellow quartz, warm like honey. It is one of the birthstones for November and pairs beautifully with pearls and gold-tone metal.",
       care="A hard stone (7 on the Mohs scale) that wears well. Clean it with a soft cloth; store it away from harder stones so they don't scratch each other."),
- dict(k="lapis-lazuli", n="Lapis Lazuli", hex="#355A9E", tier="semi", mean="Wisdom and truth",
+ dict(k="lapis-lazuli", band="standard", n="Lapis Lazuli", hex="#355A9E", tier="semi", mean="Wisdom and truth",
       match=["lapis"], birth="", mohs="5–5.5",
       about="Lapis lazuli is a deep blue stone, often flecked with gold-coloured pyrite. It has been prized for its colour since ancient times — it was even ground into the ultramarine pigment painters used.",
       care="It is fairly soft (around 5 on the Mohs scale), so avoid knocks, water and chemicals. Wipe with a dry cloth."),
- dict(k="garnet", n="Garnet", hex="#9E3B44", tier="semi", mean="Passion and strength",
+ dict(k="garnet", band="standard", n="Garnet", hex="#9E3B44", tier="semi", mean="Passion and strength",
       match=["garnet"], birth="January", mohs="6.5–7.5",
       about="Garnet is best known in its deep wine-red colour. It is the birthstone for January and a natural choice for festive, celebratory pieces.",
       care="Garnet is durable for everyday wear. Clean it with a soft cloth and store it separately from softer stones and pearls."),
- dict(k="green-aventurine", n="Green Aventurine", hex="#6FAE7E", tier="semi", mean="Luck and new growth",
+ dict(k="green-aventurine", band="standard", n="Green Aventurine", hex="#6FAE7E", tier="semi", mean="Luck and new growth",
       match=["aventurine"], birth="", mohs="6.5",
       about="Green aventurine is a quartz with tiny mineral flakes inside that give it a soft shimmer when it catches the light.",
       care="Hard enough for daily wear. Wipe clean with a soft cloth."),
- dict(k="clear-quartz", n="Clear Quartz", hex="#E7EDF2", tier="semi", mean="Clarity and focus",
+ dict(k="clear-quartz", band="standard", n="Clear Quartz", hex="#E7EDF2", tier="semi", mean="Clarity and focus",
       match=["clear quartz", "crystal quartz"], birth="", mohs="7",
       about="Clear quartz is colourless, glass-like crystal. In jewellery it reads as light and dainty, and goes with everything.",
       care="A hard stone that wears well every day. Clean with a soft cloth to keep it sparkling."),
- dict(k="freshwater-pearl", n="Freshwater Pearl", hex="#ECE3D2", tier="pearl", mean="Purity, grace and calm",
+ dict(k="freshwater-pearl", band="standard", n="Freshwater Pearl", hex="#ECE3D2", tier="pearl", mean="Purity, grace and calm",
       match=["pearl"], birth="June", mohs="2.5–4.5",
       about="Freshwater pearls grow in freshwater molluscs. No two are exactly alike: baroque pearls have irregular, organic shapes, and keshi pearls are small and lustrous. Pearl is the birthstone for June.",
       care="Pearls are soft. Put them on last and take them off first — after perfume, hairspray and make-up. Wipe with a soft cloth after wearing and store them flat, on their own."),
- dict(k="tigers-eye", n="Tiger's Eye", hex="#9A7B3F", tier="semi", mean="Grounding and confidence",
+ dict(k="tigers-eye", band="standard", n="Tiger's Eye", hex="#9A7B3F", tier="semi", mean="Grounding and confidence",
       match=["tiger"], birth="", mohs="7",
       about="Tiger's eye is a golden-brown stone with a silky band of light that moves as you turn it.",
       care="Hard and easy to live with. Wipe clean with a soft cloth."),
 ]
+# Buyer-facing detail for each stone: colour family, how to tell it from imitations, common treatments,
+# how well it takes everyday wear, similar stones, and a reference page about the mineral itself.
+# Keep this factual and general; anything about our own pieces comes from catalog.js and prices.json.
+STONE_MORE = {
+ "amethyst": dict(colour="Purple", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Amethyst", similar=["rose-quartz","clear-quartz","citrine"],
+    fake="Amethyst is most often imitated with purple glass. Real amethyst usually shows uneven colour, paler and deeper patches in the same bead, and tiny natural marks inside; glass tends to be one flat, even purple and can hold small round air bubbles. Real stone also feels cool against your skin for a moment longer than glass.",
+    treat="Some amethyst is heat-treated to deepen or change its colour; that is normal in the trade. Heated amethyst can turn yellow, which is how much of the citrine sold today is made."),
+ "rose-quartz": dict(colour="Pink", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Rose_quartz", similar=["amethyst","clear-quartz","freshwater-pearl"],
+    fake="Rose quartz is naturally cloudy, a soft milky pink. Pink glass imitations are often too clear, too bright or have small round bubbles. Dyed quartz gives itself away when the colour gathers in cracks and around the drill hole.",
+    treat="Rose quartz is usually sold untreated. Very bright, candy-pink beads at a very low price are often dyed quartz or glass."),
+ "turquoise": dict(colour="Blue-green", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Turquoise", similar=["lapis-lazuli","green-aventurine"],
+    fake="Turquoise is one of the most imitated stones. The usual stand-in is howlite or magnesite, white stones dyed blue; the dye often collects in the cracks and around the drill hole, and fades or rubs off over time. Plastic imitations feel light and warm.",
+    treat="Much real turquoise is stabilised, soaked in resin so it doesn't crack or soak up oils; that is standard and fine. We say on each piece when a piece uses howlite instead of turquoise."),
+ "citrine": dict(colour="Yellow", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Quartz", similar=["tigers-eye","garnet","clear-quartz"],
+    fake="Natural citrine is a pale, even honey-yellow and fairly rare. Much citrine on the market is heat-treated amethyst, which runs to a deeper orange and can look whitish at the base of a crystal. Yellow glass is the other common stand-in, often too even and with tiny bubbles.",
+    treat="Heat-treated amethyst sold as citrine is still real quartz, just with its colour changed by heat. It is common and fine for jewellery, but should be priced as what it is."),
+ "lapis-lazuli": dict(colour="Blue", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Lapis_lazuli", similar=["turquoise","clear-quartz"],
+    fake="Real lapis is a deep, slightly uneven blue, usually with small gold-coloured flecks of pyrite and sometimes white streaks of calcite. Sodalite looks similar but is a lighter blue with more white veining and rarely any gold flecks. Dyed howlite or jasper may leave blue on a cotton swab with a little nail-polish remover.",
+    treat="Lapis is sometimes dyed or waxed to even out its colour. A light wax is normal; heavy dye fades."),
+ "garnet": dict(colour="Red", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Garnet", similar=["citrine","tigers-eye"],
+    fake="Garnet is mostly imitated with red glass. Real garnet is a deep wine red that looks almost black in low light, feels heavy for its size and often has tiny needle-like marks inside; glass is lighter, brighter and may hold bubbles.",
+    treat="Garnet is rarely treated, which is one reason it is good value."),
+ "green-aventurine": dict(colour="Green", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Aventurine", similar=["turquoise","clear-quartz"],
+    fake="Real green aventurine has a soft, fine shimmer from tiny mineral flakes inside. The man-made 'goldstone' or aventurine glass has a much stronger copper or blue glitter that looks too even. Dyed quartz shows colour pooled in the cracks.",
+    treat="Some lower-grade aventurine is dyed to a stronger green."),
+ "clear-quartz": dict(colour="Clear", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Quartz", similar=["amethyst","rose-quartz","freshwater-pearl"],
+    fake="Clear quartz is imitated with glass, often sold as 'crystal'. Real quartz usually has small wisps or cloudy patches inside and stays cool to the touch; glass warms quickly in your hand and may show round bubbles.",
+    treat="Clear quartz is normally untreated. Rainbow or metallic coatings are added on top and can wear off."),
+ "freshwater-pearl": dict(colour="White & cream", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Pearl", similar=["clear-quartz","rose-quartz"],
+    fake="Rub a pearl gently along the edge of your front teeth: real pearls feel slightly gritty, while glass or plastic pearls feel perfectly smooth. Real freshwater pearls also vary a little in shape, size and lustre along a strand, where imitations are all identical.",
+    treat="Freshwater pearls are often bleached or dyed to even out or change the colour. Natural-colour pearls are white, cream, peach or lavender."),
+ "tigers-eye": dict(colour="Brown & gold", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Tiger%27s_eye", similar=["citrine","garnet"],
+    fake="Real tiger's eye has a silky band of light that rolls across the bead as you turn it, with golden and brown stripes. The glass imitation called 'cat's eye glass' shows a very regular, fibre-optic shine and often comes in colours tiger's eye doesn't.",
+    treat="Tiger's eye is sometimes heat-treated to a red-brown or dyed; natural tiger's eye is golden brown."),
+}
+NEW_STONES = [
+ dict(k="moonstone", band="premium", n="Moonstone", hex="#DCD6CF", tier="semi", mean="Intuition, new beginnings and calm",
+      match=["moonstone"], birth="", mohs="6–6.5",
+      about="Moonstone is a feldspar with a soft, floating glow, called adularescence, that seems to move across the stone as you turn it. It comes in white, peach and grey, and is often given as an alternative June birthstone.",
+      care="Moonstone can split along its layers if it is knocked, so keep it away from hard surfaces and store it on its own. Wipe it with a soft cloth."),
+ dict(k="black-onyx", band="value", n="Black Onyx", hex="#1F1F22", tier="semi", mean="Strength, focus and protection",
+      match=["onyx"], birth="", mohs="6.5–7",
+      about="Black onyx is a deep, glossy black stone from the chalcedony family. It is a classic for men's bracelets and goes with every metal and every outfit.",
+      care="Hard enough for everyday wear. Wipe with a soft cloth and keep it away from harsh cleaners."),
+ dict(k="labradorite", band="premium", n="Labradorite", hex="#5F6E76", tier="semi", mean="Transformation and intuition",
+      match=["labradorite"], birth="", mohs="6–6.5",
+      about="Labradorite looks like a quiet grey stone until the light catches it, when flashes of blue, green and gold appear. That play of colour is called labradorescence.",
+      care="Avoid knocks and store it separately from harder stones. Clean with a soft dry cloth."),
+ dict(k="carnelian", band="value", n="Carnelian", hex="#C8552D", tier="semi", mean="Energy, courage and creativity",
+      match=["carnelian"], birth="", mohs="7",
+      about="Carnelian is a warm orange to red-brown chalcedony that glows when light passes through it. It has been worn and carved into seals and beads since ancient times.",
+      care="Durable for everyday wear. Wipe clean with a soft cloth."),
+ dict(k="jade", band="value", n="Jade", hex="#4F9A6B", tier="semi", mean="Luck, harmony and prosperity",
+      match=["jade"], birth="", mohs="6–7",
+      about="Jade is the name for two tough green stones, nephrite and jadeite, prized in Asia for thousands of years. It comes in many greens, from pale mint to deep forest.",
+      care="Jade is very tough and wears well every day. Wipe it with a soft damp cloth and dry it."),
+ dict(k="hematite", band="value", n="Hematite", hex="#55585E", tier="semi", mean="Grounding and focus",
+      match=["hematite"], birth="", mohs="5.5–6.5",
+      about="Hematite is an iron mineral polished to a heavy, metallic silver-grey shine. It is a favourite for minimal, modern bracelets for men and women.",
+      care="Hematite can crack if dropped. Keep it dry and away from water and perfume so the shine lasts."),
+ dict(k="lava-stone", band="value", n="Lava Stone", hex="#2C2A2B", tier="semi", mean="Grounding and strength",
+      match=["lava"], birth="", mohs="5–6",
+      about="Lava stone is volcanic rock, full of tiny pores from the gas bubbles trapped as it cooled. Because it is porous it can hold a drop of essential oil, which is why lava beads are popular for diffuser bracelets.",
+      care="Keep it away from water and lotions, which the pores soak up. If you add oil, use only a drop and let it dry before wearing."),
+ dict(k="sodalite", band="value", n="Sodalite", hex="#2E4A8C", tier="semi", mean="Logic, truth and calm communication",
+      match=["sodalite"], birth="", mohs="5.5–6",
+      about="Sodalite is a royal-blue stone with white veins. It is often mistaken for lapis lazuli, but it is lighter in tone and has no gold flecks.",
+      care="Fairly soft, so avoid knocks, water and chemicals. Wipe with a dry cloth."),
+ dict(k="amazonite", band="value", n="Amazonite", hex="#6CC3B5", tier="semi", mean="Hope, calm and truth",
+      match=["amazonite"], birth="", mohs="6–6.5",
+      about="Amazonite is a soft blue-green feldspar, often with fine white streaks. Its sea-glass colour makes it a summery, easy-to-wear stone.",
+      care="Avoid knocks and long, strong sunlight, which can fade it. Wipe with a soft cloth."),
+ dict(k="smoky-quartz", band="standard", n="Smoky Quartz", hex="#7A6A5B", tier="semi", mean="Grounding and calm protection",
+      match=["smoky quartz"], birth="", mohs="7",
+      about="Smoky quartz is a see-through quartz in shades from pale grey-brown to deep chocolate. It is subtle and earthy, and works well for men's and minimal pieces.",
+      care="Hard enough for everyday wear. Keep it out of long, strong sunlight and clean it with a soft cloth."),
+ dict(k="red-jasper", band="standard", n="Red Jasper", hex="#A33B2E", tier="semi", mean="Stability, strength and endurance",
+      match=["red jasper"], birth="", mohs="6.5–7",
+      about="Red jasper is an opaque, brick-red stone, sometimes with darker swirls and patterns. It has been worn as a stone of strength since ancient times.",
+      care="Durable for everyday wear. Wipe with a soft cloth."),
+]
+STONE_MORE.update({
+ "moonstone": dict(colour="White & peach", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Moonstone_(gemstone)", similar=["labradorite","freshwater-pearl","clear-quartz"],
+    fake="The usual imitation is opalite, a milky man-made glass with a blue or orange glow. Opalite glows evenly from every side and is perfectly clear inside; real moonstone shows its sheen only at certain angles and often has small natural marks inside.",
+    treat="Moonstone is normally untreated. What is sold as 'rainbow moonstone' is actually a white labradorite, which is real stone with a different name."),
+ "black-onyx": dict(colour="Black", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Onyx", similar=["hematite","lava-stone","smoky-quartz"],
+    fake="Glass and plastic imitations feel lighter and warm up quickly in your hand, and plastic may show mould lines. Real onyx is cool, heavy for its size and takes a high polish.",
+    treat="Almost all black onyx sold today is chalcedony dyed an even black. That is long-standing, accepted practice and the colour is permanent."),
+ "labradorite": dict(colour="Grey with blue flash", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Labradorite", similar=["moonstone","smoky-quartz","hematite"],
+    fake="Real labradorite looks dull grey from most angles and flashes blue, green or gold only when you tilt it. Imitations, usually glass or coated beads, show the same shine from every angle or have colour sitting on the surface.",
+    treat="Labradorite is normally untreated. Strong, even flash across every bead in a strand is rare and priced higher."),
+ "carnelian": dict(colour="Orange", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Carnelian", similar=["red-jasper","citrine","garnet"],
+    fake="Hold it up to the light: natural carnelian glows with cloudy, uneven colour. Dyed agate sold as carnelian often shows straight bands of colour, and glass imitations are too even and may hold bubbles.",
+    treat="A lot of carnelian is heat-treated to deepen its orange, which is normal and permanent. Heavily dyed agate is the one to watch."),
+ "jade": dict(colour="Green", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Jade", similar=["green-aventurine","amazonite"],
+    fake="Jade is widely imitated. Green glass, dyed quartzite (sometimes sold as 'Malaysia jade') and serpentine are the common stand-ins. Real jade feels dense, cool and smooth, and often has a slightly fibrous, uneven colour; dyed stone shows colour gathered in cracks.",
+    treat="Much jade in beads is bleached, dyed or resin-filled. Ask what you are buying: our piece pages name the material."),
+ "hematite": dict(colour="Metallic grey", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Hematite", similar=["black-onyx","smoky-quartz","labradorite"],
+    fake="Most shiny 'hematite' beads, especially magnetic ones, are man-made hematine. Natural hematite is only very weakly magnetic, feels very heavy and leaves a red-brown streak if rubbed on unglazed tile.",
+    treat="Natural hematite is polished but not otherwise treated. Man-made hematine is fine to wear but should be named as such."),
+ "lava-stone": dict(colour="Black", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Volcanic_rock", similar=["black-onyx","hematite","tigers-eye"],
+    fake="Real lava stone is light for its size, matte and full of small, uneven pores. Plastic or resin imitations look too regular, feel smooth and won't absorb a drop of water or oil.",
+    treat="Lava beads are sometimes dyed in colours. Black lava may also be lightly dyed to even out the colour."),
+ "sodalite": dict(colour="Blue", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Sodalite", similar=["lapis-lazuli","amazonite","turquoise"],
+    fake="Sodalite is often confused with lapis lazuli: sodalite is lighter blue with white veins and no gold flecks. Imitations are usually dyed howlite or glass; dye collects in cracks and can come off on a cotton swab.",
+    treat="Sodalite is normally untreated."),
+ "amazonite": dict(colour="Blue-green", wear="Gentle", wiki="https://en.wikipedia.org/wiki/Amazonite", similar=["turquoise","jade","sodalite"],
+    fake="Real amazonite has an uneven blue-green colour with fine white streaks or a faint grid pattern. Dyed howlite and glass are the usual imitations and look flatter and more uniform.",
+    treat="Amazonite is usually untreated; some is waxed to improve its polish."),
+ "smoky-quartz": dict(colour="Brown & grey", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Smoky_quartz", similar=["tigers-eye","clear-quartz","labradorite"],
+    fake="Brown glass is the usual imitation: it warms quickly in your hand and may have round bubbles. Real smoky quartz is cool to the touch and often has wisps or tiny marks inside.",
+    treat="Much smoky quartz on the market is clear quartz treated to darken it. The colour is stable and the stone is safe to wear."),
+ "red-jasper": dict(colour="Red", wear="Everyday", wiki="https://en.wikipedia.org/wiki/Jasper", similar=["carnelian","garnet","tigers-eye"],
+    fake="Real red jasper is opaque with natural variations, small specks or swirls. Reconstituted or dyed stone and glass look too uniform, and dye can rub off on a cotton swab.",
+    treat="Red jasper is usually untreated, though some is dyed to strengthen the colour."),
+})
+STONES.extend(NEW_STONES)
+
+WEAR_NOTE = {"Everyday": "Hard enough for everyday wear", "Gentle": "Wear with a little care: keep away from water, perfume and knocks"}
+
+GLOSSARY = [
+ ("Semi-precious stone", "A natural gemstone other than the four traditionally called precious (diamond, ruby, sapphire and emerald). The word says nothing about quality: semi-precious stones can be beautiful and valuable."),
+ ("Natural stone", "A stone that formed in the earth, as opposed to glass, plastic or a lab-made material. It may still have been cut, polished, heated or stabilised."),
+ ("Imitation", "A different material made to look like a stone, such as glass sold as amethyst or dyed howlite sold as turquoise."),
+ ("Heat treatment", "Heating a stone to change or improve its colour. Common and accepted for amethyst, citrine and tiger's eye."),
+ ("Dyed", "A stone soaked in colour. Dye often collects in cracks and around the drill hole and can fade over time."),
+ ("Stabilised", "A soft or porous stone, usually turquoise, soaked in resin so it is stronger and doesn't absorb oils. Standard practice and fine for jewellery."),
+ ("Howlite", "A white, porous stone often dyed blue to imitate turquoise. Pretty in its own right when it is named honestly."),
+ ("Opalite", "A man-made glass with a milky, opal-like glow. It is glass, not opal, and we list it as such."),
+ ("Freshwater pearl", "A real cultured pearl grown in a freshwater mussel. Cheaper than saltwater pearls and with more varied shapes."),
+ ("Baroque pearl", "A pearl with an irregular, organic shape rather than a perfect round."),
+ ("Keshi pearl", "A small, very lustrous pearl that forms without a nucleus, as a by-product of pearl farming."),
+ ("Chips", "Small, irregular, tumbled pieces of stone drilled and strung together. Affordable and full of texture."),
+ ("Nuggets", "Larger, rough-shaped polished pieces of stone, used for bold, organic necklaces."),
+ ("Faceted bead", "A bead cut with flat faces so it catches and reflects the light."),
+ ("Mohs scale", "A 1 to 10 scale of how hard a mineral is to scratch. Quartz stones like amethyst sit at 7 and wear well every day; pearl (about 3) and turquoise (5–6) need more care."),
+ ("Birthstone", "A stone traditionally linked to a birth month, such as garnet for January or amethyst for February. A popular way to make a gift personal."),
+ ("Lariat", "A long necklace with no clasp at the front, worn looped or knotted into a Y shape."),
+ ("Chandelier earrings", "Earrings with several tiers or strands that hang and move, like a chandelier."),
+ ("Morse code bracelet", "A bracelet where beads and tubes spell a word in Morse code, so the message is only readable by those who know it."),
+]
+
+BUYING_GUIDE = [
+ ("Know what you are paying for", "A natural stone bracelet costs more than a glass one because the material costs more and takes longer to string. A good seller tells you exactly what each piece is made of: stone, glass, pearl, or a mix. At Colorblot every piece page lists its materials, and pieces that mix stone with glass beads say so."),
+ ("Check for the signs of real stone", "Natural stones rarely look perfectly identical. Look for small changes in colour from bead to bead, tiny marks inside the stone, a cool feel on the skin and a weight that feels right for the size. Perfectly uniform, very glossy beads at a very low price are often glass. The stone pages below explain the giveaways for each stone."),
+ ("Ask about treatments", "Heat treatment (amethyst, citrine, tiger's eye) and stabilisation (turquoise) are normal and fine. Heavy dye is the one to watch, because it can fade or rub off. A seller should be happy to tell you which is which."),
+ ("Pick a stone that suits how you'll wear it", "For a bracelet you'll wear every day, choose a harder stone such as amethyst, rose quartz, citrine, clear quartz, garnet, tiger's eye or green aventurine. Turquoise, lapis and pearl are lovely but softer, so they suit earrings and necklaces or a little extra care."),
+ ("Get the size right", "Measure your wrist snugly with a strip of paper and add about 1 to 1.5 cm for a comfortable fit. Our bracelets are made in sizes from 11 to 21 cm, so tell us the size when you order."),
+ ("Read the meaning as tradition", "Every stone has meanings people have given it over centuries, and they are a lovely way to choose a gift. They are tradition, not medicine: be wary of any seller who promises a stone will heal or cure anything."),
+ ("Know the returns and care", "Ask what happens if a piece arrives damaged or isn't what you expected. At Colorblot we send a photo of a custom piece for approval before it ships and replace anything that arrives damaged."),
+]
+
 DESIGN_ONLY = [
  dict(k="glass", n="Glass & bead mix", hex="conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)", tier="beaded", mean="Playful and colourful"),
  dict(k="outfit", n="Match my outfit", hex="conic-gradient(#e8a0b4,#f3d28b,#8fc1d4,#b5d6a7,#e8a0b4)", tier="beaded", mean="Colours picked to go with your outfit"),
@@ -366,7 +518,9 @@ def product_ld(p):
          "description":plain(product_desc(p)),"category":"Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]],
          "material":p["material"],"color":p["display_color"],"brand":{"@type":"Brand","name":SITE["name"]},
          "manufacturer":{"@id":ORG_ID},
-         "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"}]}
+         "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"},
+                               {"@type":"PropertyValue","name":"Availability","value":"Made to order, usually the same day"}]
+                              + [{"@type":"PropertyValue","name":"Gemstone","value":st["n"]} for st in p["stones"]]}
     if p["num"]:
         d["offers"] = {"@type":"Offer","price":p["num"],"priceCurrency":"INR","url":absu(p["path"]),
             "availability":"https://schema.org/InStock",
@@ -492,7 +646,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stone jewellery</a><a class="ln" href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a><a class="ln" href="{pg.href('matching-bracelets/')}">Matching bracelets</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stone jewellery</a><a class="ln" href="{pg.href('stones/buying-guide/')}">Real vs fake stones</a><a class="ln" href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a><a class="ln" href="{pg.href('matching-bracelets/')}">Matching bracelets</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -785,7 +939,7 @@ def build_products():
         thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(p["title"])}, photo {k+1}" loading="lazy"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
         extra_imgs = ""
         stones_rows = ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in p["stones"]) or "—"
-        msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nIs this one still available?"
+        msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nCould you make this one for me?"
         related = [q for q in CATALOG if q is not p and (q["cat"] == p["cat"] or set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))]
         related.sort(key=lambda q: (-(len(set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))), q["cat"] != p["cat"]))
         crumbs = [("Home",""),("Jewellery","jewellery/"),(cat_label,"jewellery/"+cat_slug+"/"),(p["title"],p["path"])]
@@ -809,7 +963,8 @@ def build_products():
       <tr><th>Colour</th><td>{swatch(p['color'])} {esc(p['display_color'])}</td></tr>
       <tr><th>Price</th><td>{p['price_text']}</td></tr>
       <tr><th>Made</th><td>By hand, by Drishty, in {SITE['city']}</td></tr>
-      <tr><th>Delivery</th><td>Ships across India</td></tr>
+      <tr><th>Availability</th><td>Made to order: Drishty can make it again the same day you order</td></tr>
+      <tr><th>Delivery</th><td>Dispatched within 2 days, ships across India</td></tr>
       {"".join(f'<tr><th>Collection</th><td><a href="{pg.href("jewellery/"+c["slug"]+"/")}">{esc(c["name"])}</a></td></tr>' for c in LIVE_COLLS if c["tag"] in p.get("tags",[]))}
     </tbody></table>
     {"".join(f'<p class="note"><a href="{esc(x["url"])}" target="_blank" rel="noopener">See it on Instagram</a></p>' for x in IGPOSTS if x.get("code") == p["code"])}
@@ -833,7 +988,7 @@ def build_stones():
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Stones &amp; meanings</span><h1>The stones we work with, and what they mean</h1>
 <p class="lede">These are the traditional meanings people have given each stone over centuries — a lovely way to choose a piece, or a gift, with a little more intention. We share them as tradition, not as health claims.</p>
-<p class="muted" style="margin-top:.6rem">Looking for a birthstone? See <a href="{pg.href('birthstones/')}">birthstones by month</a>. Shopping by stone? See <a href="{pg.href('semi-precious-stone-jewellery/')}">all semi-precious stone jewellery</a> or have a <a href="{pg.href('custom-jewellery-bangalore/')}">custom piece</a> made.</p></div>
+<p class="muted" style="margin-top:.6rem">Looking for a birthstone? See <a href="{pg.href('birthstones/')}">birthstones by month</a>. Shopping by stone? See <a href="{pg.href('semi-precious-stone-jewellery/')}">all semi-precious stone jewellery</a> or have a <a href="{pg.href('custom-jewellery-bangalore/')}">custom piece</a> made.</p>{stone_subnav(pg)}</div>
 <section class="wrap" style="padding-top:.5rem"><div class="tiles">{tiles}</div></section>
 <section class="wrap"><div class="band" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">Birthstones</span><h2>Gifting by birth month</h2><p>A birthstone piece is one of the easiest personal gifts. These are the months our stones belong to.</p></div>
 <table class="spec"><thead><tr><th>Month</th><th>Stone</th></tr></thead><tbody>{rows}</tbody></table></div></section>'''
@@ -846,16 +1001,19 @@ def build_stones():
         items = [p for p in CATALOG if s in p["stones"]]
         crumbs = [("Home",""),("Stones","stones/"),(s["n"], pg.path)]
         bl = f' It is the birthstone for <b>{s["birth"]}</b>.' if s["birth"] and s["birth"] not in s["about"] else ""
-        pieces = grid(pg, items) if items else f'<p class="muted">We don\'t have a {s["n"].lower()} piece in the collection right now, but Drishty can make one for you.</p>'
+        pieces = grid(pg, items) if items else f'<p class="muted">We haven\'t photographed a {s["n"].lower()} piece yet. Drishty makes any piece on our price list in {s["n"].lower()} to order, usually the same day: <a href="{pg.href("design-your-piece/")}?stone={s["k"]}">design it</a> or ask on WhatsApp.</p>'
         faqs = [(f"What does {s['n'].lower()} mean?", f"{s['n']} is traditionally associated with {s['mean'].lower()}. We share this as tradition — not as a health or healing claim."),
                 (f"How do I care for {s['n'].lower()} jewellery?", s["care"]),
                 (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on WhatsApp.")]
-        nl = s['n'].lower(); bp = gp("Single bracelet", "Pearl" if s["tier"] == "pearl" else "Gemstone")
+        nl = s['n'].lower(); bp = sgp("Single bracelet", s)
         faqs.insert(1, (f"How much is a {nl} bracelet at Colorblot?", f"A handmade {nl} bracelet is {rupee(bp)}, and a matching pair {rupee(morse_pair(bp))}. Earrings, necklaces and Morse code bracelets in {nl} follow our fixed price list. " + SITE["shipping_cost"]))
         if s["tier"] == "pearl":
             faqs.append(("Are freshwater pearls real pearls?", "Yes. Freshwater pearls are real cultured pearls grown in freshwater mussels, which is why each one has its own shape and lustre. Every piece page says exactly which pearls are used."))
         else:
-            faqs.append((f"Is your {nl} real?", f"Yes. Our {nl} pieces are made with natural {nl} beads or chips, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Real stones vary slightly in colour from bead to bead and often have tiny natural marks inside; perfectly identical, very glossy beads at a very low price are often glass. Where we use glass beads, the page says so."))
+            if s["k"] in ("hematite", "jade"):
+                faqs.append((f"Is your {nl} real?", f"Before you order, we tell you on WhatsApp exactly which beads Drishty will use, so you know what you are buying. " + STONE_MORE[s["k"]]["treat"]))
+            else: faqs.append((f"Is your {nl} real?", f"Yes. Our {nl} pieces are made with natural {nl} beads or chips, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Real stones vary slightly in colour from bead to bead and often have tiny natural marks inside; perfectly identical, very glossy beads at a very low price are often glass. Where we use glass beads, the page says so."))
+            faqs.append((f"How can I tell if {nl} is real?", STONE_MORE[s["k"]]["fake"] + " Only a gemmologist's test is certain."))
             faqs.append((f"Which hand should I wear a {nl} bracelet on?", f"There is no fixed rule. In many crystal traditions people wear a stone like {nl} on the left wrist to 'receive' its meaning and on the right to 'give' it, but plenty simply wear it on the hand they don't write with so it lasts longer. Wear it where you will enjoy it."))
             faqs.append((f"Can men wear {nl}?", f"Of course. For men we usually string {nl} with slightly bigger beads on a black or silver finish. Tell us the wrist size and we'll make it to fit — see <a href=\"{{forhim}}\">gift ideas for him</a>."))
         if s["birth"]: faqs.insert(1, (f"Is {s['n'].lower()} a birthstone?", f"Yes — {s['n'].lower()} is a birthstone for {s['birth']}, which makes it a thoughtful birthday gift for anyone born that month."))
@@ -864,11 +1022,19 @@ def build_stones():
 <div><span class="eyebrow">Stone</span><h1>{s['n']} jewellery</h1></div></div>
 <div class="wrap prose"><p class="lede">Traditionally: <b style="color:var(--accent-fg)">{s['mean']}</b>.</p>
 <p style="margin-top:1rem">{s['about']}{bl}</p>
-<h2>Looking after it</h2><p>{s['care']} Hardness: {s['mohs']} on the Mohs scale.</p></div>
+<h2>Looking after it</h2><p>{s['care']} Hardness: {s['mohs']} on the Mohs scale.</p>
+<h2>How to tell real {s['n'].lower()}</h2><p>{STONE_MORE[s['k']]['fake']}</p><p>{STONE_MORE[s['k']]['treat']} More in our <a href="{pg.href('stones/buying-guide/')}">buying guide</a>.</p></div>
+<section class="wrap"><div class="band" style="grid-template-columns:1fr 1fr"><div><span class="eyebrow">At a glance</span><h2>{s['n']}</h2>
+<table class="spec"><tbody><tr><th>Colour</th><td>{STONE_MORE[s['k']]['colour']}</td></tr><tr><th>Hardness</th><td>{s['mohs']} (Mohs)</td></tr><tr><th>Wear</th><td>{WEAR_NOTE[STONE_MORE[s['k']]['wear']]}</td></tr>
+<tr><th>Birthstone</th><td>{s['birth'] or '—'}</td></tr><tr><th>Traditional meaning</th><td>{s['mean']}</td></tr><tr><th>Availability</th><td>Made to order, usually the same day</td></tr></tbody></table></div>
+<div><span class="eyebrow">Prices at Colorblot</span><h2>{s['n']} pieces from {rupee(stone_from(s))}</h2><table class="spec"><tbody>{stone_price_rows(s)}</tbody></table>
+<p class="muted" style="margin-top:.5rem">Prices for a new piece made in {s['n'].lower()}, set by what the stone costs; pieces in the collection keep their listed price. <a href="{pg.href('design-your-piece/')}?stone={s['k']}">Design yours</a> or ask on WhatsApp.</p></div></div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Made by hand</span><h2>{s['n']} pieces</h2></div>
 <a class="more" href="{pg.href('design-your-piece/')}?stone={s['k']}">Design a {s['n'].lower()} piece →</a></div>{pieces}</section>
-<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions about {s['n'].lower()}</h2>{faq_html(faqs, pg)}</section>'''
-        ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions about {s['n'].lower()}</h2>{faq_html(faqs, pg)}</section>
+<section class="wrap"><p class="muted">Similar stones: {" · ".join(f'<a href="{pg.href("stones/"+x+"/")}">{STONE_BY_K[x]["n"]}</a>' for x in STONE_MORE[s['k']]['similar'])}</p>{stone_subnav(pg)}</section>'''
+        ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebPage","name":f"{s['n']} jewellery","url":absu(pg.path),
+              "about":{"@type":"Thing","name":s["n"],"sameAs":STONE_MORE[s["k"]]["wiki"]},"publisher":{"@id":ORG_ID}}]
         if items: ld.append({"@context":"https://schema.org","@type":"ItemList","name":f"{s['n']} jewellery by Colorblot","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]})
         title = f"{s['n']} jewellery in Bengaluru — meaning, price & handmade pieces | Colorblot"
         desc = f"{s['n']}: traditionally associated with {s['mean'].lower()}." + (f" Birthstone for {s['birth']}." if s['birth'] else "") + f" Care tips and {len(items) or 'custom'} handmade {s['n'].lower()} pieces from Bengaluru."
@@ -876,7 +1042,7 @@ def build_stones():
 
 LANDING = [("custom-jewellery-bangalore/", "Custom jewellery"), ("semi-precious-stone-jewellery/", "Semi-precious stones"), ("matching-bracelets/", "Matching bracelets")]
 JEWEL_TYPES = ["Drop earrings","Chandelier earrings","Single bracelet","Bracelet stack or pair","Morse bracelet","Dainty necklace","Bead-strung necklace","Statement / fringe necklace","Lariat","Necklace + earring set","Bag chain"]
-def _rnd(v): r = CUSTOM.get("round_to", 50); return int(round(v / r) * r)
+def _rnd(v): r = CUSTOM.get("round_to", 50); return int(math.floor(v / r + 0.5) * r)  # half rounds up, like Math.round in design.js
 def group_prices(base):
     """what the designer charges for a matching set, from custom-pricing.json"""
     return dict(pair=_rnd(base * (100 + CUSTOM.get("pair_add_pct", 90)) / 100),
@@ -907,8 +1073,9 @@ def build_landing_pages():
             ("How do I look after stone jewellery?", "Keep it away from perfume, water and lotions, wipe it with a soft dry cloth and store each piece in its pouch. Purple stones like amethyst can fade in strong sunlight over time.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Natural gemstones · handmade in Bengaluru</span><h1>Semi-precious stone jewellery, made by hand</h1>
-<p class="lede">Necklaces, earrings and bracelets in real {names} and freshwater pearl — strung by hand by Drishty in our Bengaluru studio and shipped across India. Natural stone bracelets from {rupee(b_stone)}.</p>
+<p class="lede">Necklaces, earrings and bracelets in {len(SEMI)} real stones, from amethyst, rose quartz and moonstone to black onyx, labradorite and jade, and in freshwater pearl — strung by hand by Drishty in our Bengaluru studio and shipped across India. Natural stone bracelets from {rupee(b_stone)}.</p>
 <p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design your own stone piece</a> {wa_link("Hi Colorblot! I'd like a semi-precious stone piece.", "Ask on WhatsApp", "landing-semi")}</p></div>
+<section class="wrap"><p class="muted">New to stones? Read <a href="{pg.href('stones/buying-guide/')}">how to tell real stones from fakes</a>, <a href="{pg.href('stones/compare/')}">compare every stone</a> or <a href="{pg.href('stones/by-meaning/')}">choose by meaning</a>. Every piece is made to order, usually the same day.</p></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Choose by stone</span><h2>The stones we work with</h2></div><a class="more" href="{pg.href('stones/')}">Stone meanings →</a></div><div class="tiles">{tiles}</div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">In the collection</span><h2>{len(stone_pieces)} stone and pearl pieces</h2></div></div>{grid(pg, stone_pieces)}</section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices</h2><p class="muted" style="margin-bottom:.8rem">One price for each type of piece and material, whatever the stone.</p>{price_table()}</section>
@@ -983,6 +1150,104 @@ def build_landing_pages():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
     write(pg, layout(pg, "Matching bracelets for couples, best friends & mother-daughter | Colorblot",
         f"Handmade matching bracelets for couples, mother & daughter and best friends, in stone, glass or pearl. Pairs from {rupee(gg['pair'])}. Made in Bengaluru.", body, "dusk", ld))
+
+STONE_BY_K = {s["k"]: s for s in STONES}
+def stone_tier(s): return "Pearl" if s["tier"] == "pearl" else "Gemstone"
+BAND_NAME = {"value":"Value","standard":"Standard","premium":"Premium"}
+def band_pct(s): return CUSTOM.get("stone_bands", {}).get(s.get("band", "standard"), 100)
+def sgp(t, s):
+    """price of a type of piece made in stone s: the tier price scaled by the stone's band"""
+    v = gp(t, stone_tier(s)); return None if v is None else _rnd(v * band_pct(s) / 100)
+def stone_from(s):
+    return min(sgp(x, s) for x in JEWEL_TYPES if sgp(x, s))
+def stone_items(s): return [p for p in CATALOG if s in p["stones"]]
+def stone_price_rows(s):
+    return "".join(f"<tr><td>{esc(x)}</td><td>{rupee(sgp(x, s))}</td></tr>" for x in JEWEL_TYPES if sgp(x, s))
+MEANING_GROUPS = [
+ ("love", "Love and affection", ["rose-quartz","garnet","freshwater-pearl"], "For a partner, a mother or a best friend: stones long tied to love, warmth and devotion."),
+ ("calm", "Calm and balance", ["amethyst","freshwater-pearl","amazonite","clear-quartz"], "Soft, cool stones people have long worn for calm, peace and a clear head."),
+ ("intuition", "Intuition and new beginnings", ["moonstone","labradorite","amethyst"], "Stones with a glow or flash of light, long linked to intuition and fresh starts."),
+ ("clarity", "Clarity, wisdom and focus", ["clear-quartz","lapis-lazuli","sodalite","hematite"], "A thoughtful gift for exams, a new job or a new chapter."),
+ ("protection", "Protection and courage", ["turquoise","black-onyx","smoky-quartz","tigers-eye"], "Stones travellers and warriors have carried for centuries as talismans of protection."),
+ ("confidence", "Strength and confidence", ["tigers-eye","carnelian","red-jasper","lava-stone","garnet"], "Bold, warm and earthy stones for courage, energy and self-belief. Popular for men's bracelets."),
+ ("luck", "Luck, growth and abundance", ["jade","green-aventurine","citrine"], "For a new home, a new business or a fresh start."),
+]
+STONE_SUBPAGES = [("stones/compare/", "Compare stones"), ("stones/by-meaning/", "Stones by meaning"), ("stones/buying-guide/", "Buying guide: real vs fake"), ("stones/glossary/", "Glossary")]
+def stone_subnav(pg):
+    return '<p class="muted" style="margin-top:.6rem">Stone guides: ' + " · ".join(f'<a href="{pg.href(p)}">{t}</a>' if pg.path != p else f"<b>{t}</b>" for p, t in STONE_SUBPAGES) + f' · <a href="{pg.href("birthstones/")}">Birthstones by month</a> · <a href="{pg.href("semi-precious-stone-jewellery/")}">Shop all stone jewellery</a></p>'
+def drishty_ld(): return {"@type":"Person","name":"Drishty Vashishtha","jobTitle":"Jewellery maker and founder","worksFor":{"@id":ORG_ID},"sameAs":[x for x in [SITE.get("founder_linkedin")] if x]}
+
+def build_stone_guides():
+    # compare
+    pg = Page("stones/compare/"); crumbs = [("Home",""),("Stones","stones/"),("Compare", pg.path)]
+    rows = "".join(f'<tr><th><a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a></th><td><span class="sw" style="background:{s["hex"]}"></span> {STONE_MORE[s["k"]]["colour"]}</td><td class="nw">{s["mohs"]}</td><td>{STONE_MORE[s["k"]]["wear"]}</td><td>{s["birth"] or "—"}</td><td>{esc(s["mean"])}</td><td class="nw">{rupee(stone_from(s))}</td><td>{len(stone_items(s)) or "Made to order"}</td></tr>' for s in STONES)
+    colours = {}
+    for s in STONES: colours.setdefault(STONE_MORE[s["k"]]["colour"], []).append(s)
+    by_col = "".join(f'<li><b>{esc(c)}:</b> ' + ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in ss) + "</li>" for c, ss in colours.items())
+    faqs = [("Which semi-precious stone is best for everyday wear?", "Harder stones wear best: amethyst, rose quartz, citrine, clear quartz and tiger's eye (all 7 on the Mohs scale), garnet and green aventurine. Turquoise, lapis lazuli and pearl are softer, so they suit earrings and necklaces or a little extra care."),
+            ("Which stone should I choose as a gift?", "Start with her birth month, a meaning that suits the moment (rose quartz for love, amethyst for calm, citrine for a fresh start) or simply her favourite colour. If you're unsure, the {finder} picks three ideas for you."),
+            ("Are all these stones available?", f"Yes. Drishty makes every piece to order, usually the same day you order, and it is dispatched within 2 days. Prices start at {rupee(min(stone_from(s) for s in STONES))} for natural stone.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Stone guide</span><h1>Compare semi-precious stones: colour, hardness, meaning and price</h1>
+<p class="lede">Every stone we work with side by side, so you can choose by colour, by how much wear it will take, by birth month or by meaning. Prices are what a piece costs at Colorblot, made by hand in {SITE['city']}.</p>{stone_subnav(pg)}</div>
+<style>.cmp th,.cmp td{{padding:.6rem .7rem;vertical-align:top}}.cmp .nw{{white-space:nowrap}}</style><section class="wrap" style="overflow-x:auto"><table class="spec cmp"><thead><tr><th>Stone</th><th>Colour</th><th>Mohs</th><th>Wear</th><th>Birthstone</th><th>Traditional meaning</th><th>From</th><th>Pieces</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="muted" style="margin-top:.6rem">Everyday: {WEAR_NOTE['Everyday'].lower()}. Gentle: {WEAR_NOTE['Gentle'].lower()}. Meanings are shared as tradition, not as health claims.</p></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Stones by colour</h2><ul class="tips">{by_col}</ul></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"ItemList","name":"Semi-precious stones compared","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu("stones/"+s["k"]+"/"),"name":s["n"]} for i,s in enumerate(STONES)]}]
+    write(pg, layout(pg, "Compare semi-precious stones: hardness, meaning & price | Colorblot",
+        f"{len(STONES)} stones compared: amethyst, rose quartz, moonstone, black onyx, labradorite, jade, turquoise, pearl and more, by colour, hardness, meaning and price.", body, "wisteria", ld))
+
+    # by meaning
+    pg = Page("stones/by-meaning/"); crumbs = [("Home",""),("Stones","stones/"),("By meaning", pg.path)]
+    secs = ""
+    for k, name, keys, intro in MEANING_GROUPS:
+        ss = [STONE_BY_K[x] for x in keys]
+        items = [p for p in CATALOG if any(s in p["stones"] for s in ss)][:4]
+        secs += f'''<section class="wrap" id="{k}"><span class="eyebrow">Traditionally</span><h2 style="font-size:1.6rem">{esc(name)}</h2><p>{esc(intro)}</p>
+<ul class="tips">{"".join(f'<li><a href="{pg.href("stones/"+s["k"]+"/")}"><b>{s["n"]}</b></a>: {esc(s["mean"].lower())}. From {rupee(stone_from(s))}.</li>' for s in ss)}</ul>{grid(pg, items) if items else ""}</section>'''
+    faqs = [("Which stone is for love?", "Rose quartz is the stone most associated with love, with garnet for passion and pearl for grace and devotion."),
+            ("Which stone is for calm?", "Amethyst is traditionally the stone of calm and clarity, and pearl of calm and grace."),
+            ("Which stone is for protection?", "Turquoise has been worn as a protective talisman for thousands of years, and tiger's eye for courage and grounding."),
+            ("Do stones really have healing powers?", "We share these meanings as tradition and as a thoughtful way to choose a gift. They are not medical or health claims, and no stone replaces a doctor.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Stone guide</span><h1>Choose a stone by its meaning</h1>
+<p class="lede">People have given stones meanings for centuries: rose quartz for love, amethyst for calm, turquoise for protection. Here they are grouped by intention, with the handmade pieces we make in each. We share them as tradition, never as health claims.</p>{stone_subnav(pg)}</div>{secs}
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
+    write(pg, layout(pg, "Gemstone meanings: stones for love, calm, protection & luck | Colorblot",
+        "Choose a stone by meaning: rose quartz for love, amethyst for calm, turquoise for protection, citrine for abundance. Handmade stone jewellery from Bengaluru.", body, "wisteria", [crumbs_ld(crumbs), faq_ld(faqs)]))
+
+    # glossary
+    pg = Page("stones/glossary/"); crumbs = [("Home",""),("Stones","stones/"),("Glossary", pg.path)]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Stone guide</span><h1>Gemstone jewellery glossary</h1>
+<p class="lede">The words you'll meet when buying stone and bead jewellery, explained simply: semi-precious, dyed, stabilised, chips, baroque pearls and more.</p>{stone_subnav(pg)}</div>
+<section class="wrap prose"><dl>{"".join(f'<dt id="{slugify(t)}"><b>{esc(t)}</b></dt><dd style="margin:0 0 1rem">{esc(d)}</dd>' for t, d in GLOSSARY)}</dl></section>'''
+    ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"DefinedTermSet","name":"Gemstone jewellery glossary","url":absu(pg.path),
+          "hasDefinedTerm":[{"@type":"DefinedTerm","name":t,"description":d,"url":absu(pg.path)+"#"+slugify(t)} for t, d in GLOSSARY]}]
+    write(pg, layout(pg, "Gemstone jewellery glossary: semi-precious, dyed, stabilised & more | Colorblot",
+        "Simple definitions of the words used in stone and bead jewellery: semi-precious, natural, dyed, stabilised, howlite, opalite, baroque pearl, chips and more.", body, "wisteria", ld))
+
+    # buying guide
+    pg = Page("stones/buying-guide/"); crumbs = [("Home",""),("Stones","stones/"),("Buying guide", pg.path)]
+    per = "".join(f'<details><summary>{s["n"]}</summary><div class="ans"><p>{esc(STONE_MORE[s["k"]]["fake"])}</p><p class="muted">{esc(STONE_MORE[s["k"]]["treat"])} <a href="{pg.href("stones/"+s["k"]+"/")}">More about {s["n"].lower()}</a>.</p></div></details>' for s in STONES)
+    faqs = [("How can I tell if a gemstone bracelet is real?", "Look for small differences in colour between beads, tiny natural marks inside the stone, a cool feel on the skin and a weight that feels right. Perfectly identical, glossy beads at a very low price are often glass. For certainty, only a gemmologist's test is definitive."),
+            ("Is semi-precious jewellery worth buying?", "Yes, if you know what you're paying for. Natural stones last for years with simple care, and good handmade pieces cost far less than precious gems. Ask the seller exactly what each piece is made of."),
+            ("Are Colorblot's stones real?", "Yes. Our stone pieces use natural gemstone beads and freshwater pearls, sometimes mixed with glass beads for colour and sparkle. Each piece page lists its exact materials, and pieces made only of glass say so."),
+            ("Can I buy semi-precious stone jewellery online safely?", f"Buy from sellers who name every material, show real photos and explain returns. We make each piece by hand in {SITE['city']}, send a photo of custom pieces before they ship and replace anything that arrives damaged.")]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="page-head wrap"><span class="eyebrow">Buying guide</span><h1>How to buy real semi-precious stone jewellery (and spot fakes)</h1>
+<p class="lede">What to look for, what to ask and which stones suit everyday wear — the same advice we give our own customers.</p>
+<p class="muted">From the Colorblot studio, {SITE['city']} · Updated {TODAY_IST}</p>{stone_subnav(pg)}</div>
+<section class="wrap prose">{"".join(f"<h2>{i+1}. {esc(h)}</h2><p>{esc(t)}</p>" for i, (h, t) in enumerate(BUYING_GUIDE))}</section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Real or imitation? Stone by stone</h2><div class="faq">{per}</div>
+<p class="muted" style="margin-top:.6rem">These are everyday signs, not lab tests. Only a gemmologist can say for certain what a stone is.</p></section>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
+<section class="wrap"><p><a class="btn btn-primary" href="{pg.href('semi-precious-stone-jewellery/')}">See our stone jewellery</a> <a class="btn btn-ghost" href="{pg.href('stones/compare/')}">Compare stones</a></p></section>'''
+    ld = [crumbs_ld(crumbs), faq_ld(faqs), {"@context":"https://schema.org","@type":"Article","headline":"How to buy real semi-precious stone jewellery (and spot fakes)","url":absu(pg.path),
+          "author":{"@id":ORG_ID},"publisher":{"@id":ORG_ID},"dateModified":str(TODAY_IST),"about":[{"@type":"Thing","name":s["n"],"sameAs":STONE_MORE[s["k"]]["wiki"]} for s in STONES]}]
+    write(pg, layout(pg, "How to buy real gemstone jewellery and spot fakes | Colorblot",
+        "How to tell real amethyst, turquoise, rose quartz, lapis and pearl from glass and dyed imitations, which stones suit everyday wear, and what to ask a seller.", body, "wisteria", ld))
 
 def build_morse():
     p = next(x for x in CATALOG if x["code"] == "CB-B07")
@@ -1091,7 +1356,7 @@ def build_design():
 
 def design_data(pg):
     """the data design.js needs: stones, price grid, custom-pricing rules, shipping"""
-    stones = [{k: s[k] for k in ("k","n","hex","tier","mean")} for s in STONES] + DESIGN_ONLY
+    stones = [dict({k: s[k] for k in ("k","n","hex","tier","mean")}, pct=band_pct(s)) for s in STONES] + DESIGN_ONLY
     grid_prices = {}
     for r in PRICES: grid_prices.setdefault(r["type"], {})[r["tier"]] = r["price"]
     ship = {"fee": SITE["shipping_fee"], "free_above": SITE["free_shipping_over"], "pickup": CUSTOM.get("pickup", "Pick up in Bengaluru"), "time": SITE["shipping_time"]}
@@ -1672,11 +1937,12 @@ Key facts:
 - Hours: {SITE.get('hours_display','')}
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
+- Availability: every piece in the catalogue is made to order and can usually be made the same day; dispatched within 2 days.
 - How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout: you tap "Order on WhatsApp" on a piece, we confirm the price and delivery in the chat, and for custom pieces we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
 - Reviews: Google {SITE.get('google_profile','')}
 - Instagram: https://instagram.com/{IG}
 - Signature piece: personalised Morse code bracelet that spells a word: {_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stone, {_R(MORSE_PEARL)} in freshwater pearl, {_R(MORSE_STERLING)}+ on sterling silver; a matching pair from {_R(morse_pair(MORSE_FROM))} for both.
-- Stones used: {", ".join(STONE_NAMES)}. Stone meanings are shared as tradition, never as health claims.
+- Stones used: {", ".join(STONE_NAMES)}. Also made to order in: {", ".join(x["n"] for x in STONES if x["n"] not in STONE_NAMES)}. Stone meanings are shared as tradition, never as health claims.
 - Also: chenille wire flower bouquets that never wilt ({_R(STEM_LO)}–{BOUQUET:,}) and a kids' flower-making workshop in Bengaluru (ages 8–18, {_R(WORKSHOP)}){('. Next sessions: ' + '; '.join(ws_when(w) for w in upcoming_workshops()[:4])) if upcoming_workshops() else ', dates on WhatsApp'}.
 - History: {SITE.get('earlier_company','')}
 - Last updated: {TODAY_IST}
@@ -1696,6 +1962,10 @@ Key facts:
 
 ## Guides
 - [Stones and their meanings]({absu('stones/')}): traditional meanings, birthstones and care
+- [Compare stones]({absu('stones/compare/')}): colour, hardness, birthstone, meaning and price for every stone
+- [Stones by meaning]({absu('stones/by-meaning/')}): love, calm, protection, confidence, luck
+- [Buying guide: real vs fake]({absu('stones/buying-guide/')}): how to spot imitations and which stones suit everyday wear
+- [Gemstone glossary]({absu('stones/glossary/')})
 - [Gift guide]({absu('gifts/')}): by occasion and budget
 - [Gift finder]({absu('gift-finder/')}): a few questions, then three handmade ideas with prices
 {chr(10).join(f'- [Gifts for {g["noun"].replace("your ", "")}]({absu("gifts/" + g["slug"] + "/")})' for g in GIFT_PAGES)}
@@ -1781,22 +2051,22 @@ def build_feeds():
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
-            short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
+            ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + (" > " + ", ".join(st["n"] for st in p["stones"]) if p["stones"] else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     for fl in FLOWERS:
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
         rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
-            target_countries=["IN"], store_country="IN", is_eligible_search=True, cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
+            target_countries=["IN"], store_country="IN", is_eligible_search=True, ptype="Flowers > Chenille wire flowers", cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
-    cols = ["id","title","description","link","image_link","additional_image_link","availability","price","brand","condition","google_product_category","material","color","identifier_exists","shipping"]
+    cols = ["id","title","description","link","image_link","additional_image_link","availability","price","brand","condition","google_product_category","material","color","identifier_exists","shipping","product_type"]
     clean = lambda v: str(v).replace("\t", " ").replace("\n", " ")
     with open(os.path.join(DIST, "feeds", "google-products.tsv"), "w") as f:
         f.write("\t".join(cols) + "\n")
         for r in rows:
-            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR"]
+            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR", r["ptype"]]
             f.write("\t".join(clean(v) for v in vals) + "\n")
     # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
     # Connected to the WhatsApp Business app, it keeps the WhatsApp catalogue in step with the website: short titles, as WhatsApp shows them.
@@ -1815,7 +2085,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_birthstones(); build_translator(); build_stones(); build_landing_pages()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
