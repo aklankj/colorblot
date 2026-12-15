@@ -16,6 +16,8 @@ This repo is connected to the Cloudflare Worker `green-shape-caac` (Workers Buil
 - Photos: `src/img/s/440/` and `src/img/s/800/` hold smaller copies used in srcset. After adding photos run `python3 tools/img_variants.py` and commit `src/img/s/` (the build also makes them when Pillow is installed; without them a page just uses the full photo).
 - WhatsApp catalogue: `feeds/meta-products.csv` (every priced piece and flower, built from the same data as the site). In Meta Commerce Manager add it as a scheduled data feed (daily) at https://colorblot.store/feeds/meta-products.csv, then connect that catalogue to the WhatsApp Business app, and the WhatsApp catalogue follows the website.
 - IndexNow: after each push, `.github/workflows/indexnow.yml` waits for the deploy and sends the sitemap to Bing, Yandex, Seznam and Naver. The key is `indexnow_key` in `site.json` (published at `/<key>.txt`).
+- Workshop dates: add real sessions to `workshop_dates` in `site.json` (date, start, end, seats). They show on /workshops/, in llms.txt, and as event markup so ChatGPT and Google can answer "kids' workshop this Sunday" questions. Past dates drop off at the next build.
+- Store facts for AI answers: hours (`hours`, `hours_display`), postcode, and the note on the earlier company (`earlier_company`) feed the structured data, About, FAQ and llms.txt. Keep them identical to Google, Apple, Bing and Justdial.
 - Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
 
 This folder rebuilds colorblot.store as 61 plain HTML pages so that Google, Bing, ChatGPT, Claude, Perplexity and Gemini can read the whole catalogue without running JavaScript.

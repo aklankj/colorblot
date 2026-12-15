@@ -222,6 +222,8 @@ def faq_core():
      ("Do you run workshops?", "Yes — a kids' flower-making workshop in Bengaluru for ages 8–18, " + _R(WORKSHOP) + " per child with all materials included. <a href=\"{workshops}\">Workshop details</a>."),
      ("When do new pieces come out?", SITE["drop_schedule"] + f" Follow <a href=\"https://instagram.com/{IG}\">@{IG}</a> to see them first."),
     ]
+    if SITE.get("hours_display"): out.append(("When are you open?", SITE["hours_display"] + " Message us on WhatsApp any time and we'll reply in those hours."))
+    if SITE.get("earlier_company"): out.append(("Is Colorblot connected to Colorblot Art Services LLP?", "Yes. " + SITE["earlier_company"]))
     if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"]))
     if SITE.get("shipping_cost"): out.append(("How much is shipping?", SITE["shipping_cost"]))
     if SITE.get("payment_methods"): out.append(("How can I pay?", SITE["payment_methods"]))
@@ -336,11 +338,16 @@ SHIPPING = {"@type":"OfferShippingDetails",
         "handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":2,"unitCode":"DAY"},
         "transitTime":{"@type":"QuantitativeValue","minValue":3,"maxValue":7,"unitCode":"DAY"}}}
 def org_ld():
-    d = {"@context":"https://schema.org","@type":["OnlineStore","Organization"],"@id":ORG_ID,"name":SITE["name"],
+    d = {"@context":"https://schema.org","@type":["OnlineStore","JewelryStore"],"@id":ORG_ID,"name":SITE["name"],
       "url":BASE + "/","logo":absu("logo-mark.svg"),"image":img_abs(HERO_IMG),
       "description":ONE_PARAGRAPH,"slogan":SITE["tagline"],"foundingDate":SITE["founded"],
       "founder":[{"@type":"Person","name":"Drishty Vashishtha","alternateName":"Drishty","jobTitle":"Founder and maker","sameAs":[SITE["founder_linkedin"]] if SITE.get("founder_linkedin") else []},{"@type":"Person","name":"Aklank","jobTitle":"Co-founder"}],
-      "address":{"@type":"PostalAddress","addressLocality":SITE["city"],"addressRegion":SITE["region"],"addressCountry":SITE["country"]},
+      "address":{k: v for k, v in {"@type":"PostalAddress","streetAddress":SITE.get("locality_detail",""),"addressLocality":SITE["city"],"addressRegion":SITE["region"],"postalCode":SITE.get("postal_code",""),"addressCountry":SITE["country"]}.items() if v},
+      "telephone":"+" + WA,
+      "openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":h["days"],"opens":h["opens"],"closes":h["closes"]} for h in SITE.get("hours", [])],
+      **({"hasMap":SITE["google_profile"]} if SITE.get("google_profile") else {}),
+      **({"paymentAccepted":SITE["payment_methods"]} if SITE.get("payment_methods") else {}),
+      "currenciesAccepted":"INR",
       "areaServed":{"@type":"Country","name":"India"},
       "contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+" + WA,"availableLanguage":["English","Hindi"],"url":f"https://wa.me/{WA}"},
       "sameAs":[f"https://instagram.com/{IG}"] + [SITE[k] for k in ("facebook","linkedin_company","google_profile") if SITE.get(k)],
@@ -1337,8 +1344,24 @@ def build_flower_pages():
             f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. Order on WhatsApp; ships across India."[:165], body, "kiln",
             [flower_ld(f, pg), crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
 
+def upcoming_workshops():
+    """Scheduled sessions from site.json, today (India time) or later, soonest first."""
+    out = []
+    for w in SITE.get("workshop_dates", []):
+        if w.get("date", "") >= TODAY_IST: out.append(w)
+    return sorted(out, key=lambda w: (w["date"], w.get("start", "")))
+
+def ws_when(w):
+    d = datetime.date.fromisoformat(w["date"])
+    t = lambda s: datetime.datetime.strptime(s, "%H:%M").strftime("%-I:%M%p").replace(":00", "").lower()
+    s = d.strftime("%A %-d %B %Y")
+    if w.get("start"): s += ", " + t(w["start"]) + (("–" + t(w["end"])) if w.get("end") else "")
+    return s
+
 def build_workshops():
     pg = Page("workshops/")
+    sessions = upcoming_workshops()
+    next_when = (ws_when(sessions[0]) + (" (more dates below)" if len(sessions) > 1 else "")) if sessions else "Message us for the next date"
     crumbs = [("Home",""),("Workshops",pg.path)]
     faqs = [("Who is the workshop for?", "Children aged 8 to 18. We use a glue gun for some steps, so we keep it to 8 and up, and we supervise closely."),
             ("When and where is it?", f"At our home studio in {SITE['city']} ({SITE['area']}). Message us on WhatsApp and we'll tell you when the next session is. We share the exact address after you book."),
@@ -1347,19 +1370,41 @@ def build_workshops():
             ("How many children per class?", "Very few — we keep batches small so every child gets help."),
             ("How do I book?", "Message us on WhatsApp with your child's name and age. We'll let you know the next session with space."),
             ("Do you run classes for adults?", "We're planning adult sessions. Message us on WhatsApp to be told when the first one is scheduled.")]
+    sessions_html = ""
+    if sessions:
+        rows = "".join(f'<tr><th>{esc(ws_when(w))}</th><td>{esc(w.get("level") or "Beginner")} · {_R(w.get("price") or WORKSHOP)} per child' + (f' · {int(w["seats"])} spots' if w.get("seats") else "") + '</td></tr>' for w in sessions)
+        sessions_html = f'''<section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Next sessions</h2>
+<table class="spec"><tbody>{rows}</tbody></table>
+<div class="cta">{wa_link("Hi Colorblot! I'd like to book a place at the kids' flower-making workshop on " + ws_when(sessions[0]) + ". Child's name and age: ", "Book a place on WhatsApp", "workshop")}</div></section>'''
+    if sessions:
+        faqs[1] = ("When and where is it?", f"The next session is on {ws_when(sessions[0])}, at our home studio in {SITE['city']} ({SITE['area']}). We share the exact address after you book.")
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Small batches · {SITE['city']}</span><h1>Kids' flower-making workshop</h1>
 <p class="lede">Screen time becomes skill time. Children learn to make chenille wire flowers with Drishty in a small, friendly home studio — and take every flower home.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="band">
   <img class="bimg" {img_attrs(pg, 'img/flowers/FL-WS.jpg', "(max-width: 800px) 100vw, 45vw")} alt="Drishty teaching children to make chenille wire flowers at a Colorblot workshop" style="aspect-ratio:4/3" loading="lazy">
   <div><table class="spec"><tbody>
-    <tr><th>Ages</th><td>8–18</td></tr><tr><th>Length</th><td>About two hours</td></tr><tr><th>When</th><td>Message us for the next date</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
+    <tr><th>Ages</th><td>8–18</td></tr><tr><th>Length</th><td>About two hours</td></tr><tr><th>When</th><td>{esc(next_when)}</td></tr><tr><th>Where</th><td>Home studio, {SITE['area']}, {SITE['city']} (address after booking)</td></tr>
     <tr><th>Price</th><td>{_R(WORKSHOP)} per child</td></tr><tr><th>Includes</th><td>All materials; children take their flowers home</td></tr><tr><th>Levels</th><td>Beginner and intermediate</td></tr><tr><th>Batch</th><td>Small — very limited spots</td></tr></tbody></table>
   <div class="cta">{wa_link("Hi Colorblot! I'd like to know when your next kids' flower-making workshop is. Child's name and age: ", "Ask about the next workshop", "workshop")}</div></div>
 </div></section>
+{sessions_html}
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Parents ask</h2>{faq_html(faqs, pg)}</section>
 {ig_section(pg, ig_posts("workshop"), "From our Sunday workshops", "A look inside the studio on a Sunday.")}'''
-    # No Event markup: Google requires real dates. Add dated EducationEvents here once workshops are scheduled.
+    # Event markup only for real, scheduled dates (site.json > workshop_dates).
+    def ws_iso(w, key, fallback):
+        return w["date"] + "T" + (w.get(key) or fallback) + ":00+05:30"
+    events = [{"@context":"https://schema.org","@type":"EducationEvent",
+        "name":"Kids' chenille flower-making workshop — " + (w.get("level") or "Beginner"),
+        "description":"Children aged 8–18 learn to make chenille wire flowers with Drishty in a small batch, and take them home. All materials included.",
+        "startDate":ws_iso(w, "start", "11:00"),"endDate":ws_iso(w, "end", "13:00"),
+        "eventStatus":"https://schema.org/EventScheduled","eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode",
+        "location":{"@type":"Place","name":f"Colorblot home studio, {SITE['area']}","address":{k: v for k, v in {"@type":"PostalAddress","addressLocality":SITE["city"],"addressRegion":SITE["region"],"postalCode":SITE.get("postal_code",""),"addressCountry":SITE["country"]}.items() if v}},
+        "image":img_abs("img/flowers/FL-WS.jpg"),"organizer":{"@id":ORG_ID},"performer":{"@type":"Person","name":"Drishty Vashishtha"},
+        "typicalAgeRange":"8-18","educationalLevel":w.get("level") or "Beginner",
+        "offers":{"@type":"Offer","price":w.get("price") or WORKSHOP,"priceCurrency":"INR","url":absu(pg.path),
+                  "availability":"https://schema.org/InStock" if w.get("seats", 1) else "https://schema.org/SoldOut","validFrom":TODAY_IST},
+        **({"maximumAttendeeCapacity":int(w["seats"])} if w.get("seats") else {})} for w in sessions]
     service = {"@context":"https://schema.org","@type":"Service","name":"Kids' chenille flower-making workshop (Chenille Blooms)",
              "serviceType":"Kids' craft workshop",
              "description":"A two-hour, small-batch craft workshop where children aged 8–18 learn to make chenille wire flowers. All materials included; children take their flowers home. Dates are shared on WhatsApp.",
@@ -1367,7 +1412,7 @@ def build_workshops():
              "areaServed":{"@type":"City","name":SITE["city"]},"audience":{"@type":"PeopleAudience","suggestedMinAge":8,"suggestedMaxAge":18},
              "offers":{"@type":"Offer","price":WORKSHOP,"priceCurrency":"INR","url":absu(pg.path)}}
     write(pg, layout(pg, f"Kids' flower-making workshop in Bengaluru, {_R(WORKSHOP)} | Colorblot",
-        f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)], og_img="img/flowers/FL-WS.jpg", scripts=IG_EMBED_JS if ig_posts("workshop") else ""))
+        f"Screen-free craft class in Bellandur, Bengaluru: kids 8–18 make chenille wire flowers, {_R(WORKSHOP)} with all materials. Ask on WhatsApp for the next date.", body, "kiln", [service, crumbs_ld(crumbs), faq_ld(faqs)] + events, og_img="img/flowers/FL-WS.jpg", scripts=IG_EMBED_JS if ig_posts("workshop") else ""))
 
 def build_about():
     pg = Page("about/")
@@ -1386,11 +1431,14 @@ def build_about():
 <tr><th>Delivery</th><td>{esc(SITE['shipping_time'])} {esc(SITE['shipping_cost'])}</td></tr>
 <tr><th>Returns</th><td>No returns on custom pieces; damaged pieces are replaced free. <a href="{pg.href('shipping-returns/')}">Details</a></td></tr>
 <tr><th>New pieces</th><td>{esc(SITE['drop_schedule'])}</td></tr>
+{('<tr><th>Hours</th><td>' + esc(SITE['hours_display']) + '</td></tr>') if SITE.get('hours_display') else ''}
+<tr><th>Reviews</th><td>{('<a href="' + SITE['google_profile'] + '">Read our Google reviews</a> or <a href="' + SITE['google_review'] + '">leave one</a>') if SITE.get('google_review') else 'Ask us on WhatsApp for recent buyers'}</td></tr>
 <tr><th>Find us</th><td><a href="https://instagram.com/{IG}" rel="me">Instagram @{IG}</a>{(' · <a href="' + SITE['google_profile'] + '">Google</a>') if SITE.get('google_profile') else ''}</td></tr>
 </tbody></table>
 <h2>How it started</h2>
 <p>Colorblot began with flowers. Drishty started shaping chenille wire into roses and lilies as a hobby — two to four hours a flower — and friends kept saying “sell these”. So we did, and started teaching kids to make them.</p>
 <p>Then came the jewellery. Drishty made a few stone and bead pieces to wear herself. Aklank nudged her to put them out at our society, the response was lovely, and women started coming home to have pieces made. Today jewellery is most of what we make.</p>
+{('<p>' + esc(SITE['earlier_company']) + '</p>') if SITE.get('earlier_company') else ''}
 <h2>Who does what</h2>
 <p><b>Drishty</b> is the maker. She designs and strings every piece by hand, chooses the stones, and teaches the workshops.</p>
 <p><b>Aklank</b> does everything else — photographs the pieces, writes, answers WhatsApp and packs the orders.</p>
@@ -1471,14 +1519,18 @@ def build_machine_files():
 > {ONE_PARAGRAPH}
 
 Key facts:
-- Location: {SITE['area']}, {SITE['city']}, {SITE['region']}, India (home studio). Ships across India.
+- Location: {SITE['area']}, {SITE['city']}, {SITE['region']} {SITE.get('postal_code','')}, India (home studio). Ships across India.
+- Hours: {SITE.get('hours_display','')}
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
-- How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout.
+- How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout: you tap "Order on WhatsApp" on a piece, we confirm the price and delivery in the chat, and for custom pieces we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
+- Reviews: Google {SITE.get('google_profile','')}
 - Instagram: https://instagram.com/{IG}
-- Signature piece: personalised Morse code bracelet that spells a word (from {_R(MORSE_FROM)}).
+- Signature piece: personalised Morse code bracelet that spells a word: {_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stone, {_R(MORSE_PEARL)} in freshwater pearl, {_R(MORSE_STERLING)}+ on sterling silver; a matching pair from {_R(morse_pair(MORSE_FROM))} for both.
 - Stones used: {", ".join(STONE_NAMES)}. Stone meanings are shared as tradition, never as health claims.
-- Also: chenille wire flower bouquets that never wilt ({_R(STEM_LO)}–{BOUQUET:,}) and a kids' flower-making workshop in Bengaluru (ages 8–18, {_R(WORKSHOP)}).
+- Also: chenille wire flower bouquets that never wilt ({_R(STEM_LO)}–{BOUQUET:,}) and a kids' flower-making workshop in Bengaluru (ages 8–18, {_R(WORKSHOP)}){('. Next sessions: ' + '; '.join(ws_when(w) for w in upcoming_workshops()[:4])) if upcoming_workshops() else ', dates on WhatsApp'}.
+- History: {SITE.get('earlier_company','')}
+- Last updated: {TODAY_IST}
 - {SITE['drop_schedule']}
 
 ## Shop
@@ -1494,7 +1546,7 @@ Key facts:
 - [Stones and their meanings]({absu('stones/')}): traditional meanings, birthstones and care
 - [Gift guide]({absu('gifts/')}): by occasion and budget
 - [Gift finder]({absu('gift-finder/')}): a few questions, then three handmade ideas with prices
-{chr(10).join(f'- [Gifts {g["short"].lower()}]({absu("gifts/" + g["slug"] + "/")})' for g in GIFT_PAGES)}
+{chr(10).join(f'- [Gifts for {g["noun"].replace("your ", "")}]({absu("gifts/" + g["slug"] + "/")})' for g in GIFT_PAGES)}
 - [Birthstones by month]({absu('birthstones/')}): the birthstone for each month and what we make with it
 - [Morse code translator]({absu('morse-code-translator/')}): any word as dots, dashes and beads
 - [Chenille flowers]({absu('flowers/')})
