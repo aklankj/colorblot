@@ -415,7 +415,8 @@ def crumbs_html(pg, items):
 def faq_html(items, pg):
     links = dict(design=pg.href("design-your-piece/"), morse=pg.href("morse-code-bracelet/"), stones=pg.href("stones/"),
                  flowers=pg.href("flowers/"), workshops=pg.href("workshops/"),
-                 forhim=pg.href("gifts/for-husband/"), under500=pg.href("journal/jewellery-gifts-under-500/"))
+                 forhim=pg.href("gifts/for-husband/"), under500=pg.href("journal/jewellery-gifts-under-500/"),
+                 gifts=pg.href("gifts/"), finder=pg.href("gift-finder/"))
     out = []
     for q,a in items:
         out.append(f'<details><summary>{esc(q)}</summary><div class="ans">{a.format(**links)}</div></details>')
@@ -425,7 +426,8 @@ def fill_links(items):
     pg = Page("")
     links = dict(design=absu("design-your-piece/"), morse=absu("morse-code-bracelet/"), stones=absu("stones/"),
                  flowers=absu("flowers/"), workshops=absu("workshops/"),
-                 forhim=absu("gifts/for-husband/"), under500=absu("journal/jewellery-gifts-under-500/"))
+                 forhim=absu("gifts/for-husband/"), under500=absu("journal/jewellery-gifts-under-500/"),
+                 gifts=absu("gifts/"), finder=absu("gift-finder/"))
     return [(q, a.format(**links)) for q,a in items]
 
 NAV = [("Jewellery","jewellery/"),("Stones","stones/"),("Morse bracelet","morse-code-bracelet/"),("Design yours","design-your-piece/"),
@@ -747,6 +749,33 @@ def build_instagram():
         f"All {len(IGPOSTS)} Colorblot Instagram posts in one place: handmade jewellery, chenille bouquets, lotus lamps and the kids' workshop. Order any of them on WhatsApp.",
         body, "dusk", ld, scripts=IG_EMBED_JS))
 
+def product_faqs(p):
+    """Questions buyers (and AI assistants) ask about one piece, answered from real catalogue facts."""
+    out = []
+    if p["num"]:
+        fee = 0 if p["num"] > SITE["free_shipping_over"] else SITE["shipping_fee"]
+        out.append((f"How much is the {p['title']} delivered?",
+            f"{rupee(p['num'])} for the piece" + (f" plus {rupee(fee)} shipping, so {rupee(p['num'] + fee)} delivered anywhere in India." if fee else ", with free shipping anywhere in India.")
+            + f" You can also pick it up free in {SITE['area']}, Bengaluru."))
+    else:
+        out.append((f"How much is the {p['title']}?", "Pearl and one-off pieces are priced on WhatsApp, because the pearls vary. Send us the piece code " + p["code"] + " and we'll reply with the price."))
+    out.append(("How long will it take to reach me?", f"{SITE['making_time']} {SITE.get('shipping_time','')}".strip()))
+    tier = p.get("tier")
+    if tier == "Glass" and "glass" in p["material"].lower() and not p["stones"]:
+        out.append(("Is it made of real stone?", f"No, this piece is made with glass beads, which is why it costs {p['price_text']}. If you'd like the same style in a natural stone such as amethyst, rose quartz or turquoise, ask us on WhatsApp or <a href=\"{{design}}\">design your own version</a>."))
+    elif tier == "Pearl":
+        out.append(("Are the pearls real?", "Yes. We use real freshwater pearls, so each one is a slightly different shape and lustre. Keep pearls away from perfume and water, and wipe them with a soft cloth after wearing."))
+    if "opalite" in p["material"].lower():
+        out.append(("What is opalite?", "Opalite is a man-made glass with a soft, milky glow that shifts from blue to gold in the light. It isn't a natural stone, and we say so because it's easy to confuse with opal."))
+    for s in p["stones"][:2]:
+        out.append((f"What does {s['n'].lower()} mean?", f"{s['about']} Traditionally it stands for {s['mean'].lower()}. We share meanings as tradition, not as health claims."))
+        out.append((f"How do I care for {s['n'].lower()} jewellery?", s["care"]))
+    if p["cat"] == "Bracelet":
+        out.append(("What size will it be?", "We make it to your wrist size, from 11 cm for kids to 21 cm. Wrap a strip of paper round the wrist, measure it, and tell us the number when you order."))
+    out.append(("Can I get it in another colour or stone?", "Yes. Every piece is made by hand, so Drishty can make this style in another stone, colour or length. <a href=\"{design}\">Design your own version</a> or just ask on WhatsApp."))
+    out.append(("Is it a good gift?", f"Yes, and we can add a gift box and a handwritten note. For more ideas, see our <a href=\"{{gifts}}\">gift guide</a> or try the <a href=\"{{finder}}\">gift finder</a>."))
+    return out
+
 def build_products():
     for p in CATALOG:
         if p["code"] == "CB-B07": continue
@@ -760,6 +789,7 @@ def build_products():
         related = [q for q in CATALOG if q is not p and (q["cat"] == p["cat"] or set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))]
         related.sort(key=lambda q: (-(len(set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))), q["cat"] != p["cat"]))
         crumbs = [("Home",""),("Jewellery","jewellery/"),(cat_label,"jewellery/"+cat_slug+"/"),(p["title"],p["path"])]
+        pfaqs = product_faqs(p)
         body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, imgs[0], "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(p['title'])} — handmade {p['cat'].lower()} by Colorblot" width="900" height="900"><div class="thumbs">{thumbs}</div></div>
@@ -787,12 +817,13 @@ def build_products():
     {('<p class="note">In our journal: ' + " · ".join(f'<a href="{pg.href(path)}">{esc(t)}</a>' for t, path in guides_for(p["code"])) + "</p>") if guides_for(p["code"]) else ""}
   </div>
 </div>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Good to know</h2>{faq_html(pfaqs, pg)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">You may also like</span><h2>More like this</h2></div></div>{grid(pg, related[:4])}</section>'''
-        ld = [product_ld(p), crumbs_ld(crumbs)]
+        ld = [product_ld(p), crumbs_ld(crumbs), faq_ld(fill_links(pfaqs))]
         mat = p['material'].replace(' & ',' and ')
         desc = f"{p['title']} in {mat[0].lower()+mat[1:]}, made by hand in Bengaluru. {p['price_text']}. Order on WhatsApp; ships across India."
         if len(desc) > 160: desc = f"{p['title']}, made by hand in Bengaluru. {p['price_text']}. Order on WhatsApp; ships across India."
-        write(pg, layout(pg, f"{p['title']} — handmade {p['cat'].lower()} | Colorblot", desc, body, "dusk", ld, og_img=imgs[0], og_type="product"))
+        write(pg, layout(pg, f"{p['title']}" + (f", {p['price_text']}" if p['num'] else "") + f" — handmade in Bengaluru | Colorblot", desc, body, "dusk", ld, og_img=imgs[0], og_type="product"))
 
 def build_stones():
     pg = Page("stones/")
@@ -1610,7 +1641,7 @@ def copy_assets():
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):
         shutil.copytree(os.path.join(SRC, "img"), os.path.join(DIST, "img"), dirs_exist_ok=True)
-    open(os.path.join(DIST, "catalog.js"), "w").write("window.CB_DATA=" + json.dumps(CATALOG_LIVE_JSON, ensure_ascii=False) + ";")  # keeps old links working; scheduled pieces left out
+    open(os.path.join(DIST, "catalog.js"), "w").write("window.CB_DATA=" + json.dumps([dict(x, price=next((p["num"] for p in CATALOG if p["code"] == x["code"]), x["price"])) for x in CATALOG_LIVE_JSON], ensure_ascii=False) + ";")  # keeps old links working; scheduled pieces left out
     needed = {i for p in CATALOG for i in [p["thumb"]] + p["imgs"]} | {flower_img(f["img"]) for f in FLOWERS} | {"img/flowers/FL-WS.jpg"}
     missing = sorted(i for i in needed if not os.path.exists(os.path.join(SRC, i)))
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
