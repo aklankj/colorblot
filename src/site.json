@@ -11,6 +11,23 @@
   "area": "Bellandur",
   "region": "Karnataka",
   "country": "IN",
+  "postal_code": "560102",
+  "locality_detail": "Ibbalur, near Ibbalur Lake",
+  "hours": [
+    {
+      "days": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+      ],
+      "opens": "10:00",
+      "closes": "19:00"
+    }
+  ],
+  "hours_display": "Monday to Saturday, 10am to 7pm. Sundays are kept for workshops.",
   "founded": "2026",
   "drop_schedule": "New pieces drop on Fridays at 7pm.",
   "shipping_time": "Each piece is dispatched within 2 days of your order and reaches you in 3–7 working days anywhere in India.",
@@ -33,5 +50,8 @@
   "founder_linkedin": "https://www.linkedin.com/in/drishtyvashishtha07/",
   "google_review": "https://g.page/r/CY4l51xT22MuEBM/review",
   "google_profile": "https://g.page/r/CY4l51xT22MuEBM",
-  "linkedin_company": "https://www.linkedin.com/company/53244023/"
+  "linkedin_company": "https://www.linkedin.com/company/53244023/",
+  "_workshop_dates_readme": "Upcoming kids' workshop sessions. Each entry: {\"date\": \"2026-12-20\", \"start\": \"11:00\", \"end\": \"13:00\", \"seats\": 6, \"level\": \"Beginner\"}. Past dates drop off at build time. Filled dates show on /workshops/ and are marked up as events so ChatGPT and Google can show them for 'this Sunday' questions. Never add a date that isn't really scheduled.",
+  "workshop_dates": [],
+  "earlier_company": "Colorblot Art Services LLP, registered in Bengaluru in December 2019 by Drishty and Aklank for an online art platform, is the earlier business behind the name. The art platform has closed; since 2026 Colorblot is Drishty's handmade jewellery and chenille flower studio."
 }
