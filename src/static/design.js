@@ -598,6 +598,7 @@
     var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
     msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
+    payState(est === null ? null : est + ship, msg, {name: name, pinOk: sel.deliv === "pickup" || pinOk, word: !isMorse || ws.every(function(w){ return !!w; })});
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
@@ -626,6 +627,89 @@
       stones: STONES, birth: BIRTH, months: MONTHS, ship: SHIP
     };
     return;
+  }
+
+  /* ---------- pay by UPI, then send the order on WhatsApp ----------
+     A plain UPI link (upi://pay?pa=…&am=…&tn=…) to the UPI ID in site.json, no gateway. Phones get a button that opens
+     their UPI app; computers get a QR code of the same link. The order ref goes in the payment note and the WhatsApp
+     message so the two can be matched. Some apps refuse a pre-filled amount to a personal UPI ID, so the UPI ID and
+     amount can also be copied and paid by hand. */
+  var PAY = window.CB_PAY || {};
+  var REF = (function(){
+    var n = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; }, A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = "";
+    for (var i = 0; i < 3; i++) r += A.charAt(Math.floor(Math.random() * A.length));
+    return "CB" + p(n.getDate()) + p(n.getMonth() + 1) + r;
+  })();
+  var PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  var pay = {total: null, open: false, qrFor: "", showQr: !PHONE};
+  function upiLink(total){
+    return "upi://pay?pa=" + encodeURIComponent(PAY.upi).replace("%40", "@") + "&pn=" + encodeURIComponent(PAY.name || "Colorblot") +
+      "&am=" + total.toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Colorblot " + REF);
+  }
+  function needs(c){
+    if (!c.word) return ["Add the word for your piece first.", "#morseWord"];
+    if (!c.name) return ["Add your name under “About you” first.", "#cName"];
+    if (!c.pinOk) return ["Add your 6-digit pincode so we can ship it.", "#cPin"];
+    return null;
+  }
+  var lastCheck = null;
+  function payState(total, msg, check){
+    if (!$("#payWrap")) return;
+    lastCheck = check;
+    var can = !!PAY.upi && total !== null;
+    $("#payWrap").hidden = !can;
+    $("#designWa").className = can ? "btn btn-ghost" : "btn btn-wa";
+    $("#designWa").lastChild.textContent = can ? "Ask a question first: send my design" : "Send my design on WhatsApp";
+    $("#saveNote").textContent = can ? "Attach the picture in the chat if you like. The total includes shipping; you only pay once you're happy with the design." :
+      "Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.";
+    $("#totLab").textContent = can ? "Total to pay" : "Estimated total";
+    if (!can) { pay.open = false; return; }
+    pay.total = total;
+    $("#payBtn").textContent = "Order & pay " + rupee(total) + " by UPI";
+    var need = needs(check);
+    if (!need) $("#payNeed").hidden = true;
+    if (pay.open && need) pay.open = false;
+    $("#payBox").hidden = !pay.open;
+    $("#payBtn").hidden = pay.open;
+    $("#payAmt").textContent = rupee(total); $("#payRef").textContent = REF;
+    Array.prototype.forEach.call(document.querySelectorAll(".payAmt2"), function(e){ e.textContent = rupee(total); });
+    Array.prototype.forEach.call(document.querySelectorAll(".payRef2"), function(e){ e.textContent = REF; });
+    var link = upiLink(total);
+    $("#upiApp").href = link;
+    $("#upiApp").textContent = "Pay " + rupee(total) + " in my UPI app";
+    $("#upiApp").hidden = !PHONE;
+    $("#qrToggle").hidden = !PHONE || pay.showQr;
+    $("#upiQrWrap").hidden = !pay.showQr;
+    if (pay.open && pay.showQr) drawQr(link);
+    $("#paidWa").setAttribute("data-wa", msg.replace("Hi Colorblot! I've designed a piece on your website:",
+      "Hi Colorblot! I've designed a piece on your website and paid " + rupee(total) + " by UPI.\n• Order ref: " + REF +
+      "\n• Paid to: " + PAY.upi + "\n(I'm attaching the payment screenshot.)\n\nMy design:"));
+  }
+  function drawQr(link){
+    if (pay.qrFor === link) return;
+    if (!window.qrcode) {
+      if (!pay.loading) { pay.loading = true; var sc = document.createElement("script"); sc.src = PAY.qr; sc.onload = function(){ pay.loading = false; drawQr(upiLink(pay.total)); }; document.head.appendChild(sc); }
+      return;
+    }
+    var q = window.qrcode(0, "M"); q.addData(link); q.make();
+    $("#upiQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+    pay.qrFor = link;
+  }
+  if ($("#payBtn")) {
+    $("#payBtn").addEventListener("click", function(){
+      var need = needs(lastCheck || {});
+      if (need) { $("#payNeed").textContent = need[0]; $("#payNeed").hidden = false; var f = $(need[1]); if (f) { f.focus(); f.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
+      pay.open = true; render();
+    });
+    $("#qrToggle").addEventListener("click", function(){ pay.showQr = true; render(); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){
+      b.addEventListener("click", function(){
+        var t = b.getAttribute("data-copy") === "upi" ? PAY.upi : String(pay.total);
+        var done = function(){ var o = b.textContent; b.textContent = "Copied"; setTimeout(function(){ b.textContent = o; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ window.prompt("Copy this:", t); });
+        else window.prompt("Copy this:", t);
+      });
+    });
   }
 
   ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });

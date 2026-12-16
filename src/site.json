@@ -32,7 +32,9 @@
   "drop_schedule": "New pieces drop on Fridays at 7pm.",
   "shipping_time": "Each piece is dispatched within 2 days of your order and reaches you in 3–7 working days anywhere in India.",
   "shipping_cost": "Shipping is ₹150 anywhere in India, and free on orders above ₹1,500.",
-  "payment_methods": "",
+  "payment_methods": "UPI (any UPI app: Google Pay, PhonePe, Paytm, BHIM). On the Design your piece page you can pay by UPI straight away; for other pieces we share payment details on WhatsApp.",
+  "upi_id": "drishty0709@okhdfcbank",
+  "upi_name": "Colorblot",
   "returns_policy": "Custom pieces can't be returned, but we send you a photo of your finished piece for approval before it ships. If anything arrives damaged, message us on WhatsApp within 48 hours with a photo or unboxing video and we'll replace it free. Otherwise we don't offer returns or exchanges.",
   "making_time": "Most pieces take Drishty two to three hours to make by hand.",
   "analytics": {
