@@ -669,7 +669,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=7" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=8" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1317,7 +1317,7 @@ def build_design():
     crumbs = [("Home",""),("Design your piece",pg.path)]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Made for you</span><h1>Design your piece</h1>
-<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then send it to us on WhatsApp; we confirm the price before Drishty starts.</p>
+<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then pay by UPI and send your order on WhatsApp, or send us the design first if you'd like to ask something.</p>
 <p class="muted" style="margin-top:.6rem">Buying a gift and not sure where to start? <a href="{pg.href('gift-finder/')}">Answer 7 quick questions</a> and we'll suggest three ideas.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="studio"><div class="studio-grid">
   <div>
@@ -1342,10 +1342,16 @@ def build_design():
     <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
       <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
       <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
+      <label><span>Your WhatsApp number</span><input type="tel" id="cPhone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
       </div>
       <span class="lab" style="margin-top:1rem">Delivery</span><div class="opts" id="o-deliv"></div>
-      <label id="pinWrap" class="sz" style="margin-top:.6rem;max-width:14rem"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
+      <div id="addrWrap" class="addr">
+        <label class="sz"><span>Delivery address <span class="hint">— house / flat, street, area, landmark</span></span><textarea id="cAddr" rows="2" maxlength="240" autocomplete="street-address"></textarea></label>
+        <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
+        <label id="pinWrap" class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
+        <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="60" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label>
+        <p class="hint-line">Want it gift-wrapped? Add “Gift wrap” under Little extras.</p></div></div>
       <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
       <input type="text" id="ideaText" maxlength="120" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
   </div>
@@ -1353,16 +1359,33 @@ def build_design():
     <div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
     <div class="srow"><span class="k">Piece</span><span class="v" id="estAmt">—</span></div>
     <div class="srow"><span class="k">Shipping</span><span class="v" id="shipAmt">—</span></div>
-    <div class="est"><span>Estimated total</span><span class="amt" id="totAmt">—</span></div>
+    <div class="est"><span id="totLab">Estimated total</span><span class="amt" id="totAmt">—</span></div>
     <p class="muted" id="shipNote" style="font-size:.8rem;margin:.3rem 0 .8rem"></p>
+    <div id="payWrap" hidden>
+      <button type="button" class="btn btn-primary" id="payBtn" style="width:100%;justify-content:center">Confirm &amp; pay by UPI</button>
+      <p class="pay-need" id="payNeed" role="alert" hidden></p>
+      <div class="paybox" id="payBox" hidden>
+        <p class="pay-step"><span class="n">1</span><span>Pay <b id="payAmt"></b> <small>Order ref <b id="payRef"></b></small></span></p>
+        <a class="btn btn-primary" id="upiApp" href="#" style="width:100%;justify-content:center">Pay in my UPI app</a>
+        <div class="upi-qr" id="upiQrWrap"><div id="upiQr" aria-label="UPI QR code"></div><p class="muted">Scan with any UPI app: Google Pay, PhonePe, Paytm, BHIM or your bank's app.</p></div>
+        <button type="button" class="linkish" id="qrToggle" hidden>Show the QR code instead</button>
+        <div class="upi-id"><span class="muted">UPI ID</span> <b>{esc(SITE.get("upi_id", ""))}</b> <button type="button" class="copy" data-copy="upi">Copy</button></div>
+        <p class="muted pay-fine">If your app won't open the payment, pay <b class="payAmt2"></b> to this UPI ID and write <b class="payRef2"></b> in the note. <button type="button" class="linkish" data-copy="amt">Copy amount</button></p>
+        <p class="pay-step"><span class="n">2</span><span>Send us your order</span></p>
+        {wa_link("Hi Colorblot! I've paid for my design.", "I've paid: send my order on WhatsApp", "design-paid", extra='id="paidWa" style="width:100%;justify-content:center"')}
+        <p class="muted pay-fine">Attach the payment screenshot in the chat. We check the payment and reply with your dispatch date.</p>
+      </div>
+    </div>
     {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design on WhatsApp", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
     <p class="muted" id="nameHint" style="font-size:.8rem;margin:.5rem 0 0;text-align:center">Add your name under “About you” so we know who's asking.</p>
     <button type="button" class="btn btn-ghost" id="savePic" style="width:100%;justify-content:center;margin-top:.6rem">Save a picture of my design</button>
-    <p class="muted" style="font-size:.8rem;margin-top:.7rem;text-align:center">Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.</p></div></div>
+    <p class="muted" id="saveNote" style="font-size:.8rem;margin-top:.7rem;text-align:center">Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.</p></div></div>
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
-    scripts = f'<script>{design_data(pg)}</script><script src="{pg.asset("static/design.js")}?v=6" defer></script>'
+    pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
+           "alert_key": SITE.get("order_alert_key", "")}
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=8" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1617,7 +1640,7 @@ def build_translator():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=7" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=8" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
@@ -1950,7 +1973,7 @@ Key facts:
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
 - Availability: every piece is designed and made to order, one of a kind, with close attention to detail. Customers share their idea, colours or a photo on WhatsApp and we get back with a design and price.
-- How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). There is no online checkout: you tap "Order on WhatsApp" on a piece, we confirm the price and delivery in the chat, and for custom pieces we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
+- How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). Orders go through WhatsApp: you tap "Order on WhatsApp" on a piece and we confirm the price and delivery in the chat. A piece designed on the Design your piece page ({absu('design-your-piece/')}) can be paid by UPI right there and sent to us on WhatsApp with the payment screenshot. For other custom requests we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
 - Reviews: Google {SITE.get('google_profile','')}
 - Instagram: https://instagram.com/{IG}
 - Signature piece: personalised Morse code bracelet that spells a word: {_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stone, {_R(MORSE_PEARL)} in freshwater pearl, {_R(MORSE_STERLING)}+ on sterling silver; a matching pair from {_R(morse_pair(MORSE_FROM))} for both.
@@ -2039,7 +2062,7 @@ def build_icons():
 
 def copy_assets():
     os.makedirs(os.path.join(DIST, "static"), exist_ok=True)
-    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js", "morse-order.js"):
+    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js", "morse-order.js", "qr.js"):
         shutil.copy(os.path.join(SRC, "static", f), os.path.join(DIST, "static", f))
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):

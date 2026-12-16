@@ -519,7 +519,7 @@
     EXTRAS.forEach(function(e){
       if (!e[3]) return;
       var id = "ask-" + e[0], el = $("#" + id);
-      if (sel.extras[e[0]] && !el) { var l = document.createElement("label"); l.className = "sz"; l.innerHTML = '<span>' + esc(e[3]) + '</span><input type="text" id="' + id + '" maxlength="12" autocomplete="off">'; askBox.appendChild(l); el = l.querySelector("input"); el.addEventListener("input", render); if (shared && shared.letters && e[0] === "letter") el.value = shared.letters; }
+      if (sel.extras[e[0]] && !el) { var l = document.createElement("label"); l.className = "sz"; l.innerHTML = '<span>' + esc(e[3]) + '</span><input type="text" id="' + id + '" maxlength="' + (e[0] === "letter" ? 12 : 120) + '" autocomplete="off">'; askBox.appendChild(l); el = l.querySelector("input"); el.addEventListener("input", render); if (shared && shared.letters && e[0] === "letter") el.value = shared.letters; }
       if (!sel.extras[e[0]] && el) el.parentNode.remove();
     });
     // charm picker, drawn on the piece
@@ -532,7 +532,7 @@
     $("#zodiacWrap").hidden = sel.charm !== "zodiac";
 
     pills("#o-deliv", [["ship", "Ship to me"], ["pickup", SHIP.pickup, "free"]], function(k){return sel.deliv===k}, function(k){ sel.deliv = k; });
-    $("#pinWrap").hidden = sel.deliv !== "ship";
+    $("#addrWrap").hidden = sel.deliv !== "ship";
     pills("#o-occ", OCC.map(function(o){return [o, o]}), function(k){return sel.occ===k}, function(k){ sel.occ = sel.occ === k ? "" : k; });
 
     // morse readout under the inputs
@@ -589,7 +589,10 @@
     if (exNames.length) msg += "\n• Extras: " + exNames.join(", ");
     if (note) msg += "\n• Note: " + note;
     msg += "\n• Estimate: " + (est === null ? "please quote" : rupee(est));
+    var addr = val("#cAddr").replace(/\s*\n\s*/g, ", "), city = val("#cCity"), recip = val("#cRecip");
     msg += "\n• Delivery: " + (sel.deliv === "pickup" ? SHIP.pickup + " (free)" : "ship to " + (pin || "(pincode to tell you)") + ", " + (ship ? rupee(ship) : "free"));
+    if (sel.deliv !== "pickup" && (addr || city)) msg += "\n• Address: " + [addr, city, pin].filter(Boolean).join(", ");
+    if (sel.deliv !== "pickup" && recip) msg += "\n• Deliver to: " + recip;
     if (est !== null) msg += "\n• Total: " + rupee(est + ship);
     msg += "\n\nAbout me:\n• Name: " + (name || "—");
     if (giftFor) msg += "\n• It's a gift for: " + giftFor;
@@ -598,6 +601,9 @@
     var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
     msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
+    var phone = val("#cPhone").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+    lastOrder = {msg: msg, name: name, phone: phone, addr: sel.deliv === "pickup" ? "Pickup" : [addr, city, pin].filter(Boolean).join(", ") + (recip ? " (deliver to " + recip + ")" : ""), gift: sel.extras.box ? "Yes" + (val("#ask-box") ? ": " + val("#ask-box") : "") : "No", total: est === null ? null : est + ship};
+    payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, addrOk: sel.deliv === "pickup" || (addr.length >= 10 && city.length >= 2), word: !isMorse || ws.every(function(w){ return !!w; })});
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
@@ -628,7 +634,113 @@
     return;
   }
 
-  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
+  /* ---------- pay by UPI, then send the order on WhatsApp ----------
+     A plain UPI link (upi://pay?pa=…&am=…&tn=…) to the UPI ID in site.json, no gateway. Phones get a button that opens
+     their UPI app; computers get a QR code of the same link. The order ref goes in the payment note and the WhatsApp
+     message so the two can be matched. Some apps refuse a pre-filled amount to a personal UPI ID, so the UPI ID and
+     amount can also be copied and paid by hand. */
+  var PAY = window.CB_PAY || {};
+  var REF = (function(){
+    var n = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; }, A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = "";
+    for (var i = 0; i < 3; i++) r += A.charAt(Math.floor(Math.random() * A.length));
+    return "CB" + p(n.getDate()) + p(n.getMonth() + 1) + r;
+  })();
+  var PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  var pay = {total: null, open: false, qrFor: "", showQr: !PHONE};
+  function upiLink(total){
+    return "upi://pay?pa=" + encodeURIComponent(PAY.upi).replace("%40", "@") + "&pn=" + encodeURIComponent(PAY.name || "Colorblot") +
+      "&am=" + total.toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Colorblot " + REF);
+  }
+  function needs(c){
+    if (!c.word) return ["Add the word for your piece first.", "#morseWord"];
+    if (!c.name) return ["Add your name under “About you” first.", "#cName"];
+    if (!c.phoneOk) return ["Add your 10-digit WhatsApp number so we can reach you about your order.", "#cPhone"];
+    if (!c.addrOk) return [val("#cAddr").length < 10 ? "Add the delivery address (house / flat, street, area) so we can ship it." : "Add the city for delivery.", val("#cAddr").length < 10 ? "#cAddr" : "#cCity"];
+    if (!c.pinOk) return ["Add your 6-digit pincode so we can ship it.", "#cPin"];
+    return null;
+  }
+  var lastCheck = null;
+  function payState(total, msg, check){
+    if (!$("#payWrap")) return;
+    lastCheck = check;
+    var can = !!PAY.upi && total !== null;
+    $("#payWrap").hidden = !can;
+    $("#designWa").className = can ? "btn btn-ghost" : "btn btn-wa";
+    $("#designWa").lastChild.textContent = can ? "Not sure? Chat with us on WhatsApp" : "Send my design on WhatsApp";
+    $("#saveNote").textContent = can ? "Attach the picture in the chat if you like. The total includes shipping; you only pay once you're happy with the design." :
+      "Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.";
+    $("#totLab").textContent = can ? "Total to pay" : "Estimated total";
+    if (!can) { pay.open = false; return; }
+    pay.total = total;
+    $("#payBtn").textContent = "Confirm & pay " + rupee(total) + " by UPI";
+    var need = needs(check);
+    if (!need) $("#payNeed").hidden = true;
+    if (pay.open && need) pay.open = false;
+    $("#payBox").hidden = !pay.open;
+    $("#payBtn").hidden = pay.open;
+    $("#payAmt").textContent = rupee(total); $("#payRef").textContent = REF;
+    Array.prototype.forEach.call(document.querySelectorAll(".payAmt2"), function(e){ e.textContent = rupee(total); });
+    Array.prototype.forEach.call(document.querySelectorAll(".payRef2"), function(e){ e.textContent = REF; });
+    var link = upiLink(total);
+    $("#upiApp").href = link;
+    $("#upiApp").textContent = "Pay " + rupee(total) + " in my UPI app";
+    $("#upiApp").hidden = !PHONE;
+    $("#qrToggle").hidden = !PHONE || pay.showQr;
+    $("#upiQrWrap").hidden = !pay.showQr;
+    if (pay.open && pay.showQr) drawQr(link);
+    $("#paidWa").setAttribute("data-wa", msg.replace("Hi Colorblot! I've designed a piece on your website:",
+      "Hi Colorblot! I've designed a piece on your website and paid " + rupee(total) + " by UPI.\n• Order ref: " + REF +
+      "\n• Paid to: " + PAY.upi + "\n(I'm attaching the payment screenshot.)\n\nMy design:"));
+  }
+  function drawQr(link){
+    if (pay.qrFor === link) return;
+    if (!window.qrcode) {
+      if (!pay.loading) { pay.loading = true; var sc = document.createElement("script"); sc.src = PAY.qr; sc.onload = function(){ pay.loading = false; drawQr(upiLink(pay.total)); }; document.head.appendChild(sc); }
+      return;
+    }
+    var q = window.qrcode(0, "M"); q.addData(link); q.make();
+    $("#upiQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+    pay.qrFor = link;
+  }
+  /* tell us about every order or question, by email (Web3Forms, key in site.json), even if the WhatsApp message never gets sent */
+  var lastOrder = null, alerted = {};
+  function alertUs(kind){
+    var o = lastOrder; if (!PAY.alert_key || !o) return;
+    var key = kind + "|" + REF + "|" + o.total; if (alerted[key]) return; alerted[key] = 1;
+    var head = {paid: "PAID ORDER (check UPI for " + REF + ")", started: "Started paying", question: "Question about a design"}[kind];
+    var f = new FormData();
+    f.append("access_key", PAY.alert_key);
+    f.append("subject", "Colorblot · " + head + " · " + (o.total !== null ? rupee(o.total) + " · " : "") + (o.name || "no name"));
+    f.append("from_name", "colorblot.store");
+    f.append("Order ref", REF);
+    f.append("Name", o.name || "—");
+    f.append("WhatsApp", o.phone ? "+91 " + o.phone + "  https://wa.me/91" + o.phone : "—");
+    f.append("Ship to", o.addr || "—");
+    f.append("Gift wrap", o.gift);
+    f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
+    f.append("Design", o.msg);
+    try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).catch(function(){}); } catch (e) {}
+  }
+  if ($("#designWa")) $("#designWa").addEventListener("click", function(){ alertUs("question"); });
+  if ($("#paidWa")) $("#paidWa").addEventListener("click", function(){ alertUs("paid"); });
+  if ($("#payBtn")) {
+    $("#payBtn").addEventListener("click", function(){
+      var need = needs(lastCheck || {});
+      if (need) { $("#payNeed").textContent = need[0]; $("#payNeed").hidden = false; var f = $(need[1]); if (f) { f.focus(); f.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
+      pay.open = true; render(); alertUs("started");
+    });
+    $("#qrToggle").addEventListener("click", function(){ pay.showQr = true; render(); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){
+      b.addEventListener("click", function(){
+        var t = b.getAttribute("data-copy") === "upi" ? PAY.upi : String(pay.total);
+        var done = function(){ var o = b.textContent; b.textContent = "Copied"; setTimeout(function(){ b.textContent = o; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ window.prompt("Copy this:", t); });
+        else window.prompt("Copy this:", t);
+      });
+    });
+  }
+
+  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin","#cPhone","#cAddr","#cCity","#cRecip"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
   var today = new Date(); today.setDate(today.getDate() + 3);
   if ($("#cBy")) $("#cBy").min = today.toISOString().slice(0,10);
 
