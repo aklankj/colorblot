@@ -598,7 +598,9 @@
     var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
     msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
-    payState(est === null ? null : est + ship, msg, {name: name, pinOk: sel.deliv === "pickup" || pinOk, word: !isMorse || ws.every(function(w){ return !!w; })});
+    var phone = val("#cPhone").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+    lastOrder = {msg: msg, name: name, phone: phone, total: est === null ? null : est + ship};
+    payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, word: !isMorse || ws.every(function(w){ return !!w; })});
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
@@ -649,6 +651,7 @@
   function needs(c){
     if (!c.word) return ["Add the word for your piece first.", "#morseWord"];
     if (!c.name) return ["Add your name under “About you” first.", "#cName"];
+    if (!c.phoneOk) return ["Add your 10-digit WhatsApp number so we can reach you about your order.", "#cPhone"];
     if (!c.pinOk) return ["Add your 6-digit pincode so we can ship it.", "#cPin"];
     return null;
   }
@@ -659,13 +662,13 @@
     var can = !!PAY.upi && total !== null;
     $("#payWrap").hidden = !can;
     $("#designWa").className = can ? "btn btn-ghost" : "btn btn-wa";
-    $("#designWa").lastChild.textContent = can ? "Ask a question first: send my design" : "Send my design on WhatsApp";
+    $("#designWa").lastChild.textContent = can ? "Not sure? Chat with us on WhatsApp" : "Send my design on WhatsApp";
     $("#saveNote").textContent = can ? "Attach the picture in the chat if you like. The total includes shipping; you only pay once you're happy with the design." :
       "Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.";
     $("#totLab").textContent = can ? "Total to pay" : "Estimated total";
     if (!can) { pay.open = false; return; }
     pay.total = total;
-    $("#payBtn").textContent = "Order & pay " + rupee(total) + " by UPI";
+    $("#payBtn").textContent = "Confirm & pay " + rupee(total) + " by UPI";
     var need = needs(check);
     if (!need) $("#payNeed").hidden = true;
     if (pay.open && need) pay.open = false;
@@ -695,11 +698,30 @@
     $("#upiQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
     pay.qrFor = link;
   }
+  /* tell us about every order or question, by email (Web3Forms, key in site.json), even if the WhatsApp message never gets sent */
+  var lastOrder = null, alerted = {};
+  function alertUs(kind){
+    var o = lastOrder; if (!PAY.alert_key || !o) return;
+    var key = kind + "|" + REF + "|" + o.total; if (alerted[key]) return; alerted[key] = 1;
+    var head = {paid: "PAID ORDER (check UPI for " + REF + ")", started: "Started paying", question: "Question about a design"}[kind];
+    var f = new FormData();
+    f.append("access_key", PAY.alert_key);
+    f.append("subject", "Colorblot · " + head + " · " + (o.total !== null ? rupee(o.total) + " · " : "") + (o.name || "no name"));
+    f.append("from_name", "colorblot.store");
+    f.append("Order ref", REF);
+    f.append("Name", o.name || "—");
+    f.append("WhatsApp", o.phone ? "+91 " + o.phone + "  https://wa.me/91" + o.phone : "—");
+    f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
+    f.append("Design", o.msg);
+    try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).catch(function(){}); } catch (e) {}
+  }
+  if ($("#designWa")) $("#designWa").addEventListener("click", function(){ alertUs("question"); });
+  if ($("#paidWa")) $("#paidWa").addEventListener("click", function(){ alertUs("paid"); });
   if ($("#payBtn")) {
     $("#payBtn").addEventListener("click", function(){
       var need = needs(lastCheck || {});
       if (need) { $("#payNeed").textContent = need[0]; $("#payNeed").hidden = false; var f = $(need[1]); if (f) { f.focus(); f.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
-      pay.open = true; render();
+      pay.open = true; render(); alertUs("started");
     });
     $("#qrToggle").addEventListener("click", function(){ pay.showQr = true; render(); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){
@@ -712,7 +734,7 @@
     });
   }
 
-  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
+  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin","#cPhone"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
   var today = new Date(); today.setDate(today.getDate() + 3);
   if ($("#cBy")) $("#cBy").min = today.toISOString().slice(0,10);
 

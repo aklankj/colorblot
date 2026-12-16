@@ -1342,6 +1342,7 @@ def build_design():
     <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
       <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
       <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
+      <label><span>Your WhatsApp number</span><input type="tel" id="cPhone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
       </div>
       <span class="lab" style="margin-top:1rem">Delivery</span><div class="opts" id="o-deliv"></div>
@@ -1356,7 +1357,7 @@ def build_design():
     <div class="est"><span id="totLab">Estimated total</span><span class="amt" id="totAmt">—</span></div>
     <p class="muted" id="shipNote" style="font-size:.8rem;margin:.3rem 0 .8rem"></p>
     <div id="payWrap" hidden>
-      <button type="button" class="btn btn-primary" id="payBtn" style="width:100%;justify-content:center">Order &amp; pay by UPI</button>
+      <button type="button" class="btn btn-primary" id="payBtn" style="width:100%;justify-content:center">Confirm &amp; pay by UPI</button>
       <p class="pay-need" id="payNeed" role="alert" hidden></p>
       <div class="paybox" id="payBox" hidden>
         <p class="pay-step"><span class="n">1</span><span>Pay <b id="payAmt"></b> <small>Order ref <b id="payRef"></b></small></span></p>
@@ -1377,7 +1378,8 @@ def build_design():
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
-    pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1"}
+    pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
+           "alert_key": SITE.get("order_alert_key", "")}
     scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=8" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))

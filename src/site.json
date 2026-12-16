@@ -35,6 +35,8 @@
   "payment_methods": "UPI (any UPI app: Google Pay, PhonePe, Paytm, BHIM). On the Design your piece page you can pay by UPI straight away; for other pieces we share payment details on WhatsApp.",
   "upi_id": "drishty0709@okhdfcbank",
   "upi_name": "Colorblot",
+  "_order_alert_readme": "Web3Forms access key (free, web3forms.com). Every order or question sent from Design your piece is also emailed to the address the key was made for, even if the buyer never sends the WhatsApp message. Empty = no emails.",
+  "order_alert_key": "",
   "returns_policy": "Custom pieces can't be returned, but we send you a photo of your finished piece for approval before it ships. If anything arrives damaged, message us on WhatsApp within 48 hours with a photo or unboxing video and we'll replace it free. Otherwise we don't offer returns or exchanges.",
   "making_time": "Most pieces take Drishty two to three hours to make by hand.",
   "analytics": {
