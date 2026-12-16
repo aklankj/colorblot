@@ -519,7 +519,7 @@
     EXTRAS.forEach(function(e){
       if (!e[3]) return;
       var id = "ask-" + e[0], el = $("#" + id);
-      if (sel.extras[e[0]] && !el) { var l = document.createElement("label"); l.className = "sz"; l.innerHTML = '<span>' + esc(e[3]) + '</span><input type="text" id="' + id + '" maxlength="12" autocomplete="off">'; askBox.appendChild(l); el = l.querySelector("input"); el.addEventListener("input", render); if (shared && shared.letters && e[0] === "letter") el.value = shared.letters; }
+      if (sel.extras[e[0]] && !el) { var l = document.createElement("label"); l.className = "sz"; l.innerHTML = '<span>' + esc(e[3]) + '</span><input type="text" id="' + id + '" maxlength="' + (e[0] === "letter" ? 12 : 120) + '" autocomplete="off">'; askBox.appendChild(l); el = l.querySelector("input"); el.addEventListener("input", render); if (shared && shared.letters && e[0] === "letter") el.value = shared.letters; }
       if (!sel.extras[e[0]] && el) el.parentNode.remove();
     });
     // charm picker, drawn on the piece
@@ -532,7 +532,7 @@
     $("#zodiacWrap").hidden = sel.charm !== "zodiac";
 
     pills("#o-deliv", [["ship", "Ship to me"], ["pickup", SHIP.pickup, "free"]], function(k){return sel.deliv===k}, function(k){ sel.deliv = k; });
-    $("#pinWrap").hidden = sel.deliv !== "ship";
+    $("#addrWrap").hidden = sel.deliv !== "ship";
     pills("#o-occ", OCC.map(function(o){return [o, o]}), function(k){return sel.occ===k}, function(k){ sel.occ = sel.occ === k ? "" : k; });
 
     // morse readout under the inputs
@@ -589,7 +589,10 @@
     if (exNames.length) msg += "\n• Extras: " + exNames.join(", ");
     if (note) msg += "\n• Note: " + note;
     msg += "\n• Estimate: " + (est === null ? "please quote" : rupee(est));
+    var addr = val("#cAddr").replace(/\s*\n\s*/g, ", "), city = val("#cCity"), recip = val("#cRecip");
     msg += "\n• Delivery: " + (sel.deliv === "pickup" ? SHIP.pickup + " (free)" : "ship to " + (pin || "(pincode to tell you)") + ", " + (ship ? rupee(ship) : "free"));
+    if (sel.deliv !== "pickup" && (addr || city)) msg += "\n• Address: " + [addr, city, pin].filter(Boolean).join(", ");
+    if (sel.deliv !== "pickup" && recip) msg += "\n• Deliver to: " + recip;
     if (est !== null) msg += "\n• Total: " + rupee(est + ship);
     msg += "\n\nAbout me:\n• Name: " + (name || "—");
     if (giftFor) msg += "\n• It's a gift for: " + giftFor;
@@ -599,8 +602,8 @@
     msg += "\n\nSee my design: " + link;
     $("#designWa").setAttribute("data-wa", msg);
     var phone = val("#cPhone").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-    lastOrder = {msg: msg, name: name, phone: phone, total: est === null ? null : est + ship};
-    payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, word: !isMorse || ws.every(function(w){ return !!w; })});
+    lastOrder = {msg: msg, name: name, phone: phone, addr: sel.deliv === "pickup" ? "Pickup" : [addr, city, pin].filter(Boolean).join(", ") + (recip ? " (deliver to " + recip + ")" : ""), gift: sel.extras.box ? "Yes" + (val("#ask-box") ? ": " + val("#ask-box") : "") : "No", total: est === null ? null : est + ship};
+    payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, addrOk: sel.deliv === "pickup" || (addr.length >= 10 && city.length >= 2), word: !isMorse || ws.every(function(w){ return !!w; })});
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     $("#nameHint").hidden = !!name;
   }
@@ -652,6 +655,7 @@
     if (!c.word) return ["Add the word for your piece first.", "#morseWord"];
     if (!c.name) return ["Add your name under “About you” first.", "#cName"];
     if (!c.phoneOk) return ["Add your 10-digit WhatsApp number so we can reach you about your order.", "#cPhone"];
+    if (!c.addrOk) return [val("#cAddr").length < 10 ? "Add the delivery address (house / flat, street, area) so we can ship it." : "Add the city for delivery.", val("#cAddr").length < 10 ? "#cAddr" : "#cCity"];
     if (!c.pinOk) return ["Add your 6-digit pincode so we can ship it.", "#cPin"];
     return null;
   }
@@ -711,6 +715,8 @@
     f.append("Order ref", REF);
     f.append("Name", o.name || "—");
     f.append("WhatsApp", o.phone ? "+91 " + o.phone + "  https://wa.me/91" + o.phone : "—");
+    f.append("Ship to", o.addr || "—");
+    f.append("Gift wrap", o.gift);
     f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
     f.append("Design", o.msg);
     try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).catch(function(){}); } catch (e) {}
@@ -734,7 +740,7 @@
     });
   }
 
-  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin","#cPhone"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
+  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin","#cPhone","#cAddr","#cCity","#cRecip"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
   var today = new Date(); today.setDate(today.getDate() + 3);
   if ($("#cBy")) $("#cBy").min = today.toISOString().slice(0,10);
 

@@ -38,8 +38,9 @@
   "extras": [
     {
       "k": "box",
-      "label": "Gift box + note",
-      "price": 99
+      "label": "Gift wrap: box + handwritten note",
+      "price": 99,
+      "ask": "Your note (we handwrite it on a card)"
     },
     {
       "k": "letter",

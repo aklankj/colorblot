@@ -1346,7 +1346,12 @@ def build_design():
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
       </div>
       <span class="lab" style="margin-top:1rem">Delivery</span><div class="opts" id="o-deliv"></div>
-      <label id="pinWrap" class="sz" style="margin-top:.6rem;max-width:14rem"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
+      <div id="addrWrap" class="addr">
+        <label class="sz"><span>Delivery address <span class="hint">— house / flat, street, area, landmark</span></span><textarea id="cAddr" rows="2" maxlength="240" autocomplete="street-address"></textarea></label>
+        <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
+        <label id="pinWrap" class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
+        <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="60" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label>
+        <p class="hint-line">Want it gift-wrapped? Add “Gift wrap” under Little extras.</p></div></div>
       <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
       <input type="text" id="ideaText" maxlength="120" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
   </div>

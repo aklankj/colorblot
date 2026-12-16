@@ -246,6 +246,11 @@ a.tile:hover{box-shadow:var(--shadow)}
 .est{display:flex;justify-content:space-between;align-items:baseline;margin:1rem 0;font-family:var(--display)}
 .est .amt{font-size:1.9rem;font-weight:700;color:var(--accent-fg);font-variant-numeric:tabular-nums}
 #payWrap{margin-bottom:.7rem}
+.studio .addr{display:flex;flex-direction:column;gap:.6rem;margin-top:.6rem}
+.studio .addr textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body);resize:vertical}
+.studio .addr input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body)}
+.studio .addr .two{display:grid;grid-template-columns:1fr 10rem;gap:.6rem}
+.studio .addr .hint-line{margin:0}
 #payWrap [hidden],#payWrap[hidden]{display:none!important}
 .pay-need{font-size:.85rem;color:var(--accent-fg);margin:.5rem 0 0;text-align:center}
 .paybox{display:flex;flex-direction:column;gap:.7rem;border:1px solid var(--line);border-radius:14px;padding:1rem;background:var(--surface)}
@@ -325,7 +330,7 @@ section[id]{scroll-margin-top:80px}
 .about-you .two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
 @media(max-width:520px){.about-you .two{grid-template-columns:1fr}}
 .about-you label,.sz{display:flex;flex-direction:column;gap:.3rem;font-size:.85rem;color:var(--muted)}
-.studio input[type=date],.studio select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body)}
+.studio input[type=date],.studio input[type=tel],.studio select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body)}
 #sizeBox{display:flex;gap:.8rem;flex-wrap:wrap}#sizeBox .sz{min-width:9rem}
 .hint-line{flex-basis:100%;font-size:.82rem;color:var(--muted);margin:.2rem 0 0}
 .studio .field>.lab+.lab{margin-top:1rem}
