@@ -778,5 +778,16 @@
     studio.parentNode.insertBefore(head, studio);
     $("#savePic2").addEventListener("click", function(){ $("#savePic").click(); });
   }
+  /* arriving from the Morse bracelet page's "Confirm & pay": the design is already in ?d=…, the buyer's date, colour and
+     note wait in sessionStorage (never in the link), and the page opens at "About you" so they can go straight to paying */
+  if (qs.get("go") === "pay") {
+    var carried = ""; try { carried = sessionStorage.getItem("cb_mo_note") || ""; sessionStorage.removeItem("cb_mo_note"); } catch (err) {}
+    if (carried && $("#ideaText") && !$("#ideaText").value) $("#ideaText").value = carried.slice(0, 240);
+    var hs = document.querySelector(".shared-design"); if (hs) hs.hidden = true;
+    render();
+    var ay = document.querySelector(".about-you");
+    if (ay) setTimeout(function(){ ay.scrollIntoView({block: "start"}); if ($("#cName")) $("#cName").focus({preventScroll: true}); }, 60);
+    return;
+  }
   render();
 })();
