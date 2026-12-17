@@ -669,7 +669,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=8" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1270,7 +1270,7 @@ def build_morse():
             ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls, on a stainless steel chain in silver or gold. On a sterling silver chain it starts at {_R(MORSE_STERLING)}. A matching pair (one for each of you) costs {_R(morse_pair(MORSE_STONE))} in natural stone. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
-            ("How do I order?", "Type your word on this page, pick your beads and tap “Order on WhatsApp”, or build it in “Design your piece”, which shows the dots and dashes as you type."),
+            ("How do I order?", "Type your word on this page and watch the bracelet take shape, pick your beads, then tap “Confirm & pay”. You add your address and pay by UPI, and we confirm your order on WhatsApp with a dispatch date. Prefer to talk first? Tap “Chat with us first”."),
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     def opts(group, items, pressed=None):
         return "".join(f'<button type="button" class="opt" aria-pressed="{str(v == pressed).lower()}" data-{group}="{v}"><span>{n}<small>{sub}</small></span></button>' for n, sub, v in items)
@@ -1281,7 +1281,13 @@ def build_morse():
     mo_cfg = {"morse": MORSE_PY, "beads": {"Glass": MORSE_FROM, "Natural stone": MORSE_STONE, "Freshwater pearl": MORSE_PEARL},
               "sterling": MORSE_STERLING, "pair_pct": CUSTOM.get("pair_add_pct", 90), "round": CUSTOM.get("round_to", 50),
               "ship": SITE["shipping_fee"], "free_over": SITE["free_shipping_over"]}
-    scripts = f'<script>window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script><script src="{pg.asset("static/morse-order.js")}?v=2" defer></script>'
+    # natural stones on this page: only standard-band ones, so the price stays the one natural-stone price shown here
+    mo_stones = [s for s in STONES if s["tier"] == "semi" and s.get("band", "standard") == "standard"]
+    stone_opts = "".join(f'<button type="button" class="opt" aria-pressed="{str(s["k"] == "amethyst").lower()}" data-stone="{s["k"]}"><span class="sw" style="background:{s["hex"]}"></span><span>{esc(s["n"])}</span></button>' for s in mo_stones)
+    # design.js (headless) draws the live preview and builds the link into Design your piece, where the buyer pays
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};'
+               f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
+               f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1292,7 +1298,9 @@ def build_morse():
     <div class="mo-form" id="moForm" hidden>
       <div class="field"><label class="lab" for="moWord">Your word <span class="hint">— a name, initials, “MAA” or a date like 1402</span></label>
         <input type="text" id="moWord" maxlength="14" placeholder="e.g. LOVE" autocomplete="off" autocapitalize="characters" aria-describedby="moErr"><div class="morse-out" id="moOut" aria-live="polite"></div><p class="mo-err" id="moErr" role="alert" hidden></p></div>
-      <div class="field"><span class="lab">Beads</span><div class="opts" role="group" aria-label="Beads">{beads}</div></div>
+      <figure class="mo-preview"><div class="preview" id="moPic" aria-live="polite"></div><figcaption class="muted" id="moPicCap">Example: type your word above and watch it take shape.</figcaption></figure>
+      <div class="field"><span class="lab">Beads</span><div class="opts" role="group" aria-label="Beads">{beads}</div>
+        <div id="moStoneWrap" hidden style="margin-top:.7rem"><span class="lab">Which stone?</span><div class="opts" role="group" aria-label="Stone">{stone_opts}</div></div></div>
       <div class="field"><span class="lab">Chain</span><div class="opts" role="group" aria-label="Chain">{chain}</div></div>
       <div class="field"><span class="lab">Finish</span><div class="opts" role="group" aria-label="Finish">{finish}</div></div>
       <div class="field"><span class="lab">How many</span><div class="opts" role="group" aria-label="How many">{count}</div></div>
@@ -1301,8 +1309,9 @@ def build_morse():
       <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. delicate, needed by 14 Feb" autocomplete="off"></div>
       <p class="mo-price" id="moPrice" aria-live="polite"></p>
     </div>
-    <div class="cta">{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}?morse=1">Design it with a live preview</a></div>
-    <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")}</p>
+    <div class="cta mo-cta"><a class="btn btn-primary" id="moPay" href="{pg.href('design-your-piece/')}?morse=1" hidden>Confirm &amp; pay by UPI</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}</div>
+    <p class="mo-help" id="moPayNote" hidden></p>
+    <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")} or <a class="mo-ask" href="{pg.href('design-your-piece/')}?morse=1">add letter beads or a charm in Design your piece</a>.</p>
     <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
@@ -1353,7 +1362,7 @@ def build_design():
         <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="60" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label>
         <p class="hint-line">Want it gift-wrapped? Add “Gift wrap” under Little extras.</p></div></div>
       <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
-      <input type="text" id="ideaText" maxlength="120" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
+      <input type="text" id="ideaText" maxlength="240" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
   </div>
   <div class="side"><div class="preview" id="preview" aria-live="polite"></div>
     <div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
@@ -1385,7 +1394,7 @@ def build_design():
 </section>'''
     pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
            "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=8" defer></script>'
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=9" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1640,7 +1649,7 @@ def build_translator():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=8" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
