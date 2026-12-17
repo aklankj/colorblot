@@ -81,7 +81,7 @@
     if (waLabel && waLabel.nodeType === 3) waLabel.nodeValue = canPay ? "Chat with us first" : "Order on WhatsApp";
     if (payNote) {
       payNote.hidden = !(D && payBtn && (canPay || (p && p.from)));
-      payNote.textContent = canPay ? "Next you add your address and pay by UPI. We send you the design to approve before we make it." :
+      payNote.textContent = canPay ? "Next you add your address and pay by UPI. We confirm your order on WhatsApp with a dispatch date." :
         "A sterling silver chain depends on your word's length, so we confirm the price on WhatsApp before you pay.";
     }
   }
