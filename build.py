@@ -294,7 +294,8 @@ COLOR_HEX = {"Lavender":"#b79cd0","Deep Red":"#9e3b44","Deep Sea":"#3fa9b5","Dee
  "Gold":"#c9a24b","Rose":"#e3b6c4","Moonlight":"#dfe3ea","Clear":"#e9eef2","Earth":"#9a7b57","Pink":"#d46aa0",
  "Black & Gold":"linear-gradient(135deg,#2b2b2b 50%,#c9a24b 50%)","Earth & Gold":"linear-gradient(135deg,#9a7b57 50%,#c9a24b 50%)",
  "Pearl & Gold":"linear-gradient(135deg,#ece3d2 50%,#c9a24b 50%)","Multi":"conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)","Custom":"#7B4B6A",
- "Green & Pearl":"linear-gradient(135deg,#2e8b57 50%,#ece3d2 50%)","Plum":"#5b2a4a"}
+ "Green & Pearl":"linear-gradient(135deg,#2e8b57 50%,#ece3d2 50%)","Plum":"#5b2a4a",
+ "Green":"#2e8b57","Red & Green":"linear-gradient(135deg,#9e3b44 50%,#2e8b57 50%)"}
 
 # internal notes in catalog.js -> what a customer should read (anything not listed stays private)
 PUBLIC_NOTES = {
