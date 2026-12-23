@@ -19,7 +19,10 @@ This repo is connected to the Cloudflare Worker `green-shape-caac` (Workers Buil
 - IndexNow: after each push, `.github/workflows/indexnow.yml` waits for the deploy and sends the sitemap to Bing, Yandex, Seznam and Naver. The key is `indexnow_key` in `site.json` (published at `/<key>.txt`).
 - Workshop dates: add real sessions to `workshop_dates` in `site.json` (date, start, end, seats). They show on /workshops/, in llms.txt, and as event markup so ChatGPT and Google can answer "kids' workshop this Sunday" questions. Past dates drop off at the next build.
 - Store facts for AI answers: hours (`hours`, `hours_display`), postcode, and the note on the earlier company (`earlier_company`) feed the structured data, About, FAQ and llms.txt. Keep them identical to Google, Apple, Bing and Justdial.
-- Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry.
+- Christmas / Valentine's pieces: add `"tags": ["christmas"]` (or `"valentines"`) to the entry. `home_until` in `COLLECTIONS` (build.py) is the last day a season's band shows on the home page.
+- Valentine's page (/valentines-gifts/): the nine gift ideas are the `VALENTINES` list in build.py. Each one is a design for design.js, so its drawing and price follow the designer and `prices.json`. The order-by dates are in `build_valentines`; keep them the same as the Valentine's posts in journal.py.
+- Pairs and second stones in the designer: a couple or mother-and-daughter pair can carry a different word on each bracelet, a different stone each, and one swapped bead. Single pieces can alternate two stones. A piece with two stones costs what it would in the dearer one.
+- Telegram wrap (₹99, `telegram` in custom-pricing.json): print the card for each order at /studio/telegram/ (our own tool: not linked, noindex).
 
 This folder rebuilds colorblot.store as 61 plain HTML pages so that Google, Bing, ChatGPT, Claude, Perplexity and Gemini can read the whole catalogue without running JavaScript.
 

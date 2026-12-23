@@ -43,6 +43,12 @@
       "ask": "Your note (we handwrite it on a card)"
     },
     {
+      "k": "telegram",
+      "label": "Telegram wrap: box + your message as a telegram",
+      "price": 99,
+      "ask": "Your telegram (short and sweet, up to 120 letters)"
+    },
+    {
       "k": "letter",
       "label": "Letter beads",
       "price": 49,

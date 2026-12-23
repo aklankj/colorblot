@@ -23,7 +23,7 @@ const out = {finder: {}, designs: {}};
 for (const f of input.finder || []) out.finder[f.key] = ctx.CBFinder.pick(f.answers);
 (input.designs || []).forEach((d, i) => {
   const m = ctx.CBDesign.make(d.cfg, 100 + i);
-  out.designs[d.key] = {svg: m.svg, price: m.price, label: m.label, link: m.link, word: m.word, morse: m.morse};
+  out.designs[d.key] = {svg: m.svg, price: m.price, label: m.label, link: m.link, word: m.word, morse: m.morse, stone: m.stones, finish: m.finish};
 });
 fs.writeFileSync(outPath, JSON.stringify(out));
 console.log(`ideas: ${Object.keys(out.finder).length} gift pages, ${Object.keys(out.designs).length} designs`);
