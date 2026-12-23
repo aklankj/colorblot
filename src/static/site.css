@@ -401,3 +401,10 @@ section[id]{scroll-margin-top:80px}
 .hero-morse .morse-demo{margin:1rem 0}
 @media(max-width:860px){.hf-grid{grid-template-columns:1fr}.hf-thumbs{display:none}.hf-copy .lede{font-size:1rem}}
 @media(max-width:860px){.hf-more{display:none}}
+
+/* testimonials (real Google reviews) */
+.tqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+.tq{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:1.2rem 1.3rem;display:flex;flex-direction:column;justify-content:space-between;gap:.9rem}
+.tq blockquote{margin:0;font-size:1rem;line-height:1.55}
+.tq figcaption{color:var(--muted);font-size:.9rem}
+.tq-inline{margin:.8rem 0;padding-left:1rem;border-left:3px solid var(--line)}

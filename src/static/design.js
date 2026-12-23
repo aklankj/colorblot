@@ -756,6 +756,7 @@
     f.append("Gift wrap", o.gift);
     f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
     f.append("Design", o.msg);
+    f.append("Came from", window.cbSource ? window.cbSource() : "unknown");
     try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).then(function(r){ if (!r.ok) throw 0; if (sent) sent(); }).catch(function(){ delete alerted[key]; }); } catch (e) {}
   }
   if ($("#askBox")) {
