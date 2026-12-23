@@ -1,8 +1,8 @@
 /* Colorblot — the order form on /morse-code-bracelet/.
    As the customer types, design.js (loaded headless) draws the bracelet bead by bead, in the beads, stone, finish and
-   number they pick. "Confirm & pay" opens Design your piece with that exact design filled in (and their date, colour and
-   note carried over in sessionStorage), where they add their address and pay by UPI. "Chat with us first" puts every
-   choice into the WhatsApp message instead. A sterling silver chain is priced "from", so it goes to WhatsApp only.
+   number they pick. "Order now" puts that exact design in the cart (with their date, colour and note), where they set the
+   wrist size, add their address and pay by UPI. "Ask a question" opens WhatsApp with every choice in the message.
+   A sterling silver chain is priced "from", so it goes to WhatsApp only.
    Prices come from window.CB_MO (built from prices.json, custom-pricing.json and site.json). site.js adds the "(via …)" tag. */
 (function(){
   "use strict";
@@ -10,7 +10,7 @@
   var box = $("#moForm"), btn = $('a[data-wa-kind="morse"]'); if (!box || !btn) return;
   var word = $("#moWord"), date = $("#moDate"), colour = $("#moColour"), note = $("#moNote"), out = $("#moOut"), err = $("#moErr"), demo = $("#moDemo"), priceEl = $("#moPrice");
   var payBtn = $("#moPay"), payNote = $("#moPayNote"), pic = $("#moPic"), cap = $("#moPicCap"), stoneWrap = $("#moStoneWrap");
-  var D = window.CBDesign, DESIGNER = window.CB_DESIGNER || "../design-your-piece/";
+  var D = window.CBDesign;
   var MORSE = window.CB_MORSE, CFG = window.CB_MO || {}, tried = false;
   var pick = {beads: "", stone: "amethyst", chain: "Stainless steel", finish: "Silver", count: "1"};
   var clean = function(w){ return w.toUpperCase().replace(/[^A-Z0-9 ]/g,"").replace(/\s+/g," ").trim(); };
@@ -75,13 +75,13 @@
     var canPay = !!(D && payBtn && p && !p.from);
     if (payBtn) {
       payBtn.hidden = !canPay;
-      if (canPay) payBtn.textContent = "Confirm & pay " + rupee(p.total + p.ship);
+      if (canPay) payBtn.textContent = "Order now, " + rupee(p.total);
     }
     btn.className = canPay ? "btn btn-ghost btn-wa-alt" : "btn btn-wa";
-    if (waLabel && waLabel.nodeType === 3) waLabel.nodeValue = canPay ? "Chat with us first" : "Order on WhatsApp";
+    if (waLabel && waLabel.nodeType === 3) waLabel.nodeValue = canPay ? "Ask a question" : "Order on WhatsApp";
     if (payNote) {
       payNote.hidden = !(D && payBtn && (canPay || (p && p.from)));
-      payNote.textContent = canPay ? "Next you add your address and pay by UPI. We confirm your order on WhatsApp with a dispatch date." :
+      payNote.textContent = canPay ? "Next you choose the wrist size, add your address and pay by UPI. Shipping is added in the cart." :
         "A sterling silver chain depends on your word's length, so we confirm the price on WhatsApp before you pay.";
     }
   }
@@ -123,9 +123,9 @@
         e.preventDefault(); priceEl.textContent = "Pick your beads first, so we know what to make.";
         box.querySelector("[data-beads]").focus({preventScroll:true}); box.querySelector("[data-beads]").scrollIntoView({block:"center"}); return;
       }
-      var m = design(clean(word.value));
-      try { sessionStorage.setItem("cb_mo_note", extras()); } catch (err2) {}
-      payBtn.href = DESIGNER + m.link + "&go=pay";
+      e.preventDefault();
+      window.CBCart.add({k: "design", link: design(clean(word.value)).link, title: pick.count === "2" ? "Matching Morse code bracelets" : "Morse code bracelet", note: extras()}, true);
+      location.href = window.CB_CART_URL;
     }
   }, true);
   box.hidden = false;

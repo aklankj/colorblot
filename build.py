@@ -332,7 +332,7 @@ COLLECTIONS = [
       name="Christmas collection", h1="Christmas jewellery, made by hand",
       eyebrow="Christmas 2026",
       lede="Little festive pieces for Secret Santa, the office party and everyone on your list — reds, golds and greens, strung by hand by Drishty in Bengaluru.",
-      desc="Handmade Christmas jewellery from Bengaluru: festive earrings, necklaces and bracelets for Secret Santa and gifting. Order on WhatsApp; ships across India."),
+      desc="Handmade Christmas jewellery from Bengaluru: festive earrings, necklaces and bracelets for Secret Santa and gifting. Order online; ships across India."),
 ]
 def coll_items(c): return [p for p in CATALOG if c["tag"] in p.get("tags", [])]
 def coll_path(c): return c.get("path") or "jewellery/" + c["slug"] + "/"
@@ -347,6 +347,8 @@ FLOWERS = [
  dict(img="FL-04", nm="Single Stems", pr=f"{_R(STEM_LO)}–{STEM_HI:,}", lo=STEM_LO, hi=STEM_HI, ds=f"A single lily, orchid, lotus or sunflower ({_R(STEM_LO)}), or a rose ({_R(STEM_HI)})."),
 ]
 
+# flowers with a fixed price go in the cart; stems come as a rose or another flower at their own prices
+FLOWER_CART = {"FL-04": [["Rose", STEM_HI], ["Lily", STEM_LO], ["Orchid", STEM_LO], ["Lotus", STEM_LO], ["Sunflower", STEM_LO]], "FL-05": None, "FL-06": None}
 FLOWER_SLUG = {"FL-01":"signature-bouquet","FL-03":"pastel-bouquet","FL-02":"bridal-bouquet","FL-05":"light-up-lotus","FL-06":"sakura-bonsai","FL-04":"single-stems"}
 FLOWER_MORE = {
  "FL-01":"It comes wrapped and ready to give, and keeps its shape for years, so it outlives the occasion.",
@@ -377,10 +379,10 @@ def faq_core():
     out = [
      ("What is Colorblot?", ONE_PARAGRAPH),
      ("Where is Colorblot based?", f"In {SITE['city']} (Bangalore), in {SITE['area']}, {SITE['region']}, India. We work from a small home studio and ship across India."),
-     ("How do I order?", "Two ways. Tap “Order on WhatsApp” on any piece and the message is filled in for you with the piece code; we confirm availability, the final price and delivery in the chat. Or make your own on <a href=\"{design}\">Design your piece</a> and pay by UPI there."),
+     ("How do I order?", "Tap “Order now” on any piece, or make your own on <a href=\"{design}\">Design your piece</a>. In the cart you set the size and gift wrap, add your address and pay by UPI. We then message you with a dispatch date. If you have a question first, ask us on WhatsApp."),
      ("Is everything really handmade?", f"Yes. Drishty designs and strings every piece by hand. {SITE['making_time']}"),
      ("Do you ship outside Bengaluru?", "Yes — we ship across India."),
-     ("Can I get a custom piece made?", "Yes. Use <a href=\"{design}\">Design your piece</a> to choose the type, stone, style and clasp, then send it to us on WhatsApp. We'll confirm the price before we start."),
+     ("Can I get a custom piece made?", "Yes. Use <a href=\"{design}\">Design your piece</a> to choose the type, stone, style and clasp, see the price as you go, and order it there. For something the designer can't do, tell us on WhatsApp and we'll give you a price before we start."),
      ("How soon will my piece arrive?", f"{SITE['making_time']} " + (SITE.get("shipping_time") or "") + " For custom pieces we first send you a photo of the finished piece on WhatsApp, and ship once you say it's right."),
      ("Do you make jewellery for men?", "Yes. Morse code bracelets and stone bracelets work well for men, for example in tiger's eye with a black finish. See <a href=\"{forhim}\">gift ideas for a husband or boyfriend</a>, or <a href=\"{design}\">design one</a> and choose “for him”."),
      ("Can you make matching bracelets for a couple, friends or mother and daughter?", "Yes. <a href=\"{design}\">Design your piece</a> has options for a pair (hers and his), mother and daughter, and two to four sisters or friends, each with their own wrist size."),
@@ -474,7 +476,7 @@ STONE_NAMES = sorted({s["n"] for p in CATALOG for s in p["stones"]})
 ONE_PARAGRAPH = (f"Colorblot is a small handmade jewellery brand from {SITE['city']} (Bangalore), India, run by Drishty, who makes every piece, "
     f"and Aklank. It makes stone and bead jewellery — necklaces, earrings and bracelets in amethyst, freshwater pearl, turquoise, "
     f"garnet, citrine, rose quartz and more — priced from about {rupee(PRICE_MIN)} to {rupee(PRICE_MAX)}, along with personalised "
-    f"Morse code bracelets and chenille wire flower bouquets that never wilt. Orders are taken on WhatsApp and shipped across India.")
+    f"Morse code bracelets and chenille wire flower bouquets that never wilt. Orders are placed on the website, paid by UPI and shipped across India.")
 
 class Page:
     def __init__(self, path): self.path = path  # "" for home, "jewellery/" etc.
@@ -498,6 +500,10 @@ def wa_link(msg, label, kind, cls="btn btn-wa", extra=""):
     href = f"https://wa.me/{WA}?text=" + urllib.parse.quote(full)
     icon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.945C.16 5.335 5.495 0 12.05 0a11.82 11.82 0 018.413 3.488 11.82 11.82 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.82 9.82 0 001.516 5.26l-.999 3.648 3.972-.607zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.496.099-.198.05-.372-.025-.521-.074-.148-.669-1.611-.916-2.206-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>'
     return f'<a class="{cls}" data-wa="{esc(msg)}" data-wa-kind="{kind}" href="{esc(href)}" target="_blank" rel="noopener" {extra}>{icon}{label}</a>'
+
+def cart_btn(pg, item, label, go=False, cls="btn btn-primary"):
+    """adds an item to the cart (site.js); go=True then opens the cart. item: {"k":"shop"|"flower","code":…} or {"k":"design","link":…}"""
+    return f'<a class="{cls}" rel="nofollow" data-cart="{esc(json.dumps(item, ensure_ascii=False))}"{" data-cart-go" if go else ""} href="{pg.href("cart/")}">{label}</a>'
 
 AC = ' aria-current="page"'
 def swatch(c): return f'<span class="sw" style="background:{COLOR_HEX.get(c, "#b79cd0")}"></span>'
@@ -629,7 +635,8 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
     sl = f'''<button class="sl-pill" id="slPill" type="button">♡ Shortlist <span class="n" id="slN">0</span></button>
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer" aria-label="Your shortlist"><div class="dh"><h2 style="font-size:1.3rem">Your shortlist</h2><button class="x" id="slClose" type="button" aria-label="Close">×</button></div>
-<div class="items" id="slItems"></div><div class="df">{wa_link("Hi Colorblot!", "Send shortlist on WhatsApp", "shortlist", extra='id="slSend" style="width:100%;justify-content:center"')}</div></aside>'''
+<div class="items" id="slItems"></div><div class="df"><button class="btn btn-primary" id="slCart" type="button" hidden>Add all to cart</button>{wa_link("Hi Colorblot!", "Ask about these on WhatsApp", "shortlist", cls="btn btn-ghost btn-wa-alt", extra='id="slSend"')}</div></aside>
+<div class="toast" id="cartToast" role="status"><span id="cartToastText"></span> <a href="{pg.href('cart/')}">View cart</a></div>'''
     return f'''<!doctype html>
 <html lang="en-IN" data-wa="{WA}">
 <head>
@@ -654,13 +661,14 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=3">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=4">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="wrap">
   <a class="brand" href="{pg.href('')}"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</a>
   <nav class="nav" aria-label="Main">{nav}</nav>
+  <a class="cart-link" href="{pg.href('cart/')}">Cart <span class="n" hidden>0</span></a>
   <details class="menu"><summary>Menu</summary><div class="menu-panel">{menu}</div></details>
 </div></header>
 <main id="main">
@@ -674,7 +682,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
-<script src="{pg.asset('static/site.js')}?v=2" defer></script>
+<script src="{pg.asset('static/site.js')}?v=3" defer></script>
 {scripts}
 </body>
 </html>'''
@@ -692,8 +700,8 @@ def finder_scripts(pg):
     """design.js (headless) + finder.js and their data, for any page that shows the gift finder"""
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
-    return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=12" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+    return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
+            f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/finder.js")}?v=7" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -761,7 +769,7 @@ def build_home():
 
 <section class="wrap" aria-labelledby="pieces">
   <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
-  <p>Open any piece to see every angle and order it on WhatsApp. Shortlist the ones you love and send them together.</p></div>
+  <p>Open any piece to see every angle and order it. Shortlist the ones you love and add them to the cart together.</p></div>
   <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
   {grid(pg, featured[:8])}
 </section>
@@ -840,9 +848,9 @@ def build_shop():
               "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}]
         title = f"{h1} from Bengaluru | Colorblot" if slug else "Handmade jewellery from Bengaluru — shop all | Colorblot"
         sdesc = {None: f"{len(items)} handmade necklaces, earrings and bracelets in amethyst, pearl, turquoise and garnet, {rng}. Made in Bengaluru, ships across India.",
-                 "Necklace": f"{len(items)} handmade necklaces in amethyst, garnet, turquoise, quartz and pearl, {rng}. Made in Bengaluru; order on WhatsApp.",
-                 "Earrings": f"{len(items)} pairs of handmade earrings — chandeliers, drops and pearls, {rng}. Made in Bengaluru; order on WhatsApp.",
-                 "Bracelet": f"{len(items)} handmade bracelets — rose quartz, amethyst, pearl and Morse code, {rng}. Made in Bengaluru; order on WhatsApp."}[key]
+                 "Necklace": f"{len(items)} handmade necklaces in amethyst, garnet, turquoise, quartz and pearl, {rng}. Made in Bengaluru; order online, pay by UPI.",
+                 "Earrings": f"{len(items)} pairs of handmade earrings — chandeliers, drops and pearls, {rng}. Made in Bengaluru; order online, pay by UPI.",
+                 "Bracelet": f"{len(items)} handmade bracelets — rose quartz, amethyst, pearl and Morse code, {rng}. Made in Bengaluru; order online, pay by UPI."}[key]
         write(pg, layout(pg, title, sdesc, body, "dusk", ld))
 
 def coll_band(pg):
@@ -870,7 +878,7 @@ def build_collections():
             fit = f'<div class="reading"><h2>Where will the drop sit?</h2><p>Lay a necklace you like flat and measure the part that goes around your neck. Then measure from the front junction to the tip of the drop. Send us both lengths with the piece code so we can discuss the fit before making yours.</p><a href="{pg.href("journal/how-to-wear-lariat-necklace/")}">See how to wear a lariat with three necklines</a></div>'
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">{esc(c['eyebrow'])}</span><h1>{esc(c['h1'])}</h1><p class="lede">{esc(c['lede'])}{rng}</p></div>
-{ig_section(pg, [x for x in IGPOSTS if x.get("season") == c["tag"]], "New this week on Instagram", "Pieces from the " + c["name"].lower() + " that are on Instagram before the shop. Order any of them on WhatsApp.")}
+{ig_section(pg, [x for x in IGPOSTS if x.get("season") == c["tag"]], "New this week on Instagram", "Pieces from the " + c["name"].lower() + " that are on Instagram before the shop. Order the ones in the shop, or ask us about the rest.")}
 <section class="wrap" style="padding-top:.5rem">{grid(pg, items)}{fit}
 <div class="cta">{wa_link("Hi Colorblot! I'd like something from the " + c['name'] + ". ", "Ask on WhatsApp", c['slug'])}<a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your own</a></div></section>'''
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":c["name"] + " — Colorblot","url":absu(path),
@@ -893,14 +901,16 @@ def ig_card(pg, x):
         btn, more = "Ask about the next workshop", f'<a class="btn btn-ghost" href="{pg.href("workshops/")}">Workshop details</a>'
     elif kind == "flowers":
         msg = f"Hi Colorblot! I saw these flowers on Instagram and I'd like something like this: {x['title']}\n{x['url']}"
-        btn, more = "Order on WhatsApp", f'<a class="btn btn-ghost" href="{pg.href("flowers/")}">Flower prices</a>'
+        btn, more = "Ask about these flowers", f'<a class="btn btn-ghost" href="{pg.href("flowers/")}">Flower prices</a>'
     else:
-        msg = f"Hi Colorblot! I saw this on Instagram and I'd like to order it: {x['title']}\n{x['url']}"
-        btn = "Order on WhatsApp"
+        msg = f"Hi Colorblot! I saw this on Instagram and I'd like to know more about it: {x['title']}\n{x['url']}"
+        btn = "Ask about this piece"
         more = f'<a class="btn btn-ghost" href="{pg.href(q["path"] if q["code"] != "CB-B07" else "morse-code-bracelet/")}">See it in the shop</a>' if q else ""
+    act = wa_link(msg, btn, "instagram")
+    if kind == "jewellery" and q and q["num"] and q["code"] != "CB-B07": act = cart_btn(pg, {"k": "shop", "code": q["code"], "title": q["title"]}, "Order now", go=True)
     when = datetime.date.fromisoformat(x["date"]).strftime("%-d %b %Y")
     return f'''<figure class="ig-card" data-kind="{kind}"><div class="ig-slot" data-ig="{esc(x['url'])}"><a class="ig-ph" href="{esc(x['url'])}" target="_blank" rel="noopener">{esc(x['title'])}<span>View on Instagram</span></a></div>
-<figcaption><b>{esc(x['title'])}</b><small class="muted">{IG_KIND.get(kind, "")} · {when}</small><div class="cta">{wa_link(msg, btn, "instagram")}{more}</div></figcaption></figure>'''
+<figcaption><b>{esc(x['title'])}</b><small class="muted">{IG_KIND.get(kind, "")} · {when}</small><div class="cta">{act}{more}</div></figcaption></figure>'''
 def ig_section(pg, posts, heading, intro, sid=""):
     if not posts: return ""
     return f'''<section class="wrap"{f' id="{sid}"' if sid else ""}><div class="sec-head"><div><span class="eyebrow">From @{esc(IG)}</span><h2>{esc(heading)}</h2><p class="muted">{esc(intro)}</p></div></div>
@@ -919,7 +929,7 @@ def build_instagram():
     chips = "".join(f'<a class="chip" href="#{k}">{h} ({len(ps)})</a>' for k, h, t, ps in groups)
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">From @{esc(IG)}</span><h1>Seen on Instagram</h1>
-<p class="lede">Everything we've posted on Instagram, jewellery and flowers, in one place. Tap Order on WhatsApp under any post and we'll reply with the price and when it can reach you.</p>
+<p class="lede">Everything we've posted on Instagram, jewellery and flowers, in one place. Order the ones that are in the shop, or ask us about any other and we'll reply with the price.</p>
 <nav class="chips" aria-label="Jump to" style="margin-top:1rem">{chips}</nav></div>
 {"".join(ig_section(pg, ps, f"{h} ({len(ps)})", t, k) for k, h, t, ps in groups)}
 <section class="wrap"><p class="muted"><a href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Follow @{esc(IG)}</a> to see new pieces first. {esc(SITE['drop_schedule'])} You can also <a href="{pg.href('jewellery/')}">browse the whole collection</a> or <a href="{pg.href('design-your-piece/')}">design your own piece</a>.</p></section>'''
@@ -927,7 +937,7 @@ def build_instagram():
           "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
           "mainEntity":{"@type":"ItemList","numberOfItems":len(IGPOSTS),"itemListElement":[{"@type":"ListItem","position":i+1,"url":x["url"],"name":x["title"]} for i,x in enumerate(sorted(IGPOSTS, key=lambda x: x["date"], reverse=True))]}}]
     write(pg, layout(pg, "Seen on Instagram: shop our latest pieces | Colorblot",
-        f"All {len(IGPOSTS)} Colorblot Instagram posts in one place: handmade jewellery, chenille bouquets, lotus lamps and the kids' workshop. Order any of them on WhatsApp.",
+        f"All {len(IGPOSTS)} Colorblot Instagram posts in one place: handmade jewellery, chenille bouquets, lotus lamps and the kids' workshop. Order here or ask us about any.",
         body, "dusk", ld, scripts=IG_EMBED_JS))
 
 def product_faqs(p):
@@ -967,6 +977,9 @@ def build_products():
         extra_imgs = ""
         stones_rows = ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in p["stones"]) or "—"
         msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nCould you make this one for me?"
+        item = {"k": "shop", "code": p["code"], "title": p["title"]}
+        order = cart_btn(pg, item, "Order now", go=True) + cart_btn(pg, item, "Add to cart", cls="btn btn-ghost") if p["num"] else wa_link(msg.replace("I'd love to order:", "I'd love to know the price of:").replace("\nCould you make this one for me?", ""), "Ask for the price", "order")
+        ask = f"""<p class="mo-help">Pay by UPI in the cart. Questions first? {wa_link(f"Hi Colorblot! I have a question about {p['code']} — {p['title']}: ", "Ask us on WhatsApp", "product-question", cls="mo-ask")}</p>""" if p["num"] else ""
         related = [q for q in CATALOG if q is not p and (q["cat"] == p["cat"] or set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))]
         related.sort(key=lambda q: (-(len(set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))), q["cat"] != p["cat"]))
         crumbs = [("Home",""),("Jewellery","jewellery/"),(cat_label,"jewellery/"+cat_slug+"/"),(p["title"],p["path"])]
@@ -980,7 +993,8 @@ def build_products():
     <div class="price">{p['price_text']}{' <small>· quoted on WhatsApp</small>' if not p['num'] else ''}</div>
     {ship_line(p['num'])}
     <div class="desc">{product_desc(p)}</div>
-    <div class="cta">{wa_link(msg, "Order on WhatsApp", "order")}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(small(p['thumb']))}" aria-pressed="false">♡ Shortlist</button></div>
+    <div class="cta">{order}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(small(p['thumb']))}" aria-pressed="false">♡ Shortlist</button></div>
+    {ask}
     <table class="spec"><tbody>
       <tr><th>Piece code</th><td>{p['code']}</td></tr>
       <tr><th>Type</th><td>{esc(p.get('type') or p['cat'])}</td></tr>
@@ -1003,8 +1017,9 @@ def build_products():
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">You may also like</span><h2>More like this</h2></div></div>{grid(pg, related[:4])}</section>'''
         ld = [product_ld(p), crumbs_ld(crumbs), faq_ld(fill_links(pfaqs))]
         mat = p['material'].replace(' & ',' and ')
-        desc = f"{p['title']} in {mat[0].lower()+mat[1:]}, made by hand in Bengaluru. {p['price_text']}. Order on WhatsApp; ships across India."
-        if len(desc) > 160: desc = f"{p['title']}, made by hand in Bengaluru. {p['price_text']}. Order on WhatsApp; ships across India."
+        how = "Order online, pay by UPI" if p["num"] else "Ask for the price on WhatsApp"
+        desc = f"{p['title']} in {mat[0].lower()+mat[1:]}, made by hand in Bengaluru. {p['price_text']}. {how}; ships across India."
+        if len(desc) > 160: desc = f"{p['title']}, made by hand in Bengaluru. {p['price_text']}. {how}; ships across India."
         write(pg, layout(pg, f"{p['title']}" + (f", {p['price_text']}" if p['num'] else "") + f" — handmade in Bengaluru | Colorblot", desc, body, "dusk", ld, og_img=imgs[0], og_type="product"))
 
 def build_stones():
@@ -1031,14 +1046,14 @@ def build_stones():
         pieces = grid(pg, items) if items else f'<p class="muted">We haven\'t photographed a {s["n"].lower()} piece yet. Drishty designs one-of-a-kind pieces in {s["n"].lower()} to order. Tell us what you have in mind and we\'ll get back to you with a design: <a href="{pg.href("design-your-piece/")}?stone={s["k"]}">design it</a> or ask on WhatsApp.</p>'
         faqs = [(f"What does {s['n'].lower()} mean?", f"{s['n']} is traditionally associated with {s['mean'].lower()}. We share this as tradition — not as a health or healing claim."),
                 (f"How do I care for {s['n'].lower()} jewellery?", s["care"]),
-                (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on WhatsApp.")]
+                (f"Where can I buy handmade {s['n'].lower()} jewellery in Bengaluru?", f"Colorblot makes {s['n'].lower()} jewellery by hand in Bengaluru and ships across India. " + (f"There are {len(items)} {s['n'].lower()} pieces in the collection right now, " if items else "") + "and you can have a custom piece made in it. Order on the website and pay by UPI.")]
         nl = s['n'].lower(); bp = sgp("Single bracelet", s)
         faqs.insert(1, (f"How much is a {nl} bracelet at Colorblot?", f"A handmade {nl} bracelet is {rupee(bp)}, and a matching pair {rupee(morse_pair(bp))}. Earrings, necklaces and Morse code bracelets in {nl} follow our fixed price list. " + SITE["shipping_cost"]))
         if s["tier"] == "pearl":
             faqs.append(("Are freshwater pearls real pearls?", "Yes. Freshwater pearls are real cultured pearls grown in freshwater mussels, which is why each one has its own shape and lustre. Every piece page says exactly which pearls are used."))
         else:
             if s["k"] in ("hematite", "jade"):
-                faqs.append((f"Is your {nl} real?", f"Before you order, we tell you on WhatsApp exactly which beads Drishty will use, so you know what you are buying. " + STONE_MORE[s["k"]]["treat"]))
+                faqs.append((f"Is your {nl} real?", f"Ask us on WhatsApp and we'll tell you exactly which beads Drishty will use, so you know what you are buying. " + STONE_MORE[s["k"]]["treat"]))
             else: faqs.append((f"Is your {nl} real?", f"Yes. Our {nl} pieces are made with natural {nl} beads or chips, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Real stones vary slightly in colour from bead to bead and often have tiny natural marks inside; perfectly identical, very glossy beads at a very low price are often glass. Where we use glass beads, the page says so."))
             faqs.append((f"How can I tell if {nl} is real?", STONE_MORE[s["k"]]["fake"] + " Only a gemmologist's test is certain."))
             faqs.append((f"Which hand should I wear a {nl} bracelet on?", f"There is no fixed rule. In many crystal traditions people wear a stone like {nl} on the left wrist to 'receive' its meaning and on the right to 'give' it, but plenty simply wear it on the hand they don't write with so it lasts longer. Wear it where you will enjoy it."))
@@ -1105,7 +1120,7 @@ def build_landing_pages():
     faqs = [("What are semi-precious stones?", f"Semi-precious is the everyday name for natural gemstones other than diamond, ruby, sapphire and emerald. The ones we work with are {names}, plus freshwater pearl. They are real stones, cut into beads and chips, and they cost far less than precious gems, which is why they are lovely for jewellery you wear every day."),
             ("Are your stones real?", "Yes. Our stone pieces are made with real gemstone beads, sometimes mixed with glass beads for colour and sparkle, and each piece page lists the exact materials. Pieces made only of glass beads say so and cost less. Natural stones vary a little in colour and often have tiny marks inside — that is part of what makes each piece one of a kind."),
             ("How much does semi-precious stone jewellery cost at Colorblot?", f"A natural stone bracelet is {rupee(b_stone)}, drop earrings {rupee(gp('Drop earrings','Gemstone'))}, a dainty necklace {rupee(gp('Dainty necklace','Gemstone'))} and a bead-strung necklace {rupee(gp('Bead-strung necklace','Gemstone'))}. The full price list is on this page. {SITE['shipping_cost']}"),
-            ("Where can I buy semi-precious stone jewellery in Bengaluru?", f"Colorblot is a home studio in {SITE['area']}, Bengaluru. Every piece is made by hand by Drishty. Order on WhatsApp and we ship anywhere in India, or pick up in {SITE['area']} by arrangement. {SITE['hours_display']}"),
+            ("Where can I buy semi-precious stone jewellery in Bengaluru?", f"Colorblot is a home studio in {SITE['area']}, Bengaluru. Every piece is made by hand by Drishty. Order online and we ship anywhere in India, or pick up in {SITE['area']} by arrangement. {SITE['hours_display']}"),
             ("Can I choose the stone for a custom piece?", "Yes. Pick the stone, the type of piece, the colour of the metal and the clasp in <a href=\"{design}\">Design your piece</a>, and send it to us on WhatsApp. Drishty makes it and sends you a photo before it ships."),
             ("How do I look after stone jewellery?", "Keep it away from perfume, water and lotions, wipe it with a soft dry cloth and store each piece in its pouch. Purple stones like amethyst can fade in strong sunlight over time.")]
     body = crumbs_html(pg, crumbs) + f'''
@@ -1297,7 +1312,7 @@ def build_morse():
             ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls, on a stainless steel chain in silver or gold. On a sterling silver chain it starts at {_R(MORSE_STERLING)}. A matching pair (one for each of you) costs {_R(morse_pair(MORSE_STONE))} in natural stone. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
-            ("How do I order?", "Type your word on this page and watch the bracelet take shape, pick your beads, then tap “Confirm & pay”. You add your address and pay by UPI, and we confirm your order on WhatsApp with a dispatch date. Prefer to talk first? Tap “Chat with us first”."),
+            ("How do I order?", "Type your word on this page and watch the bracelet take shape, pick your beads, then tap “Order now”. In the cart you choose the wrist size, add your address and pay by UPI, and we message you with a dispatch date. Prefer to talk first? Tap “Ask a question”."),
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     def opts(group, items, pressed=None):
         return "".join(f'<button type="button" class="opt" aria-pressed="{str(v == pressed).lower()}" data-{group}="{v}"><span>{n}<small>{sub}</small></span></button>' for n, sub, v in items)
@@ -1311,10 +1326,10 @@ def build_morse():
     # natural stones on this page: only standard-band ones, so the price stays the one natural-stone price shown here
     mo_stones = [s for s in STONES if s["tier"] == "semi" and s.get("band", "standard") == "standard"]
     stone_opts = "".join(f'<button type="button" class="opt" aria-pressed="{str(s["k"] == "amethyst").lower()}" data-stone="{s["k"]}"><span class="sw" style="background:{s["hex"]}"></span><span>{esc(s["n"])}</span></button>' for s in mo_stones)
-    # design.js (headless) draws the live preview and builds the link into Design your piece, where the buyer pays
-    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};'
+    # design.js (headless) draws the live preview and builds the design that goes in the cart
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART_URL={json.dumps(pg.href("cart/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=12" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/morse-order.js")}?v=4" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1336,7 +1351,7 @@ def build_morse():
       <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. delicate, needed by 14 Feb" autocomplete="off"></div>
       <p class="mo-price" id="moPrice" aria-live="polite"></p>
     </div>
-    <div class="cta mo-cta"><a class="btn btn-primary" id="moPay" href="{pg.href('design-your-piece/')}?morse=1" hidden>Confirm &amp; pay by UPI</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}</div>
+    <div class="cta mo-cta"><a class="btn btn-primary" id="moPay" href="{pg.href('design-your-piece/')}?morse=1" hidden>Order now</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}</div>
     <p class="mo-help" id="moPayNote" hidden></p>
     <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")} or <a class="mo-ask" href="{pg.href('design-your-piece/')}?morse=1">add letter beads or a charm in Design your piece</a>.</p>
     <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
@@ -1346,14 +1361,14 @@ def build_morse():
     prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from " + _R(MORSE_FROM) + "."
     prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
     write(pg, layout(pg, f"Personalised Morse code bracelet in India, from {_R(MORSE_FROM)} | Colorblot",
-        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India. Order on WhatsApp.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product", scripts=scripts))
+        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product", scripts=scripts))
 
 def build_design():
     pg = Page("design-your-piece/")
     crumbs = [("Home",""),("Design your piece",pg.path)]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Made for you</span><h1>Design your piece</h1>
-<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then pay by UPI and send your order on WhatsApp, or send us the design first if you'd like to ask something.</p>
+<p class="lede">Tell us who it's for, pick the piece, the stone and the finish, and watch it take shape. Spell a word in Morse code if you like. Then order it here and pay by UPI, or send us a question first.</p>
 <p class="muted" style="margin-top:.6rem">Buying a gift and not sure where to start? <a href="{pg.href('gift-finder/')}">Answer 7 quick questions</a> and we'll suggest three ideas.</p></div>
 <section class="wrap" style="padding-top:.5rem"><div class="studio"><div class="studio-grid">
   <div>
@@ -1377,42 +1392,19 @@ def build_design():
     <div class="field"><span class="lab">Little extras</span><div class="opts" id="o-extra"></div><div id="extraAsk" class="extra-ask"></div>
       <div id="charmField" hidden style="margin-top:.8rem"><span class="lab">Which charm?</span><div class="opts" id="o-charm"></div>
       <label class="sz" id="zodiacWrap" hidden style="margin-top:.6rem;max-width:14rem"><span>Zodiac sign</span><select id="cZodiac"></select></label></div></div>
-    <div class="field about-you"><span class="lab">7 · About you <span class="hint">— so we can get it right</span></span>
-      <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="40" autocomplete="name"></label>
-      <label><span>Who it's for <span class="hint">(optional)</span></span><input type="text" id="cFor" maxlength="40" placeholder="e.g. my husband, Riya" autocomplete="off"></label>
-      <label><span>Your WhatsApp number</span><input type="tel" id="cPhone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
-      <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label>
-      </div>
-      <span class="lab" style="margin-top:1rem">Delivery</span><div class="opts" id="o-deliv"></div>
-      <div id="addrWrap" class="addr">
-        <label class="sz"><span>Delivery address <span class="hint">— house / flat, street, area, landmark</span></span><textarea id="cAddr" rows="2" maxlength="240" autocomplete="street-address"></textarea></label>
-        <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
-        <label id="pinWrap" class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
-        <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="60" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label>
-        <p class="hint-line">Want it gift-wrapped? Add “Gift wrap” under Little extras.</p></div></div>
-      <span class="lab" style="margin-top:1rem">Occasion</span><div class="opts" id="o-occ"></div>
-      <input type="text" id="ideaText" maxlength="240" placeholder="Anything else? Colours, a photo you liked, a deadline… (optional)" autocomplete="off" style="margin-top:.8rem" aria-label="Notes"></div>
+    <div class="field"><span class="lab">7 · Anything else? <span class="hint">(optional)</span></span>
+      <input type="text" id="ideaText" maxlength="240" placeholder="Colours, a different size for each of you, a detail you'd love…" autocomplete="off" aria-label="Notes"></div>
   </div>
   <div class="side"><div class="preview" id="preview" aria-live="polite"></div>
     <div class="summary"><h2>Your piece</h2><div id="sumRows"></div>
     <div class="srow"><span class="k">Piece</span><span class="v" id="estAmt">—</span></div>
     <div class="srow"><span class="k">Shipping</span><span class="v" id="shipAmt">—</span></div>
-    <div class="est"><span id="totLab">Estimated total</span><span class="amt" id="totAmt">—</span></div>
+    <div class="est"><span id="totLab">Total</span><span class="amt" id="totAmt">—</span></div>
     <p class="muted" id="shipNote" style="font-size:.8rem;margin:.3rem 0 .8rem"></p>
-    <div id="payWrap" hidden>
-      <button type="button" class="btn btn-primary" id="payBtn" style="width:100%;justify-content:center">Confirm &amp; pay by UPI</button>
-      <p class="pay-need" id="payNeed" role="alert" hidden></p>
-      <div class="paybox" id="payBox" hidden>
-        <p class="pay-step"><span class="n">1</span><span>Pay <b id="payAmt"></b> <small>Order ref <b id="payRef"></b></small></span></p>
-        <a class="btn btn-primary" id="upiApp" href="#" style="width:100%;justify-content:center">Pay in my UPI app</a>
-        <div class="upi-qr" id="upiQrWrap"><div id="upiQr" aria-label="UPI QR code"></div><p class="muted">Scan with any UPI app: Google Pay, PhonePe, Paytm, BHIM or your bank's app.</p></div>
-        <button type="button" class="linkish" id="qrToggle" hidden>Show the QR code instead</button>
-        <div class="upi-id"><span class="muted">UPI ID</span> <b>{esc(SITE.get("upi_id", ""))}</b> <button type="button" class="copy" data-copy="upi">Copy</button></div>
-        <p class="muted pay-fine">If your app won't open the payment, pay <b class="payAmt2"></b> to this UPI ID and write <b class="payRef2"></b> in the note. <button type="button" class="linkish" data-copy="amt">Copy amount</button></p>
-        <p class="pay-step"><span class="n">2</span><span>Send us your order</span></p>
-        {wa_link("Hi Colorblot! I've paid for my design.", "I've paid: send my order on WhatsApp", "design-paid", extra='id="paidWa" style="width:100%;justify-content:center"')}
-        <p class="muted pay-fine">Attach the payment screenshot in the chat. We check the payment and reply with your dispatch date.</p>
-      </div>
+    <div id="cartWrap" class="stack" hidden>
+      <button type="button" class="btn btn-primary" id="orderBtn">Order now</button>
+      <button type="button" class="btn btn-ghost" id="addBtn">Add to cart</button>
+      <p class="pay-need" id="cartNeed" role="alert" hidden></p>
     </div>
     <button type="button" class="btn btn-ghost" id="askBtn" aria-expanded="false" aria-controls="askBox" style="width:100%;justify-content:center">Not sure? Ask us a question</button>
     <div class="paybox askbox" id="askBox" hidden>
@@ -1424,15 +1416,84 @@ def build_design():
       <p class="muted pay-fine" id="askNote">Your design goes along with it. WhatsApp opens with the message ready; tap send there.</p>
     </div>
     <button type="button" class="btn btn-ghost" id="savePic" style="width:100%;justify-content:center;margin-top:.6rem">Save a picture of my design</button>
-    <p class="muted" id="saveNote" style="font-size:.8rem;margin-top:.7rem;text-align:center">Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.</p></div></div>
+    <p class="muted" id="saveNote" style="font-size:.8rem;margin-top:.7rem;text-align:center">You add your address and pay by UPI in the cart.</p></div></div>
 </div></div>
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
-    pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
-           "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=12" defer></script>'
+    pay = {"cart": pg.href("cart/"), "alert_key": SITE.get("order_alert_key", "")}
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=13" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
+
+def build_cart():
+    """/cart/: items, buyer details and UPI payment (cart.js). noindex and not in the sitemap."""
+    pg = Page("cart/")
+    items = {p["code"]: dict(t=p["title"], p=p["num"], img=pg.asset(small(p["thumb"])), path=pg.href(p["path"]), **({"size": 1} if p["cat"] == "Bracelet" else {}))
+             for p in CATALOG if p["num"] and p["code"] != "CB-B07"}
+    for f in FLOWERS:
+        if f["img"] not in FLOWER_CART: continue
+        kinds = FLOWER_CART[f["img"]]
+        items[f["img"]] = dict(t="Handmade flower stem" if kinds else f["nm"], p=f["lo"], img=pg.asset(small(flower_img(f["img"]))), path=pg.href(f["path"]), ask="Colours you'd like (optional)", **({"kinds": kinds} if kinds else {}))
+    wraps = [[e["k"], e["label"], e["price"], e["ask"]] for e in CUSTOM["extras"] if e["k"] in ("box", "telegram")]
+    cart = {"items": items, "wraps": wraps, "designer": pg.href("design-your-piece/")}
+    pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1", "alert_key": SITE.get("order_alert_key", "")}
+    occ = "".join(f"<option>{o}</option>" for o in ("Valentine's", "Birthday", "Anniversary", "Rakhi", "Wedding", "For myself", "Just because"))
+    body = f'''
+<div class="page-head wrap" id="cartHead"><h1>Your cart</h1></div>
+<section class="wrap cart-done" id="cartDone" hidden><span class="eyebrow">Order placed</span><h2 id="doneName">Thank you. We have your order.</h2>
+<p class="lede" id="doneNext"></p>
+<table class="spec"><tbody><tr><th>Order ref</th><td id="doneRef"></td></tr><tr><th>Items</th><td id="doneItems"></td></tr><tr><th>Total</th><td id="doneTotal"></td></tr></tbody></table>
+<p class="muted">Take a screenshot of this page so you have the order ref.</p>
+<div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Keep looking</a>{wa_link("Hi Colorblot! I have a question about my order: ", "Ask about my order", "order-question", cls="btn btn-ghost btn-wa-alt", extra='id="doneAsk"')}</div></section>
+<section class="wrap" id="cartEmpty" style="padding-top:.5rem"><p class="lede">Nothing here yet.</p>
+<div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">See the jewellery</a><a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
+<noscript><p class="muted" style="margin-top:1rem">The cart needs JavaScript. You can also {wa_link("Hi Colorblot! I'd like to order: ", "order on WhatsApp", "cart-nojs", cls="mo-ask")}.</p></noscript></section>
+<section class="wrap" id="cartFull" style="padding-top:.5rem" hidden><div class="cart-grid studio">
+  <div><div id="cartItems"></div>
+    <form id="checkout" class="about-you cart-form" novalidate><h2>Your details</h2>
+      <div class="two"><label><span>Your name</span><input type="text" id="cName" maxlength="60" autocomplete="name"></label>
+      <label><span>Mobile number <span class="hint">(on WhatsApp, if you can)</span></span><input type="tel" id="cPhone" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="e.g. 98765 43210"></label></div>
+      <div class="opts" role="group" aria-label="Delivery"><button type="button" class="opt" data-deliv="ship" aria-pressed="true"><span>Ship to an address</span></button><button type="button" class="opt" data-deliv="pickup" aria-pressed="false"><span>{esc(CUSTOM.get("pickup", "Pick up in Bengaluru"))}<small>free</small></span></button></div>
+      <div id="addrWrap" class="addr">
+        <label class="sz"><span>Address <span class="hint">(house or flat, street, area, landmark)</span></span><textarea id="cAddr" rows="2" maxlength="240" autocomplete="street-address"></textarea></label>
+        <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
+        <label class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
+        <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="80" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label></div>
+      <div class="two"><label><span>Occasion <span class="hint">(optional)</span></span><select id="cOcc"><option value="">Choose…</option>{occ}</select></label>
+      <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label></div>
+      <label class="sz"><span>Anything we should know? <span class="hint">(optional)</span></span><input type="text" id="cNote" maxlength="240" placeholder="e.g. It's a surprise, please message only me" autocomplete="off"></label>
+    </form></div>
+  <div class="side"><div class="summary"><h2>Order total</h2>
+    <div class="srow"><span class="k">Items</span><span class="v" id="sumItems"></span></div>
+    <div class="srow"><span class="k">Shipping</span><span class="v" id="sumShip"></span></div>
+    <div class="est"><span>Total</span><span class="amt" id="sumTotal"></span></div>
+    <p class="muted" id="sumNote" style="font-size:.8rem"></p>
+    <div id="payWrap">
+      <button type="button" class="btn btn-primary" id="payBtn" style="width:100%;justify-content:center">Pay by UPI</button>
+      <p class="pay-need" id="payNeed" role="alert" hidden></p>
+      <div class="paybox" id="payBox" hidden>
+        <p class="pay-step"><span class="n">1</span><span>Pay <b id="payAmt"></b> <small>Order ref <b id="payRef"></b></small></span></p>
+        <a class="btn btn-primary" id="upiApp" href="#" style="width:100%;justify-content:center">Pay in my UPI app</a>
+        <div class="upi-qr" id="upiQrWrap"><div id="upiQr" aria-label="UPI QR code"></div><p class="muted">Scan with any UPI app: Google Pay, PhonePe, Paytm, BHIM or your bank's app.</p></div>
+        <button type="button" class="linkish" id="qrToggle" hidden>Show the QR code instead</button>
+        <div class="upi-id"><span class="muted">UPI ID</span> <b>{esc(SITE.get("upi_id", ""))}</b> <button type="button" class="copy" data-copy="upi">Copy</button></div>
+        <p class="muted pay-fine">If your app won't open the payment, pay <b id="payAmt2"></b> to this UPI ID and write <b id="payRef2"></b> in the note. <button type="button" class="linkish" data-copy="amt">Copy amount</button></p>
+        <p class="pay-step"><span class="n">2</span><span>Tell us it's paid</span></p>
+        <label class="sz"><span>UPI reference number <span class="hint">(optional, helps us find it faster)</span></span><input type="text" id="cUtr" maxlength="40" autocomplete="off"></label>
+        <button type="button" class="btn btn-primary" id="paidBtn" style="width:100%;justify-content:center">I've paid, place my order</button>
+        <div id="paidFail" role="alert" hidden><p class="pay-need">Your order didn't reach us. Check your connection and tap the button again. You don't need to pay twice.</p>
+        <p class="pay-fine">Still stuck? {wa_link("Hi Colorblot! I've paid for my order.", "Send the order on WhatsApp", "paid-fallback", cls="mo-ask", extra='id="paidWa"')}</p></div>
+      </div>
+    </div>
+    <p class="mo-help" style="text-align:center">Not sure about something? {wa_link("Hi Colorblot! I have a question about my cart: ", "Ask us on WhatsApp", "cart-question", cls="mo-ask", extra='id="cartAsk"')}</p>
+    <p class="muted pay-fine">{esc(SITE['shipping_time'])} <a href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></p>
+  </div></div>
+</div></section>'''
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART={json.dumps(cart, ensure_ascii=False)};window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script>'
+               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/cart.js")}?v=1" defer></script>')
+    html_text = layout(pg, "Your cart | Colorblot", "Your Colorblot cart: check your pieces, add your address and pay by UPI.", body, "dusk", scripts=scripts).replace('content="index,follow,max-image-preview:large"', 'content="noindex"')
+    write(pg, html_text)
+    written.remove(pg.path)
 
 def design_data(pg):
     """the data design.js needs: stones, price grid, custom-pricing rules, shipping"""
@@ -1577,12 +1638,14 @@ def idea_card(pg, c, i, for_txt, kind="gift-page", badge="Our top pick"):
     price = rupee(c["price"]) if c["price"] is not None else "Quoted on WhatsApp"
     ship = "" if c["price"] is None else ("Free shipping" if c["price"] > SITE["free_shipping_over"] else f"+ {rupee(SITE['shipping_fee'])} shipping, or free pickup")
     link = pg.href("design-your-piece/") + c["link"]
-    msg = (f"Hi Colorblot! I saw this idea on your website and I'd like it:\n• {c['title']}\n• {c['label']}, {c.get('stone','')}, {c.get('finish','')}"
+    msg = (f"Hi Colorblot! I saw this idea on your website and have a question about it:\n• {c['title']}\n• {c['label']}, {c.get('stone','')}, {c.get('finish','')}"
            + (f"\n• Word: {c['word']} = {c['morse']}" if c.get("word") else "") + f"\n• Price shown: {price}\n\nIt's for {for_txt}.\nSee the design: {absu('design-your-piece/')}{c['link']}")
     why = "".join(f"<li>{esc(w)}</li>" for w in c.get("why", []))
+    order = cart_btn(pg, {"k": "design", "link": c["link"], "title": c["title"]}, "Order this", go=True) if c["price"] is not None else ""
     return f'''<article class="gf-idea{' top' if i == 0 else ''}">{f'<span class="gf-badge">{badge}</span>' if i == 0 else ''}<div class="gf-pic">{c['svg']}</div>
 <div class="gf-body"><h3>{esc(c['title'])}</h3><div class="gf-price">{price}{f' <small>{ship}</small>' if ship else ''}</div>{f'<ul class="gf-why">{why}</ul>' if why else ''}
-<div class="cta">{wa_link(msg, "Order this", kind)}<a class="btn btn-ghost" href="{esc(link)}">Change something</a></div></div></article>'''
+<div class="cta">{order}<a class="btn btn-ghost" href="{esc(link)}">Change something</a></div>
+<p class="mo-help">{wa_link(msg, "Ask a question", kind, cls="mo-ask")}</p></div></article>'''
 
 def build_gift_pages():
     hub = Page("gifts/")
@@ -1685,8 +1748,8 @@ def build_translator():
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
-    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=12" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
+               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
@@ -1752,8 +1815,8 @@ def build_valentines():
     faqs = [("What is a good personalised Valentine's gift?", f"Something only the two of you understand. A Morse code bracelet can hide your date, a nickname or a word like HOME in its beads. One bracelet in natural stone is {_R(MORSE_STONE)}, and a pair with a different word on each is {rupee(price['youme'])}."),
             ("When should I order for Valentine's Day?", f"By 31 January 2027. {SITE['shipping_time']} Ordering early leaves room for a slow courier or a change of mind. For Rose Day, order by 24 January."),
             ("Can the two bracelets say different things?", f"Yes. In <a href=\"{{design}}\">Design your piece</a>, choose “A pair”, then “Morse code word”, and type a word for each bracelet. The price is the same as for two matching ones."),
-            ("What is the telegram wrap?", f"A gift box with your message laid out like an old telegram, and the key to reading the bracelet underneath. It costs {rupee(ex.get('telegram', 99))}. Choose it under “Little extras” when you design your piece."),
-            ("Can you send it straight to my partner?", "Yes. Put their address in when you order and add their name and number under “Sending it straight to them?”. Tell us in the note if it's a surprise, so we message only you."),
+            ("What is the telegram wrap?", f"A gift box with your message laid out like an old telegram, and the key to reading the bracelet underneath. It costs {rupee(ex.get('telegram', 99))}. Choose it under “Gift wrap” in the cart, or under “Little extras” when you design your piece."),
+            ("Can you send it straight to my partner?", "Yes. Put their address in the cart and add their name and number under “Sending it straight to them?”. Tell us in the note if it's a surprise, so we message only you."),
             ("What can I get for under ₹500?", f"The phone charm that says US ({rupee(price['phone'])}) or a bracelet in both your birthstones ({rupee(price['births'])}). {SITE['shipping_cost']}"),
             ("I don't know their wrist size. What do I do?", "Most women are 15 to 17 cm and most men 18 to 20 cm. Choose the sliding knot clasp, which adjusts, or quietly measure a bracelet or watch strap they already wear.")]
     body = crumbs_html(pg, crumbs) + f'''
@@ -1762,11 +1825,11 @@ def build_valentines():
 <div class="cta"><a class="btn btn-primary" href="#ideas">See the ideas</a><a class="btn btn-ghost" href="{design}?for=pair&amp;morse=1">Design a pair</a></div>
 <p class="val-by"><b>Order by 31 January</b> to have it in time for 14 February.</p></div>
 {telegram("Riya, Pune", "Kabir", ["TWO BRACELETS STOP", "ONE WORD EACH STOP", "NOBODY ELSE KNOWS STOP", "COME HOME SOON"], "YOU")}</div>
-<section class="wrap" id="ideas"><div class="sec-head"><div><span class="eyebrow">For the two of you</span><h2>One for you, one for them</h2><p>The pictures are previews from our designer. Order any of these as it is, or tap “Change something” to use your own word, stones and sizes.</p></div></div>{ideas("two")}</section>
+<section class="wrap" id="ideas"><div class="sec-head"><div><span class="eyebrow">For the two of you</span><h2>One for you, one for them</h2><p>The pictures are previews from our designer. Tap “Order this” and set your own words and sizes in the cart, or “Change something” for other stones and finishes.</p></div></div>{ideas("two")}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">For one of you</span><h2>Small, personal and a little bit secret</h2></div></div>{ideas("one")}</section>
 <section class="wrap"><div class="band val-tg"><div><span class="eyebrow">The wrapping</span><h2>It arrives as a telegram</h2>
 <p>India sent its last telegram in 2013. We've brought them back for gifts. Give us a few words and we set them out telegram style, box it with your piece, and put the key to the Morse code underneath.</p>
-<p>Add “Telegram wrap” under Little extras for {rupee(ex.get('telegram', 99))}. It works with any piece of jewellery we make.</p>
+<p>Choose “Telegram wrap” in the cart for {rupee(ex.get('telegram', 99))}. It works with any piece of jewellery we make.</p>
 <div class="cta"><a class="btn btn-primary" href="{design}?for=pair&amp;morse=1&amp;extra=telegram">Design a pair with a telegram</a></div></div>
 {telegram("My favourite person", "Your favourite person", ["MISSED THE LAST TRAIN STOP", "MISS YOU MORE STOP", "SAVE ME DINNER"], "US")}</div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Stuck on the word?</span><h2>Eight that look good in beads</h2></div><a class="more" href="{pg.href('journal/morse-code-bracelet-words/')}">40 more words →</a></div><ul class="val-words">{words}</ul>
@@ -1774,7 +1837,7 @@ def build_valentines():
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">More to give</span><h2>Sets, a heart and one for your girls</h2></div></div>{ideas("more")}</section>
 <section class="wrap"><div class="band"><div><span class="eyebrow">Rose Day, 7 February</span><h2>A rose that stays a rose</h2>
 <p>Shaped by hand from chenille wire, petal by petal. It won't wilt by the weekend. A single rose is {_R(STEM_HI)}, in the colour you choose. Tuck a bracelet around the stem if you're feeling clever.</p>
-<div class="cta"><a class="btn btn-primary" href="{pg.href('flowers/single-stems/')}">See the roses</a>{wa_link("Hi Colorblot! I'd like a handmade rose for Valentine's. Colour: ", "Order on WhatsApp", "valentines-rose", cls="btn btn-ghost")}</div></div>
+<div class="cta"><a class="btn btn-primary" href="{pg.href('flowers/single-stems/')}">See the roses</a>{cart_btn(pg, {"k": "flower", "code": "FL-04", "kind": "Rose", "title": "Handmade rose"}, "Order a rose", go=True, cls="btn btn-ghost")}</div></div>
 <img class="bimg" loading="lazy" {img_attrs(pg, flower_img("FL-04"), "(max-width: 800px) 100vw, 45vw")} alt="A hand holding a pink chenille wire rose made by Colorblot"></div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">From the shop</span><h2>Or choose a design we've already made</h2><p>Pinks, purples, deep reds and pearls. Each is made again for you when you order.</p></div></div>{grid(pg, items)}</section>
 <section class="wrap"><h2 style="font-size:1.8rem">Order by</h2><table class="spec val-dates"><tbody>
@@ -1963,6 +2026,10 @@ def build_flower_pages():
         pg = Page(f["path"])
         crumbs = [("Home",""),("Chenille flowers","flowers/"),(f["nm"], f["path"])]
         msg = f"Hi Colorblot! I'd like to order: {f['img']} — {f['nm']} ({f['pr']}).\nOccasion: \nColours: "
+        item = {"k": "flower", "code": f["img"], "title": f["nm"]}
+        fixed = f["img"] in FLOWER_CART   # bouquets start "from" a price, so we agree the size first
+        order = cart_btn(pg, item, "Order now", go=True) + cart_btn(pg, item, "Add to cart", cls="btn btn-ghost") if fixed else wa_link(msg, "Plan it with us on WhatsApp", "flower-order")
+        ask = f"""<p class="mo-help">Pay by UPI in the cart. Questions first? {wa_link(f"Hi Colorblot! I have a question about {f['img']} — {f['nm']}: ", "Ask us on WhatsApp", "flower-question", cls="mo-ask")}</p>""" if fixed else '<p class="mo-help">The price depends on the size and the flowers, so we settle those with you first.</p>'
         others = "".join(f'''<article class="card"><a href="{pg.href(o['path'])}" style="color:inherit;text-decoration:none"><div class="ph"><img loading="lazy" {img_attrs(pg, flower_img(o['img']), CARD_SIZES)} alt="{esc(o['nm'])} by Colorblot" width="900" height="900"></div>
 <div class="body"><h3>{esc(o['nm'])}</h3><div class="pr">{o['pr']}</div></div></a></article>''' for o in FLOWERS if o is not f)
         body = crumbs_html(pg, crumbs) + f'''
@@ -1972,14 +2039,15 @@ def build_flower_pages():
     <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
     {ship_line(f['lo'], "from ")}
     <div class="desc"><p>{esc(f['ds'])}</p><p>{esc(FLOWER_MORE[f['img']])}</p></div>
-    <div class="cta">{wa_link(msg, "Order on WhatsApp", "flower-order")}<a class="btn btn-ghost" href="{pg.href('flowers/')}">All flowers</a></div>
+    <div class="cta">{order}<a class="btn btn-ghost" href="{pg.href('flowers/')}">All flowers</a></div>
+    {ask}
     <table class="spec"><tbody><tr><th>Code</th><td>{f['img']}</td></tr><tr><th>Made of</th><td>Chenille wire, shaped by hand</td></tr><tr><th>Price</th><td>{f['pr']}</td></tr>
     <tr><th>Made</th><td>To order, by Drishty, in {SITE['city']}</td></tr><tr><th>Lasts</th><td>Years. Never wilts, never needs water</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
 </div>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Also made by hand</span><h2>More flowers</h2></div></div><div class="grid">{others}</div></section>'''
         write(pg, layout(pg, f"{f['nm']}, chenille wire flowers, {f['pr']} | Colorblot",
-            f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. Order on WhatsApp; ships across India."[:165], body, "kiln",
+            f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. {'Order online, pay by UPI' if fixed else 'Order on WhatsApp'}; ships across India."[:165], body, "kiln",
             [flower_ld(f, pg), crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
 
 def upcoming_workshops():
@@ -2065,7 +2133,7 @@ def build_about():
 <tr><th>Maker</th><td>Drishty Vashishtha makes every piece by hand. Aklank runs everything else.</td></tr>
 <tr><th>Where</th><td>Home studio in {SITE['area']}, {SITE['city']} (Bangalore), {SITE['region']}, India</td></tr>
 <tr><th>Prices</th><td>{rupee(PRICE_MIN)} to {rupee(PRICE_MAX)}; earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}</td></tr>
-<tr><th>How to order</th><td>On WhatsApp at {esc(SITE['whatsapp_display'])}, or design your own piece on <a href="{pg.href('design-your-piece/')}">Design your piece</a> and pay by UPI there.</td></tr>
+<tr><th>How to order</th><td>On this website: add a piece to the cart, or <a href="{pg.href('design-your-piece/')}">design your own</a>, and pay by UPI. Questions on WhatsApp at {esc(SITE['whatsapp_display'])}.</td></tr>
 <tr><th>Delivery</th><td>{esc(SITE['shipping_time'])} {esc(SITE['shipping_cost'])}</td></tr>
 <tr><th>Returns</th><td>No returns on custom pieces; damaged pieces are replaced free. <a href="{pg.href('shipping-returns/')}">Details</a></td></tr>
 <tr><th>New pieces</th><td>{esc(SITE['drop_schedule'])}</td></tr>
@@ -2086,7 +2154,7 @@ def build_about():
 <ul><li><b>Made by hand.</b> No factory, no mass production — {SITE['making_time'].lower()}</li>
 <li><b>Real photos.</b> Every photo on this site is of the actual piece.</li>
 <li><b>Honest meanings.</b> We share the traditional meanings of stones, never health claims.</li>
-<li><b>Easy to reach.</b> Every order is a conversation on WhatsApp with the people who made it.</li></ul>
+<li><b>Easy to reach.</b> Order and pay on the website, and ask the people who make it anything on WhatsApp.</li></ul>
 <div class="cta">{wa_link("Hi Colorblot!", "Say hello on WhatsApp", "about")}<a class="btn btn-ghost" href="https://instagram.com/{IG}" target="_blank" rel="noopener">Instagram @{IG}</a></div>
 </div>'''
     write(pg, layout(pg, "About Colorblot: handmade jewellery from Bengaluru (Bangalore)",
@@ -2102,7 +2170,7 @@ def build_faq():
 <p class="lede">Anything not here? Ask us on WhatsApp — Drishty or Aklank will reply.</p></div>
 <section class="wrap" style="padding-top:.5rem">{faq_html(items, pg)}<div class="cta">{wa_link("Hi Colorblot! I have a question: ", "Ask on WhatsApp", "faq")}</div></section>'''
     write(pg, layout(pg, "FAQ — ordering, custom pieces, stones, shipping | Colorblot",
-        "How to order Colorblot handmade jewellery on WhatsApp, custom and Morse code pieces, prices, stone meanings and care, chenille flowers and kids' workshops in Bengaluru.", body, "dusk",
+        "How to order Colorblot handmade jewellery, custom and Morse code pieces, prices, stone meanings and care, chenille flowers and kids' workshops in Bengaluru.", body, "dusk",
         [crumbs_ld(crumbs), faq_ld(fill_links(items))]))
 
 def build_policies():
@@ -2116,7 +2184,7 @@ def build_policies():
 <h2>Approval before we ship</h2><p>For custom pieces, we send you a photo of your finished piece on WhatsApp and only ship once you say it's right.</p>
 <h2>Returns &amp; damage</h2><p>{esc(SITE['returns_policy'])}</p>
 {('<h2>Bought from us?</h2><p>A short Google review helps a small handmade business get found. <a href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Leave a review on Google</a>.</p>') if SITE.get('google_review') else ''}
-<h2>How to order</h2><p>Send us the piece code on WhatsApp at {esc(SITE['whatsapp_display'])}: we confirm availability and the total, and share payment details. Or design your own piece on <a href="{pg.href('design-your-piece/')}">Design your piece</a> and pay by UPI there.</p>
+<h2>How to order</h2><p>Tap “Order now” on a piece, or make your own on <a href="{pg.href('design-your-piece/')}">Design your piece</a>. In the cart, add your address and pay by UPI. We check the payment and message you with a dispatch date. Bouquets and pieces without a price are quoted on WhatsApp at {esc(SITE['whatsapp_display'])}.</p>
 <div class="cta">{wa_link("Hi Colorblot! I have a question about shipping: ", "Ask on WhatsApp", "policy")}</div></section>'''
     write(pg, layout(pg, "Shipping & returns | Colorblot",
         "Colorblot ships handmade jewellery across India in 3–7 working days. ₹150 shipping, free above ₹1,500. Damaged pieces replaced free.", body, "dusk", [crumbs_ld(crumbs)]))
@@ -2164,7 +2232,7 @@ Key facts:
 - Maker: Drishty Vashishtha designs and strings every piece by hand. Co-founder: Aklank.\n- Elsewhere: Instagram https://instagram.com/{IG} · Facebook {SITE.get('facebook','')} · LinkedIn {SITE.get('linkedin_company','')}
 - Price range: {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}; one price per type of piece and material (glass, natural stone, freshwater pearl).
 - Availability: every piece is designed and made to order, one of a kind, with close attention to detail. Customers share their idea, colours or a photo on WhatsApp and we get back with a design and price.
-- How to order: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). Orders go through WhatsApp: you tap "Order on WhatsApp" on a piece and we confirm the price and delivery in the chat. A piece designed on the Design your piece page ({absu('design-your-piece/')}) can be paid by UPI right there and sent to us on WhatsApp with the payment screenshot. For other custom requests we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
+- How to order: on the website. Tap "Order now" on a piece, or design one at {absu('design-your-piece/')}, then add the delivery address in the cart and pay by UPI. We message the buyer with a dispatch date. Questions, bouquets and pieces priced on request: WhatsApp {SITE['whatsapp_display']} (https://wa.me/{WA}). For other custom requests we send a photo of the finished piece for your approval before it ships.{(chr(10) + '- Payment: ' + SITE['payment_methods']) if SITE.get('payment_methods') else ''}
 - Reviews: Google {SITE.get('google_profile','')}
 - Instagram: https://instagram.com/{IG}
 - Signature piece: personalised Morse code bracelet that spells a word: {_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stone, {_R(MORSE_PEARL)} in freshwater pearl, {_R(MORSE_STERLING)}+ on sterling silver; a matching pair from {_R(morse_pair(MORSE_FROM))} for both.
@@ -2253,7 +2321,7 @@ def build_icons():
 
 def copy_assets():
     os.makedirs(os.path.join(DIST, "static"), exist_ok=True)
-    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js", "morse-order.js", "qr.js"):
+    for f in ("site.css", "site.js", "design.js", "finder.js", "translator.js", "morse-order.js", "cart.js", "qr.js"):
         shutil.copy(os.path.join(SRC, "static", f), os.path.join(DIST, "static", f))
     shutil.copy(os.path.join(SRC, "static", "logo-mark.svg"), os.path.join(DIST, "logo-mark.svg"))
     if os.path.isdir(os.path.join(SRC, "img")):
@@ -2271,7 +2339,7 @@ def build_feeds():
     for p in CATALOG:
         if not p.get("num"): continue
         kind = {"Necklace":"necklace","Earrings":"earrings","Bracelet":"bracelet"}[p["cat"]]
-        desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['display_color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
+        desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['display_color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
         title = p["title"] + (" — handmade, " + p["material"].lower() if len(p["title"]) < 60 else "")
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
@@ -2280,7 +2348,7 @@ def build_feeds():
             ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + (" > " + ", ".join(st["n"] for st in p["stones"]) if p["stones"] else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     for fl in FLOWERS:
         if not fl["lo"]: continue
-        desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order on WhatsApp {SITE['whatsapp_display']}."
+        desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
         rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, ptype="Flowers > Chenille wire flowers", cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
@@ -2311,7 +2379,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_finder(); render_ideas(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); render_ideas(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")

@@ -197,19 +197,20 @@
     var forWhom = A.name || (A.who === "me" ? "you" : WHO_NOUN[A.who]);
     var occTxt = {birthday:"birthday", anniversary:"anniversary", rakhi:"Rakhi", wedding:"wedding", valentine:"Valentine's", christmas:"Christmas", thanks:"thank-you", just:""}[A.occ] || "";
     var html = '<div class="gf-head"><span class="eyebrow">Picked for ' + esc(forWhom) + '</span><h2>Here\'s what we\'d make' + esc(occPhrase()) + '</h2>' +
-      '<p class="muted">Each one is made by hand by Drishty. Tap “Order this” and we\'ll confirm the details on WhatsApp, or change anything you like first.</p></div><div class="gf-ideas">';
+      '<p class="muted">Each one is made by hand by Drishty. Tap “Order this” and set the word and size in the cart, or change anything you like first.</p></div><div class="gf-ideas">';
     r.picks.forEach(function(c, i){
       var I = {title: function(){ return c.title; }, why: function(){ return c.why; }}, m = {price: c.price, svg: c.svg, link: c.link, label: c.label, stone: {n: c.stone}, finish: c.finish, word: c.word, morse: c.morse}, over = c.over;
       var ship = m.price == null ? "" : m.price > D.ship.free_above ? "Free shipping" : "+ " + rupee(D.ship.fee) + " shipping, or free pickup";
-      var msg = "Hi Colorblot! I used the gift finder on your website and I'd like this:\n• " + I.title() + "\n• " + m.label + ", " + m.stone.n + ", " + m.finish +
+      var msg = "Hi Colorblot! I used the gift finder on your website and have a question about this:\n• " + I.title() + "\n• " + m.label + ", " + m.stone.n + ", " + m.finish +
         (m.word ? "\n• Word: " + m.word + " = " + m.morse : "") + "\n• Price shown: " + (m.price == null ? "please quote" : rupee(m.price)) +
         "\n\nIt's for " + forWhom + (occTxt ? " (" + occTxt + ")" : "") + ".\nSee the design: " + location.origin + DESIGNER_ABS + m.link;
       html += '<article class="gf-idea' + (i === 0 ? " top" : "") + '">' + (i === 0 ? '<span class="gf-badge">Our top pick</span>' : "") +
         '<div class="gf-pic">' + m.svg + '</div><div class="gf-body"><h3>' + esc(I.title()) + '</h3>' +
         '<div class="gf-price">' + (m.price == null ? "Quoted on WhatsApp" : rupee(m.price)) + (ship ? ' <small>' + ship + '</small>' : "") + (over ? ' <small class="over">a little over your budget</small>' : "") + '</div>' +
         '<ul class="gf-why"><li>' + I.why().map(esc).join("</li><li>") + '</li></ul>' +
-        '<div class="cta"><a class="btn btn-wa" data-wa="' + esc(msg) + '" data-wa-kind="gift-finder" href="#" target="_blank" rel="noopener">' + WAICON + 'Order this</a>' +
-        '<a class="btn btn-ghost" href="' + esc(DESIGNER + m.link) + '">Change something</a></div></div></article>';
+        '<div class="cta">' + (m.price == null ? "" : '<a class="btn btn-primary" data-cart="' + esc(JSON.stringify({k: "design", link: m.link, title: I.title()})) + '" data-cart-go href="' + esc(window.CB_CART_URL || "/cart/") + '">Order this</a>') +
+        '<a class="btn btn-ghost" href="' + esc(DESIGNER + m.link) + '">Change something</a></div>' +
+        '<p class="mo-help"><a class="mo-ask" data-wa="' + esc(msg) + '" data-wa-kind="gift-finder" href="#" target="_blank" rel="noopener">' + WAICON + 'Ask a question</a></p></div></article>';
     });
     html += '</div>';
 
