@@ -5,7 +5,9 @@
      window.CB_RULES   src/custom-pricing.json (strands, pairs, sets, derived types, extras, charms, birthstones)
      window.CB_SHIP    shipping fee, free-above amount, pickup, delivery time (site.json)
    The person picks who it's for, the piece, style, stone, finish and size; a preview card redraws as they go,
-   and "Send my design" opens WhatsApp with every choice, their details, shipping, total and a link back to the card. */
+   and "Order now" puts the design in the cart (cart.js), where they add their address and pay by UPI.
+   "Ask us a question" opens WhatsApp with their question and every choice. The cart page, gift finder and Morse page load
+   this file headless (window.CB_HEADLESS) to draw and price designs without the form. */
 (function(){
   "use strict";
   var $ = function(s){return document.querySelector(s)};
@@ -38,7 +40,6 @@
   var FINISH = [["gold","Gold-tone"],["silver","Silver-tone"],["black","Matte black","black cord"]];
   var CLASPS = [["lobster","Lobster clasp","secure, one-handed"],["toggle","Toggle","bar & ring"],["slide","Sliding knot","adjustable"]];
   var LENGTHS = [["40","Choker","40 cm"],["45","Princess","45 cm"],["55","Matinee","55 cm"],["70","Long","70 cm"]];
-  var OCC = ["Birthday","Anniversary","Valentine's","Rakhi","Wedding","For myself","Just because"];
   var EXTRAS = (RULES.extras || []).map(function(e){ return [e.k, e.label, e.price, e.ask || ""]; });
   var CHARMS = (RULES.charms || []).map(function(c){ return [c.k, c.label]; });
   var ZODIAC = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
@@ -51,7 +52,7 @@
 
   var qs = new URLSearchParams(location.search);
   var sel = {who:"her", type:"Bracelet", style:"beads", stone:"amethyst", finish:"gold", strands:1, wrist:"16", wrist2:"19", len:"45",
-             clasp:"lobster", extras:{}, occ:"", deliv:"ship", count:2, charm:"heart", zodiac:"0", month:"", ankle:"23", stone2:"", swap:""};
+             clasp:"lobster", extras:{}, count:2, charm:"heart", zodiac:"0", month:"", ankle:"23", stone2:"", swap:""};
   if (qs.get("morse")) sel.style = "morse";
   if (qs.get("for") === "him") { sel.who = "him"; sel.stone = "tigers-eye"; sel.finish = "black"; sel.wrist = "19"; }
   if (GROUP[qs.get("for")]) sel.who = qs.get("for");
@@ -73,23 +74,26 @@
     var two = stone2() ? "." + safe(sel.stone2) + "." + (swapped() ? "1" : "0") : "";
     return parts.join(".") + "&e=" + EKEYS.map(function(k){ return safe(sel[k]) || "-"; }).join(".") + (letters ? "." + safe(letters) : two ? ".-" : "") + two;
   }
+  /* fill sel from a link's ?d=…&e=…; returns the words and letters in it, null if there is no design, throws on a broken one */
+  function readDesign(q){
+    var d = (q.get("d") || "").split(".");
+    if (d.length !== KEYS.length + 3 && d.length !== KEYS.length + 4) return null;
+    KEYS.forEach(function(k, i){ sel[k] = d[i].replace(/_/g," "); });
+    sel.strands = Math.min(3, Math.max(1, +sel.strands || 1)); sel.extras = {};
+    if (d[KEYS.length] !== "-") d[KEYS.length].split(",").forEach(function(k){ sel.extras[k] = true; });
+    var un = function(w){ return w === "-" ? "" : w.replace(/_/g," ").toUpperCase().replace(/[^A-Z0-9 ]/g,""); };
+    var out = {w1: un(d[KEYS.length+1]), w2: un(d[KEYS.length+2]), w3: un(d[KEYS.length+3] || "-"), letters: ""};
+    var e = (q.get("e") || "").split(".");
+    EKEYS.forEach(function(k, i){ if (e[i] && e[i] !== "-") sel[k] = e[i].replace(/_/g," "); });
+    sel.count = Math.min(4, Math.max(2, +sel.count || 2));
+    if (e[EKEYS.length] && e[EKEYS.length] !== "-") out.letters = e[EKEYS.length].replace(/_/g," ");
+    if (e[EKEYS.length+1]) { sel.stone2 = e[EKEYS.length+1]; sel.swap = e[EKEYS.length+2] === "1" ? "1" : ""; }
+    if (!TYPES[sel.who] || !STYLES[sel.type] || !METAL_KEYS[sel.finish]) throw 0;
+    return out;
+  }
   var shared = null;
-  try {
-    var d = (qs.get("d") || "").split(".");
-    if (d.length === KEYS.length + 3 || d.length === KEYS.length + 4) {
-      KEYS.forEach(function(k, i){ sel[k] = d[i].replace(/_/g," "); });
-      sel.strands = Math.min(3, Math.max(1, +sel.strands || 1)); sel.extras = {};
-      if (d[KEYS.length] !== "-") d[KEYS.length].split(",").forEach(function(k){ sel.extras[k] = true; });
-      var un = function(w){ return w === "-" ? "" : w.replace(/_/g," ").toUpperCase().replace(/[^A-Z0-9 ]/g,""); };
-      shared = {w1: un(d[KEYS.length+1]), w2: un(d[KEYS.length+2]), w3: un(d[KEYS.length+3] || "-"), letters: ""};
-      var e = (qs.get("e") || "").split(".");
-      EKEYS.forEach(function(k, i){ if (e[i] && e[i] !== "-") sel[k] = e[i].replace(/_/g," "); });
-      sel.count = Math.min(4, Math.max(2, +sel.count || 2));
-      if (e[EKEYS.length] && e[EKEYS.length] !== "-") shared.letters = e[EKEYS.length].replace(/_/g," ");
-      if (e[EKEYS.length+1]) { sel.stone2 = e[EKEYS.length+1]; sel.swap = e[EKEYS.length+2] === "1" ? "1" : ""; }
-      if (!TYPES[sel.who] || !STYLES[sel.type] || !METAL_KEYS[sel.finish]) throw 0;
-    }
-  } catch (err) { shared = null; sel.who = "her"; sel.type = "Bracelet"; sel.finish = "gold"; sel.strands = 1; }
+  try { shared = readDesign(qs); }
+  catch (err) { shared = null; sel.who = "her"; sel.type = "Bracelet"; sel.finish = "gold"; sel.strands = 1; }
   if (!STONES.some(function(s){return s.k===sel.stone})) sel.stone = STONES[0].k;
   var stoneOf = function(k){return STONES.filter(function(s){return s.k===k})[0]};
   /* a second stone: on one piece the two stones alternate (both your birthstones); in a couple or mother-daughter pair
@@ -456,19 +460,43 @@
     if (sel.who === "family") total += total * (RULES.family_add_pct || 0) / 100;
     if (sel.who === "friends") total = total * sel.count * (100 - (RULES.friends_discount_pct || 0)) / 100;
     total += (RULES.finish_add || {})[sel.finish] || 0;
-    EXTRAS.forEach(function(e){ if (sel.extras[e[0]]) total += e[2] * (perPiece(e[0]) ? people().length : 1); });
+    var wrap = 0;   /* gift wrap is added after rounding, so it costs exactly the price shown next to it */
+    EXTRAS.forEach(function(e){ if (!sel.extras[e[0]]) return; if (e[0] === "box" || e[0] === "telegram") wrap += e[2]; else total += e[2] * (perPiece(e[0]) ? people().length : 1); });
     var r = RULES.round_to || 1;
-    return Math.round(total / r) * r;
+    return Math.round(total / r) * r + wrap;
   }
   function perPiece(k){ return isGroup() && k !== "rush" && k !== "box" && k !== "telegram"; }
-  function shipping(est){
-    if (sel.deliv === "pickup") return 0;
-    if (est != null && est > SHIP.free_above) return 0;
-    return SHIP.fee;
+
+  /* every choice as [label, value] rows: the summary beside the form, the cart, and the order email all use these */
+  function describe(st, w1, w2, w3){
+    var isMorse = MORSE_TYPES[sel.type] && sel.style === "morse", multi = wordSlots(isMorse), bInfo = BIRTH[sel.month];
+    var noClasp = sel.type === "Earrings" || sel.type === "Bag charm" || sel.type === "Phone charm";
+    var whoLabel = {her:"Her", him:"Him", pair:"A pair (his & hers)", family:"Mother & daughter", friends:"Sisters / friends (" + sel.count + " bracelets)"}[sel.who];
+    var styleLabel = (STYLES[sel.type].filter(function(s){return s[0]===sel.style})[0]||["",""])[1];
+    var lenTxt = LENGTHS.filter(function(l){return l[0]===sel.len})[0].slice(1).join(", ");
+    var size = "";
+    if (sel.type === "Bracelet" || (sel.type === "Set" && sel.style === "brace-ear")) size = sel.who === "pair" ? "Her wrist " + sel.wrist + " cm, his " + sel.wrist2 + " cm" : sel.who === "family" ? "Mum's wrist " + sel.wrist + " cm, daughter's " + sel.wrist2 + " cm" : sel.wrist + " cm wrist";
+    else if (sel.type === "Anklet") size = sel.ankle + " cm ankle";
+    else if (sel.type === "Necklace" || sel.type === "Set") size = lenTxt;
+    var claspLabel = sel.finish === "black" ? "Sliding knot" : CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1];
+    var charmTxt = sel.extras.charm ? (sel.charm === "zodiac" ? "zodiac, " + ZODIAC[+sel.zodiac] : (CHARMS.filter(function(c){return c[0]===sel.charm})[0] || ["", ""])[1].toLowerCase()) : "";
+    var exNames = EXTRAS.filter(function(e){return sel.extras[e[0]]}).map(function(e){ var a = e[0] === "charm" ? charmTxt : val("#ask-" + e[0]); return e[1] + (a ? " (" + a + ")" : ""); });
+    var ws = [w1, w2 || w1, w3 || w2 || w1].slice(0, isMorse ? multi : 0);
+    var birthTxt = bInfo ? MONTHS[+sel.month-1] + " (" + bInfo[0] + (bInfo[1] ? "" : ", please suggest the closest match") + ")" : "";
+    var rows = [["For", whoLabel], ["Piece", pieceLabel()], ["Style", styleLabel]];
+    if (isMorse) rows.push(["Word" + (ws.length > 1 ? "s" : ""), ws.map(function(w){ return w || "—"; }).join(" / ")]);
+    rows.push([stone2() ? "Stones" : "Stone", stoneText(st) + (swapped() ? ", one bead swapped" : "")]);
+    if (stone2()) birthTxt = "";
+    if (birthTxt) rows.push(["Birthstone", birthTxt]);
+    rows.push(["Finish", METAL[sel.finish].name]);
+    if (size) rows.push(["Size", size]);
+    if (!noClasp) rows.push(["Clasp", claspLabel]);
+    if (exNames.length) rows.push(["Extras", exNames.join(", ")]);
+    return {rows: rows, words: ws, birth: birthTxt, who: whoLabel, style: styleLabel, size: size, clasp: noClasp ? "" : claspLabel, extras: exNames};
   }
 
   /* ---------- render ---------- */
-  var lastSVG = "";
+  var lastSVG = "", lastOrder = null;
   function render(){
     if (isGroup()) sel.type = "Bracelet";
     if (!TYPES[sel.who].some(function(t){return t[0]===sel.type})) sel.type = TYPES[sel.who][0][0];
@@ -581,10 +609,6 @@
     if (zs) zs.value = sel.zodiac;
     $("#zodiacWrap").hidden = sel.charm !== "zodiac";
 
-    pills("#o-deliv", [["ship", "Ship to me"], ["pickup", SHIP.pickup, "free"]], function(k){return sel.deliv===k}, function(k){ sel.deliv = k; });
-    $("#addrWrap").hidden = sel.deliv !== "ship";
-    pills("#o-occ", OCC.map(function(o){return [o, o]}), function(k){return sel.occ===k}, function(k){ sel.occ = sel.occ === k ? "" : k; });
-
     // morse readout under the inputs
     var w1 = clean(val("#morseWord")), w2 = clean(val("#morseWord2")), w3 = clean(val("#morseWord3"));
     $("#morseOut").textContent = isMorse && w1 ? toMorse(w1) : "";
@@ -597,64 +621,33 @@
 
     // summary + message
     var est = estimate(st);
-    var whoLabel = {her:"Her", him:"Him", pair:"A pair (his & hers)", family:"Mother & daughter", friends:"Sisters / friends (" + sel.count + " bracelets)"}[sel.who];
-    var styleLabel = (styles.filter(function(s){return s[0]===sel.style})[0]||["",""])[1];
-    var lenTxt = LENGTHS.filter(function(l){return l[0]===sel.len})[0].slice(1).join(", ");
-    var size = "";
-    if (sel.type === "Bracelet" || (sel.type === "Set" && sel.style === "brace-ear")) size = sel.who === "pair" ? "Her wrist " + sel.wrist + " cm, his " + sel.wrist2 + " cm" : sel.who === "family" ? "Mum's wrist " + sel.wrist + " cm, daughter's " + sel.wrist2 + " cm" : sel.wrist + " cm wrist";
-    else if (sel.type === "Anklet") size = sel.ankle + " cm ankle";
-    else if (sel.type === "Necklace" || sel.type === "Set") size = lenTxt;
-    var claspLabel = sel.finish === "black" ? "Sliding knot" : CLASPS.filter(function(c){return c[0]===sel.clasp})[0][1];
-    var charmTxt = sel.extras.charm ? (sel.charm === "zodiac" ? "zodiac, " + ZODIAC[+sel.zodiac] : (CHARMS.filter(function(c){return c[0]===sel.charm})[0] || ["", ""])[1].toLowerCase()) : "";
-    var exNames = EXTRAS.filter(function(e){return sel.extras[e[0]]}).map(function(e){ var a = e[0] === "charm" ? charmTxt : val("#ask-" + e[0]); return e[1] + (a ? " (" + a + ")" : ""); });
-    var ws = [w1, w2 || w1, w3 || w2 || w1].slice(0, isMorse ? multi : 0);
-    var birthTxt = bInfo ? MONTHS[+sel.month-1] + " (" + bInfo[0] + (bInfo[1] ? "" : ", please suggest the closest match") + ")" : "";
-    var rows = [["For", whoLabel], ["Piece", pieceLabel()], ["Style", styleLabel]];
-    if (isMorse) rows.push(["Word" + (ws.length > 1 ? "s" : ""), ws.map(function(w){ return w || "—"; }).join(" / ")]);
-    rows.push([stone2() ? "Stones" : "Stone", stoneText(st) + (swapped() ? ", one bead swapped" : "")]);
-    if (stone2()) birthTxt = "";
-    if (birthTxt) rows.push(["Birthstone", birthTxt]);
-    rows.push(["Finish", METAL[sel.finish].name]);
-    if (size) rows.push(["Size", size]);
-    if (!noClasp) rows.push(["Clasp", claspLabel]);
-    if (exNames.length) rows.push(["Extras", exNames.join(", ")]);
-    if (sel.occ) rows.push(["Occasion", sel.occ]);
+    var D = describe(st, w1, w2, w3), rows = D.rows, ws = D.words;
     $("#sumRows").innerHTML = rows.map(function(r){return '<div class="srow"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span></div>'}).join("");
-    var pin = val("#cPin").replace(/\D/g, ""), ship = shipping(est), pinOk = /^[1-9]\d{5}$/.test(pin);
-    $("#estAmt").textContent = est === null ? "Quoted on WhatsApp" : rupee(est);
-    $("#shipAmt").textContent = sel.deliv === "pickup" ? "Free (pickup)" : ship === 0 ? "Free" : rupee(ship);
+    var ship = est !== null && est > SHIP.free_above ? 0 : SHIP.fee, note = val("#ideaText");
+    $("#estAmt").textContent = est === null ? "Priced to order" : rupee(est);
+    $("#shipAmt").textContent = ship === 0 ? "Free" : rupee(ship);
     $("#totAmt").textContent = est === null ? "—" : rupee(est + ship);
-    $("#shipNote").textContent = sel.deliv === "pickup" ? "We'll share the pickup address in Bellandur on WhatsApp." :
-      (ship ? "Free shipping on orders above " + rupee(SHIP.free_above) + ". " : "") + (pin && !pinOk ? "Please check the pincode (6 digits)." : SHIP.time || "");
+    $("#shipNote").textContent = (ship ? "Free shipping on orders above " + rupee(SHIP.free_above) + ", or pick up free. " : "") + (SHIP.time || "");
 
-    var name = val("#cName"), giftFor = val("#cFor"), by = val("#cBy"), note = val("#ideaText");
-    var msg = "Hi Colorblot! I've designed a piece on your website:\n• For: " + whoLabel + "\n• Piece: " + pieceLabel() + "\n• Style: " + styleLabel;
+    /* the question message: every choice, then a link that reopens the design */
+    var msg = "Hi Colorblot! I've designed a piece on your website:\n• For: " + D.who + "\n• Piece: " + pieceLabel() + "\n• Style: " + D.style;
     if (isMorse) ws.forEach(function(w, i){
       msg += "\n• " + (ws.length > 1 ? (isDuo() ? (sel.who === "pair" ? ["Her", "His"] : NAMES())[i] + " word" : ["First", "Second", "Third"][i] + " strand") : "Word") + ": " + (w || "(to tell you)") + (w ? " = " + toMorse(w) : "");
     });
     if (stone2()) msg += "\n• Stones: " + stoneText(st) + (swapped() ? "\n• Swap one bead: one bead from each bracelet goes into the other" : "");
     else msg += "\n• Stone: " + st.n + (st.k === "outfit" ? " (I'll send a photo of my outfit)" : " (" + st.mean.toLowerCase() + ")");
-    if (birthTxt) msg += "\n• Birth month: " + birthTxt;
+    if (D.birth) msg += "\n• Birth month: " + D.birth;
     msg += "\n• Finish: " + METAL[sel.finish].name;
-    if (size) msg += "\n• Size: " + size;
-    if (!noClasp) msg += "\n• Clasp: " + claspLabel;
-    if (exNames.length) msg += "\n• Extras: " + exNames.join(", ");
+    if (D.size) msg += "\n• Size: " + D.size;
+    if (D.clasp) msg += "\n• Clasp: " + D.clasp;
+    if (D.extras.length) msg += "\n• Extras: " + D.extras.join(", ");
     if (note) msg += "\n• Note: " + note;
-    msg += "\n• Estimate: " + (est === null ? "please quote" : rupee(est));
-    var addr = val("#cAddr").replace(/\s*\n\s*/g, ", "), city = val("#cCity"), recip = val("#cRecip");
-    msg += "\n• Delivery: " + (sel.deliv === "pickup" ? SHIP.pickup + " (free)" : "ship to " + (pin || "(pincode to tell you)") + ", " + (ship ? rupee(ship) : "free"));
-    if (sel.deliv !== "pickup" && (addr || city)) msg += "\n• Address: " + [addr, city, pin].filter(Boolean).join(", ");
-    if (sel.deliv !== "pickup" && recip) msg += "\n• Deliver to: " + recip;
-    if (est !== null) msg += "\n• Total: " + rupee(est + ship);
-    msg += "\n\nAbout me:\n• Name: " + (name || "—");
-    if (giftFor) msg += "\n• It's a gift for: " + giftFor;
-    if (sel.occ) msg += "\n• Occasion: " + sel.occ;
-    if (by) msg += "\n• Needed by: " + new Date(by + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
-    var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
-    msg += "\n\nSee my design: " + link;
-    var phone = val("#cPhone").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-    lastOrder = {msg: msg, name: name, phone: phone, waNum: waNumber(val("#cPhone")), addr: sel.deliv === "pickup" ? "Pickup" : [addr, city, pin].filter(Boolean).join(", ") + (recip ? " (deliver to " + recip + ")" : ""), gift: sel.extras.box ? "Yes" + (val("#ask-box") ? ": " + val("#ask-box") : "") : sel.extras.telegram ? "Telegram" + (val("#ask-telegram") ? ": " + val("#ask-telegram") : "") : "No", total: est === null ? null : est + ship};
-    payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, addrOk: sel.deliv === "pickup" || (addr.length >= 10 && city.length >= 2), word: !isMorse || ws.every(function(w){ return !!w; })});
+    msg += "\n• Price shown: " + (est === null ? "please quote" : rupee(est) + (ship ? " + " + rupee(ship) + " shipping" : ", free shipping"));
+    var link = "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
+    msg += "\n\nSee my design: " + location.origin + location.pathname + link;
+    lastOrder = {msg: msg, name: val("#askName"), waNum: waNumber(val("#askPhone")), price: est, link: link, note: note,
+                 gift: sel.extras.box ? val("#ask-box") : sel.extras.telegram ? val("#ask-telegram") : "", wordMissing: isMorse && ws.some(function(w){ return !w; })};
+    cartState();
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
     askState();
   }
@@ -677,80 +670,59 @@
         var out = {svg: cardSVG(st), price: estimate(st), label: pieceLabel(), stone: st, stones: stoneText(st) + (swapped() ? ", one bead swapped" : ""), finish: METAL[sel.finish].name,
                    word: isMorse ? (w1 || "LOVE") + (multi === 2 && w2 && w2 !== w1 ? " / " + w2 : "") : "",
                    morse: isMorse ? toMorse(w1 || "LOVE") + (multi === 2 && w2 && w2 !== w1 ? "   and   " + toMorse(w2) : "") : "",
+                   edit: {words: isMorse ? [w1, w2, w3].slice(0, multi) : [],
+                          names: isDuo() ? (sel.who === "pair" ? ["Her", "His"] : NAMES()) : multi > 1 ? ["First strand", "Second strand", "Third strand"] : [],
+                          wrist: sel.type === "Bracelet" || (sel.type === "Set" && sel.style === "brace-ear") ? (isDuo() ? [sel.wrist, sel.wrist2] : [sel.wrist]) : [],
+                          ankle: sel.type === "Anklet" ? sel.ankle : "", wrap: sel.extras.telegram ? "telegram" : sel.extras.box ? "box" : ""},
+                   rows: describe(st, w1, w2, w3).rows,
                    link: "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "")};
         gpre = "g"; VALS = null; sel = keep;
         return out;
+      },
+      /* reopen a design link for the cart: ch can change the words, sizes and gift wrap ("", "box" or "telegram").
+         Returns make()'s drawing, price and link, plus the summary rows and which details the buyer can still edit. */
+      open: function(link, ch, n){
+        var keep = sel, cfg, sh; ch = ch || {};
+        sel = JSON.parse(JSON.stringify(BASE));
+        try { sh = readDesign(new URLSearchParams(link.replace(/^\?/, ""))); cfg = sel; } catch (err) { sh = null; } finally { sel = keep; }
+        if (!sh || !stoneOf(cfg.stone) || !STYLES[cfg.type].some(function(s){ return s[0] === cfg.style; })) return null;
+        ["wrist", "wrist2", "ankle", "len"].forEach(function(k){ if (ch[k]) cfg[k] = ch[k]; });
+        if (ch.wrap !== undefined) { delete cfg.extras.box; delete cfg.extras.telegram; if (ch.wrap) cfg.extras[ch.wrap] = true; }
+        var words = (ch.words || [sh.w1, sh.w2, sh.w3]).map(clean);
+        cfg.vals = {"#morseWord": words[0], "#morseWord2": words[1], "#morseWord3": words[2], "#ask-letter": sh.letters};
+        return window.CBDesign.make(cfg, n);
       },
       stones: STONES, birth: BIRTH, months: MONTHS, ship: SHIP
     };
     return;
   }
 
-  /* ---------- pay by UPI, then send the order on WhatsApp ----------
-     A plain UPI link (upi://pay?pa=…&am=…&tn=…) to the UPI ID in site.json, no gateway. Phones get a button that opens
-     their UPI app; computers get a QR code of the same link. The order ref goes in the payment note and the WhatsApp
-     message so the two can be matched. Some apps refuse a pre-filled amount to a personal UPI ID, so the UPI ID and
-     amount can also be copied and paid by hand. */
+  /* ---------- into the cart ----------
+     The design goes into the cart as its link; cart.js draws it again, takes the address and the UPI payment.
+     ?edit=<id> means they came back from the cart to change it, so it replaces that item. */
   var PAY = window.CB_PAY || {};
-  var REF = (function(){
-    var n = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; }, A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = "";
-    for (var i = 0; i < 3; i++) r += A.charAt(Math.floor(Math.random() * A.length));
-    return "CB" + p(n.getDate()) + p(n.getMonth() + 1) + r;
-  })();
-  var PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  var pay = {total: null, open: false, qrFor: "", showQr: !PHONE};
-  function upiLink(total){
-    return "upi://pay?pa=" + encodeURIComponent(PAY.upi).replace("%40", "@") + "&pn=" + encodeURIComponent(PAY.name || "Colorblot") +
-      "&am=" + total.toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Colorblot " + REF);
+  function cartState(){
+    if (!$("#cartWrap")) return;
+    var can = lastOrder.price !== null;
+    $("#cartWrap").hidden = !can;
+    $("#orderBtn").textContent = editing ? "Update my cart" : "Order now";
+    $("#addBtn").hidden = !!editing;
+    if (!lastOrder.wordMissing) $("#cartNeed").hidden = true;
+    askState();
   }
-  function needs(c){
-    if (!c.word) return ["Add the word for your piece first.", "#morseWord"];
-    if (!c.name) return ["Add your name under “About you” first.", "#cName"];
-    if (!c.phoneOk) return ["Add your 10-digit WhatsApp number so we can reach you about your order.", "#cPhone"];
-    if (!c.addrOk) return [val("#cAddr").length < 10 ? "Add the delivery address (house / flat, street, area) so we can ship it." : "Add the city for delivery.", val("#cAddr").length < 10 ? "#cAddr" : "#cCity"];
-    if (!c.pinOk) return ["Add your 6-digit pincode so we can ship it.", "#cPin"];
-    return null;
-  }
-  var lastCheck = null;
-  function payState(total, msg, check){
-    if (!$("#payWrap")) return;
-    lastCheck = check;
-    var can = !!PAY.upi && total !== null;
-    $("#payWrap").hidden = !can;
-    $("#saveNote").textContent = can ? "Attach the picture in the chat if you like. The total includes shipping; you only pay once you're happy with the design." :
-      "Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.";
-    $("#totLab").textContent = can ? "Total to pay" : "Estimated total";
-    if (!can) { pay.open = false; return; }
-    pay.total = total;
-    $("#payBtn").textContent = "Confirm & pay " + rupee(total) + " by UPI";
-    var need = needs(check);
-    if (!need) $("#payNeed").hidden = true;
-    if (pay.open && need) pay.open = false;
-    $("#payBox").hidden = !pay.open;
-    $("#payBtn").hidden = pay.open;
-    $("#payAmt").textContent = rupee(total); $("#payRef").textContent = REF;
-    Array.prototype.forEach.call(document.querySelectorAll(".payAmt2"), function(e){ e.textContent = rupee(total); });
-    Array.prototype.forEach.call(document.querySelectorAll(".payRef2"), function(e){ e.textContent = REF; });
-    var link = upiLink(total);
-    $("#upiApp").href = link;
-    $("#upiApp").textContent = "Pay " + rupee(total) + " in my UPI app";
-    $("#upiApp").hidden = !PHONE;
-    $("#qrToggle").hidden = !PHONE || pay.showQr;
-    $("#upiQrWrap").hidden = !pay.showQr;
-    if (pay.open && pay.showQr) drawQr(link);
-    $("#paidWa").setAttribute("data-wa", msg.replace("Hi Colorblot! I've designed a piece on your website:",
-      "Hi Colorblot! I've designed a piece on your website and paid " + rupee(total) + " by UPI.\n• Order ref: " + REF +
-      "\n• Paid to: " + PAY.upi + "\n(I'm attaching the payment screenshot.)\n\nMy design:"));
-  }
-  function drawQr(link){
-    if (pay.qrFor === link) return;
-    if (!window.qrcode) {
-      if (!pay.loading) { pay.loading = true; var sc = document.createElement("script"); sc.src = PAY.qr; sc.onload = function(){ pay.loading = false; drawQr(upiLink(pay.total)); }; document.head.appendChild(sc); }
-      return;
+  function toCart(go){
+    if (lastOrder.wordMissing) {
+      $("#cartNeed").textContent = "Add the word for your piece first."; $("#cartNeed").hidden = false;
+      var f = $("#morseWord"); f.focus({preventScroll: true}); f.scrollIntoView({block: "center", behavior: "smooth"}); return;
     }
-    var q = window.qrcode(0, "M"); q.addData(link); q.make();
-    $("#upiQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
-    pay.qrFor = link;
+    var item = {k: "design", link: lastOrder.link, title: pieceLabel(), note: lastOrder.note, gift: lastOrder.gift};
+    if (editing) window.CBCart.replace(editing.id, item); else window.CBCart.add(item);
+    if (go) location.href = PAY.cart;
+  }
+  var editing = null;
+  if ($("#orderBtn")) {
+    $("#orderBtn").addEventListener("click", function(){ toCart(true); });
+    $("#addBtn").addEventListener("click", function(){ toCart(false); });
   }
   /* ask a question (or, when we can't price the piece, ask for a quote): nothing is sent until there is a number we can
      reply to and, for a question, the question itself. The link only gets its data-wa once both are there. */
@@ -766,16 +738,14 @@
     return /^[6-9]\d{9}$/.test(d) ? "91" + d : "";
   }
   function askNeeds(){
-    var quote = lastOrder.total === null;
+    var quote = lastOrder.price === null;
     if (!quote && val("#askText").replace(/[\s.,?!…–—-]/g, "").length < 3) return ["Type your question first, so we can answer it.", "#askText"];
     if (!lastOrder.waNum) return ["Add your 10-digit WhatsApp number so we can reply. Outside India? Start with + and the country code.", "#askPhone"];
     return null;
   }
   function askState(){
     if (!$("#askBox") || !lastOrder) return;
-    var quote = lastOrder.total === null, q = val("#askText"), need = askNeeds(), wa = $("#designWa");
-    /* the same name and number as "About you": typed once, shown in both places */
-    [["#askName", "#cName"], ["#askPhone", "#cPhone"]].forEach(function(p){ var e = $(p[0]); if (e !== document.activeElement) e.value = $(p[1]).value; });
+    var quote = lastOrder.price === null, q = val("#askText"), need = askNeeds(), wa = $("#designWa");
     $("#askBox").hidden = !ask.open;
     $("#askBtn").hidden = ask.open;
     $("#askBtn").setAttribute("aria-expanded", String(ask.open));
@@ -790,62 +760,32 @@
     $("#askNeed").hidden = !(ask.tried && need);
     if (need) $("#askNeed").textContent = need[0];
   }
-  /* tell us about every order or question, by email (Web3Forms, key in site.json), even if the WhatsApp message never gets sent */
-  var lastOrder = null, alerted = {};
-  function alertUs(kind, sent){
+  /* tell us about every question by email too (Web3Forms, key in site.json), even if the WhatsApp message never gets sent */
+  var alerted = {};
+  function alertUs(sent){
     var o = lastOrder; if (!PAY.alert_key || !o) return;
-    var asked = kind === "question" ? o.question : "";
-    var key = [kind, REF, o.total, asked].join("|"); if (alerted[key]) return; alerted[key] = 1;
-    var head = {paid: "PAID ORDER (check UPI for " + REF + ")", started: "Started paying", question: o.total === null ? "Wants a price" : "Question about a design"}[kind];
-    var f = new FormData();
-    f.append("access_key", PAY.alert_key);
-    f.append("subject", "Colorblot · " + head + " · " + (o.total !== null ? rupee(o.total) + " · " : "") + (o.name || (o.waNum ? "+" + o.waNum : "no name")));
-    f.append("from_name", "colorblot.store");
-    if (asked) f.append("Question", asked);
-    f.append("Order ref", REF);
-    f.append("Name", o.name || "—");
-    f.append("WhatsApp", o.waNum ? "+" + o.waNum + "  https://wa.me/" + o.waNum : "—");
-    f.append("Ship to", o.addr || "—");
-    f.append("Gift wrap", o.gift);
-    f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
-    f.append("Design", o.msg);
-    f.append("Came from", window.cbSource ? window.cbSource() : "unknown");
-    try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).then(function(r){ if (!r.ok) throw 0; if (sent) sent(); }).catch(function(){ delete alerted[key]; }); } catch (e) {}
+    var asked = o.question;
+    var key = [o.price, o.waNum, asked].join("|"); if (alerted[key]) return; alerted[key] = 1;
+    var fields = asked ? [["Question", asked]] : [];
+    fields.push(["Name", o.name || "—"], ["WhatsApp", "+" + o.waNum + "  https://wa.me/" + o.waNum], ["Price", o.price !== null ? rupee(o.price) : "to quote"], ["Design", o.msg]);
+    window.cbMail(PAY.alert_key, (o.price === null ? "Wants a price" : "Question about a design") + " · " + (o.price !== null ? rupee(o.price) + " · " : "") + (o.name || "+" + o.waNum), fields)
+      .then(sent, function(){ delete alerted[key]; });
   }
   if ($("#askBox")) {
     $("#askBtn").addEventListener("click", function(){ ask.open = true; render(); $("#askText").focus(); });
     $("#askText").addEventListener("input", render);
-    [["#askName", "#cName"], ["#askPhone", "#cPhone"]].forEach(function(p){ $(p[0]).addEventListener("input", function(){ $(p[1]).value = $(p[0]).value; render(); }); });
+    ["#askName", "#askPhone"].forEach(function(id){ $(id).addEventListener("input", render); });
     $("#designWa").addEventListener("click", function(e){
       ask.tried = true; render();
       var need = askNeeds();
       if (need) { e.preventDefault(); $(need[1]).focus(); return; }
       var num = lastOrder.waNum;
       $("#askNote").textContent = "Tap send in WhatsApp to finish.";
-      alertUs("question", function(){ $("#askNote").textContent = "We've got your question and will reply on +" + num + ". You can also tap send in WhatsApp to start the chat."; });
-    });
-  }
-  if ($("#paidWa")) $("#paidWa").addEventListener("click", function(){ alertUs("paid"); });
-  if ($("#payBtn")) {
-    $("#payBtn").addEventListener("click", function(){
-      var need = needs(lastCheck || {});
-      if (need) { $("#payNeed").textContent = need[0]; $("#payNeed").hidden = false; var f = $(need[1]); if (f) { f.focus(); f.scrollIntoView({block: "center", behavior: "smooth"}); } return; }
-      pay.open = true; render(); alertUs("started");
-    });
-    $("#qrToggle").addEventListener("click", function(){ pay.showQr = true; render(); });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){
-      b.addEventListener("click", function(){
-        var t = b.getAttribute("data-copy") === "upi" ? PAY.upi : String(pay.total);
-        var done = function(){ var o = b.textContent; b.textContent = "Copied"; setTimeout(function(){ b.textContent = o; }, 1500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ window.prompt("Copy this:", t); });
-        else window.prompt("Copy this:", t);
-      });
+      alertUs(function(){ $("#askNote").textContent = "We've got your question and will reply on +" + num + ". You can also tap send in WhatsApp to start the chat."; });
     });
   }
 
-  ["#morseWord","#morseWord2","#morseWord3","#ideaText","#cName","#cFor","#cBy","#cPin","#cPhone","#cAddr","#cCity","#cRecip"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
-  var today = new Date(); today.setDate(today.getDate() + 3);
-  if ($("#cBy")) $("#cBy").min = today.toISOString().slice(0,10);
+  ["#morseWord","#morseWord2","#morseWord3","#ideaText"].forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", render); });
 
   /* save the preview as a picture they can attach in WhatsApp */
   $("#savePic").addEventListener("click", function(){
@@ -868,29 +808,27 @@
   function place(){ var pv = $("#preview"); if (mq.matches) $("#previewSlot").appendChild(pv); else $(".studio .side").insertBefore(pv, $(".studio .side").firstChild); }
   if (mq.addEventListener) mq.addEventListener("change", place); else if (mq.addListener) mq.addListener(place);
   place();
+  var editId = qs.get("edit");
+  if (editId && shared && window.CBCart) editing = window.CBCart.items().filter(function(x){ return x.id === editId; })[0] || null;
   if (shared) {
     if (shared.w1) $("#morseWord").value = shared.w1;
     if (shared.w2) $("#morseWord2").value = shared.w2;
     if (shared.w3) $("#morseWord3").value = shared.w3;
-    var head = document.createElement("section");
-    head.className = "wrap shared-design";
-    head.innerHTML = '<div class="shared-box"><div><span class="eyebrow">A design sent from colorblot.store</span><h2>Here\'s the design</h2>' +
-      '<p class="muted">This is the piece exactly as it was put together. Save the picture, or change anything below and send your own.</p>' +
-      '<button type="button" class="btn btn-primary" id="savePic2">Save this picture</button></div><div class="preview" id="sharedCard"></div></div>';
-    var studio = document.querySelector(".studio").closest("section");
-    studio.parentNode.insertBefore(head, studio);
-    $("#savePic2").addEventListener("click", function(){ $("#savePic").click(); });
-  }
-  /* arriving from the Morse bracelet page's "Confirm & pay": the design is already in ?d=…, the buyer's date, colour and
-     note wait in sessionStorage (never in the link), and the page opens at "About you" so they can go straight to paying */
-  if (qs.get("go") === "pay") {
-    var carried = ""; try { carried = sessionStorage.getItem("cb_mo_note") || ""; sessionStorage.removeItem("cb_mo_note"); } catch (err) {}
-    if (carried && $("#ideaText") && !$("#ideaText").value) $("#ideaText").value = carried.slice(0, 240);
-    var hs = document.querySelector(".shared-design"); if (hs) hs.hidden = true;
-    render();
-    var ay = document.querySelector(".about-you");
-    if (ay) setTimeout(function(){ ay.scrollIntoView({block: "start"}); if ($("#cName")) $("#cName").focus({preventScroll: true}); }, 60);
-    return;
+    if (!editing) {
+      var head = document.createElement("section");
+      head.className = "wrap shared-design";
+      head.innerHTML = '<div class="shared-box"><div><span class="eyebrow">A design sent from colorblot.store</span><h2>Here\'s the design</h2>' +
+        '<p class="muted">This is the piece exactly as it was put together. Save the picture, or change anything below and send your own.</p>' +
+        '<button type="button" class="btn btn-primary" id="savePic2">Save this picture</button></div><div class="preview" id="sharedCard"></div></div>';
+      var studio = document.querySelector(".studio").closest("section");
+      studio.parentNode.insertBefore(head, studio);
+      $("#savePic2").addEventListener("click", function(){ $("#savePic").click(); });
+    }
   }
   render();
+  if (editing) {   /* the gift message box only exists once render() has seen the wrap */
+    $("#ideaText").value = editing.note || "";
+    var gm = $("#ask-box") || $("#ask-telegram"); if (gm) gm.value = editing.gift || "";
+    render();
+  }
 })();
