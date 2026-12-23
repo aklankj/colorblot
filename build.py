@@ -321,6 +321,7 @@ COLLECTIONS = [
  dict(tag="valentines", slug="valentines", path="valentines-gifts/", live=True, palette="plum", home_until="2027-02-14",
       name="Valentine's gifts", h1="Valentine's gifts with a secret in them", eyebrow="Valentine's Day 2027",
       lede="Your date in Morse code, a pair that says YOU and ME, or a bracelet made of both your birthstones. Pick one, make it yours, and send it wrapped like a telegram.",
+      llms="personalised, handmade: a couple's date in Morse code, YOU and ME bracelet pairs with a different word on each, both your birthstones on one bracelet, Morse gifts for him, phone charms, and an optional telegram gift wrap. ₹400 to ₹1,100. Order by 31 January 2027 for 14 February",
       band_img="img/retouched/CB-B06.jpg", band_alt="Two handmade stone bracelets worn together, by Colorblot", cta="See the Valentine's gifts",
       desc=""),
  dict(tag="lariat", slug="lariat-necklaces", live=True, palette="dusk",
@@ -669,7 +670,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><div class="fbrand"><img src="{pg.asset('logo-mark.svg')}" alt="" width="30" height="30">Colorblot</div>
     <p style="opacity:.85;margin-top:.7rem;max-width:36ch;font-size:.93rem">{esc(SITE['tagline'])} Handmade stone &amp; bead jewellery and chenille wire flowers from {SITE['city']}. Ships across India.</p></div>
   <div><h2>Shop</h2><a class="ln" href="{pg.href('jewellery/necklaces/')}">Necklaces</a><a class="ln" href="{pg.href('jewellery/earrings/')}">Earrings</a><a class="ln" href="{pg.href('jewellery/bracelets/')}">Bracelets</a><a class="ln" href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a><a class="ln" href="{pg.href('design-your-piece/')}">Design your piece</a></div>
-  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stone jewellery</a><a class="ln" href="{pg.href('stones/buying-guide/')}">Real vs fake stones</a><a class="ln" href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a><a class="ln" href="{pg.href('matching-bracelets/')}">Matching bracelets</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
+  <div><h2>Explore</h2><a class="ln" href="{pg.href('journal/')}">Jewellery journal</a><a class="ln" href="{pg.href('stones/')}">Stones &amp; meanings</a><a class="ln" href="{pg.href('semi-precious-stone-jewellery/')}">Semi-precious stone jewellery</a><a class="ln" href="{pg.href('stones/buying-guide/')}">Real vs fake stones</a><a class="ln" href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a><a class="ln" href="{pg.href('matching-bracelets/')}">Matching bracelets</a><a class="ln" href="{pg.href('gifts/')}">Gift guide</a><a class="ln" href="{pg.href('valentines-gifts/')}">Valentine's gifts</a><a class="ln" href="{pg.href('gift-finder/')}">Gift finder</a><a class="ln" href="{pg.href('birthstones/')}">Birthstones by month</a><a class="ln" href="{pg.href('morse-code-translator/')}">Morse code translator</a><a class="ln" href="{pg.href('seen-on-instagram/')}">Seen on Instagram</a><a class="ln" href="{pg.href('flowers/')}">Chenille flowers</a><a class="ln" href="{pg.href('workshops/')}">Workshops</a><a class="ln" href="{pg.href('about/')}">About us</a><a class="ln" href="{pg.href('faq/')}">FAQ</a><a class="ln" href="{pg.href('shipping-returns/')}">Shipping &amp; returns</a></div>
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
@@ -1184,7 +1185,7 @@ def build_landing_pages():
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices for a set</h2>{table}<p class="muted" style="margin-top:.6rem">Letter beads {rupee(ex.get('letter',49))} and charms {rupee(ex.get('charm',79))} are per bracelet. Gift box + note {rupee(ex.get('box',99))}.</p></section>
 {f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">From the collection</span><h2>Bracelets to start from</h2></div></div>{grid(pg, ready)}</section>' if ready else ""}
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
-<section class="wrap"><p class="muted">More: <a href="{pg.href('gifts/for-best-friend/')}">Gifts for your best friend</a> · <a href="{pg.href('gifts/for-mum/')}">Gifts for mum</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a></p></section>'''
+<section class="wrap"><p class="muted">More: <a href="{pg.href('gifts/for-best-friend/')}">Gifts for your best friend</a> · <a href="{pg.href('gifts/for-mum/')}">Gifts for mum</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href('valentines-gifts/')}">Valentine's gifts</a> · <a href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a></p></section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
     write(pg, layout(pg, "Matching bracelets for couples, best friends & mother-daughter | Colorblot",
         f"Handmade matching bracelets for couples, mother & daughter and best friends, in stone, glass or pearl. Pairs from {rupee(gg['pair'])}. Made in Bengaluru.", body, "dusk", ld))
@@ -1893,6 +1894,8 @@ def build_journal():
             paragraphs = "".join(examples)
         if slug == "how-to-wear-lariat-necklace":
             paragraphs += f'<p><a href="{pg.href("jewellery/lariat-necklaces/")}">Shop all lariat necklaces</a></p>'
+        if slug == "personalised-valentines-gifts-under-1000":
+            paragraphs += f'<p><a href="{pg.href("valentines-gifts/")}">See all our personalised Valentine’s gifts for 2027</a></p>'
         if meta.get("links"):
             paragraphs += "<p>" + " · ".join(f'<a href="{pg.href(path)}">{esc(text)}</a>' for text, path in meta["links"]) + "</p>"
         pub = meta.get("publish", "")
@@ -2129,7 +2132,7 @@ def build_404():
 
 def build_machine_files():
     pages = [p for p in written]
-    prio = lambda p: "1.0" if p == "" else "0.9" if p in ("jewellery/","morse-code-bracelet/") else "0.8" if p.startswith("jewellery/") else "0.7"
+    prio = lambda p: "1.0" if p == "" else "0.9" if p in ("jewellery/","morse-code-bracelet/","valentines-gifts/") else "0.8" if p.startswith("jewellery/") else "0.7"
     sm = ['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     img_for = {p["path"]: (p["imgs"] or [p["thumb"]]) for p in CATALOG}
     # lastmod only where we know when the page changed (dated journal posts); a lastmod that is always today gets ignored by Google
@@ -2181,7 +2184,7 @@ Key facts:
 - [Custom jewellery in Bengaluru]({absu('custom-jewellery-bangalore/')}): made to order at list prices, photo approval before shipping
 - [Semi-precious stone jewellery]({absu('semi-precious-stone-jewellery/')}): every natural stone and pearl piece, with prices
 - [Matching bracelets]({absu('matching-bracelets/')}): couples, mother & daughter, best friends and sisters
-""" + "".join(f"- [{c['name']}]({absu(coll_path(c))}): {len(coll_items(c))} pieces\n" for c in LIVE_COLLS) + f"""
+""" + "".join(f"- [{c['name']}]({absu(coll_path(c))}): {c.get('llms') or str(len(coll_items(c))) + ' pieces'}\n" for c in LIVE_COLLS) + f"""
 
 ## Guides
 - [Stones and their meanings]({absu('stones/')}): traditional meanings, birthstones and care
