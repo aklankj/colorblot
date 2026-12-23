@@ -353,11 +353,17 @@ FLOWER_MORE = {
  "FL-04":"A small gift on its own, or the start of a bouquet you add to over time."}
 for _f in FLOWERS: _f["slug"] = FLOWER_SLUG[_f["img"]]; _f["path"] = "flowers/" + _f["slug"] + "/"
 
+def rating_text():
+    """'4.9 out of 5 from 13 Google reviews (December 2026)', or '' when site.json has no rating"""
+    if not (SITE.get("google_rating") and SITE.get("google_review_count")): return ""
+    t = f"{SITE['google_rating']} out of 5 from {SITE['google_review_count']} Google reviews"
+    return t + (f" ({SITE['google_rating_asof']})" if SITE.get("google_rating_asof") else "")
+
 def faq_core():
     out = [
      ("What is Colorblot?", ONE_PARAGRAPH),
      ("Where is Colorblot based?", f"In {SITE['city']} (Bangalore), in {SITE['area']}, {SITE['region']}, India. We work from a small home studio and ship across India."),
-     ("How do I order?", "On WhatsApp. Tap “Order on WhatsApp” on any piece — the message is filled in for you with the piece code. We confirm availability, the final price and delivery in the chat."),
+     ("How do I order?", "Two ways. Tap “Order on WhatsApp” on any piece and the message is filled in for you with the piece code; we confirm availability, the final price and delivery in the chat. Or make your own on <a href=\"{design}\">Design your piece</a> and pay by UPI there."),
      ("Is everything really handmade?", f"Yes. Drishty designs and strings every piece by hand. {SITE['making_time']}"),
      ("Do you ship outside Bengaluru?", "Yes — we ship across India."),
      ("Can I get a custom piece made?", "Yes. Use <a href=\"{design}\">Design your piece</a> to choose the type, stone, style and clasp, then send it to us on WhatsApp. We'll confirm the price before we start."),
@@ -375,6 +381,10 @@ def faq_core():
      ("When do new pieces come out?", SITE["drop_schedule"] + f" Follow <a href=\"https://instagram.com/{IG}\">@{IG}</a> to see them first."),
     ]
     if SITE.get("hours_display"): out.append(("When are you open?", SITE["hours_display"] + " Message us on WhatsApp any time and we'll reply in those hours."))
+    trust = ("Yes. Colorblot is two named people, Drishty Vashishtha (who makes every piece) and Aklank, working from a home studio in " + SITE['area'] + ", " + SITE['city'] + ". "
+             + (f"We're rated {rating_text()}. " if rating_text() else "")
+             + "Every photo on the site is of the real piece, we send a photo of custom pieces for your approval before they ship, and anything that arrives damaged is replaced free. You can talk to us on WhatsApp before you pay.")
+    out.insert(1, ("Is Colorblot a genuine business? Can I trust it?", trust))
     if SITE.get("earlier_company"): out.append(("Is Colorblot connected to Colorblot Art Services LLP?", "Yes. " + SITE["earlier_company"]))
     if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"]))
     if SITE.get("shipping_cost"): out.append(("How much is shipping?", SITE["shipping_cost"]))
@@ -650,7 +660,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
-<script src="{pg.asset('static/site.js')}" defer></script>
+<script src="{pg.asset('static/site.js')}?v=2" defer></script>
 {scripts}
 </body>
 </html>'''
@@ -669,7 +679,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=11" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1287,7 +1297,7 @@ def build_morse():
     # design.js (headless) draws the live preview and builds the link into Design your piece, where the buyer pays
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=11" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1401,7 +1411,7 @@ def build_design():
 </section>'''
     pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
            "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=10" defer></script>'
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=11" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1656,7 +1666,7 @@ def build_translator():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=11" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 
@@ -1892,12 +1902,12 @@ def build_about():
 <tr><th>Maker</th><td>Drishty Vashishtha makes every piece by hand. Aklank runs everything else.</td></tr>
 <tr><th>Where</th><td>Home studio in {SITE['area']}, {SITE['city']} (Bangalore), {SITE['region']}, India</td></tr>
 <tr><th>Prices</th><td>{rupee(PRICE_MIN)} to {rupee(PRICE_MAX)}; earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}</td></tr>
-<tr><th>How to order</th><td>On WhatsApp at {esc(SITE['whatsapp_display'])}. There is no online checkout.</td></tr>
+<tr><th>How to order</th><td>On WhatsApp at {esc(SITE['whatsapp_display'])}, or design your own piece on <a href="{pg.href('design-your-piece/')}">Design your piece</a> and pay by UPI there.</td></tr>
 <tr><th>Delivery</th><td>{esc(SITE['shipping_time'])} {esc(SITE['shipping_cost'])}</td></tr>
 <tr><th>Returns</th><td>No returns on custom pieces; damaged pieces are replaced free. <a href="{pg.href('shipping-returns/')}">Details</a></td></tr>
 <tr><th>New pieces</th><td>{esc(SITE['drop_schedule'])}</td></tr>
 {('<tr><th>Hours</th><td>' + esc(SITE['hours_display']) + '</td></tr>') if SITE.get('hours_display') else ''}
-<tr><th>Reviews</th><td>{('<a href="' + SITE['google_profile'] + '">Read our Google reviews</a> or <a href="' + SITE['google_review'] + '">leave one</a>') if SITE.get('google_review') else 'Ask us on WhatsApp for recent buyers'}</td></tr>
+<tr><th>Reviews</th><td>{(esc(rating_text()) + '. ') if rating_text() else ''}{('<a href="' + SITE['google_profile'] + '">Read our Google reviews</a> or <a href="' + SITE['google_review'] + '">leave one</a>') if SITE.get('google_review') else 'Ask us on WhatsApp for recent buyers'}</td></tr>
 <tr><th>Find us</th><td><a href="https://instagram.com/{IG}" rel="me">Instagram @{IG}</a>{(' · <a href="' + SITE['google_profile'] + '">Google</a>') if SITE.get('google_profile') else ''}</td></tr>
 </tbody></table>
 <h2>How it started</h2>
@@ -1941,7 +1951,7 @@ def build_policies():
 <h2>Approval before we ship</h2><p>For custom pieces, we send you a photo of your finished piece on WhatsApp and only ship once you say it's right.</p>
 <h2>Returns &amp; damage</h2><p>{esc(SITE['returns_policy'])}</p>
 {('<h2>Bought from us?</h2><p>A short Google review helps a small handmade business get found. <a href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Leave a review on Google</a>.</p>') if SITE.get('google_review') else ''}
-<h2>How to order</h2><p>Every order happens on WhatsApp at {esc(SITE['whatsapp_display'])}. Send us the piece code, we confirm availability and the total, and share payment details.</p>
+<h2>How to order</h2><p>Send us the piece code on WhatsApp at {esc(SITE['whatsapp_display'])}: we confirm availability and the total, and share payment details. Or design your own piece on <a href="{pg.href('design-your-piece/')}">Design your piece</a> and pay by UPI there.</p>
 <div class="cta">{wa_link("Hi Colorblot! I have a question about shipping: ", "Ask on WhatsApp", "policy")}</div></section>'''
     write(pg, layout(pg, "Shipping & returns | Colorblot",
         "Colorblot ships handmade jewellery across India in 3–7 working days. ₹150 shipping, free above ₹1,500. Damaged pieces replaced free.", body, "dusk", [crumbs_ld(crumbs)]))
