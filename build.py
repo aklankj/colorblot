@@ -669,7 +669,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/finder.js")}?v=6" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1287,7 +1287,7 @@ def build_morse():
     # design.js (headless) draws the live preview and builds the link into Design your piece, where the buyer pays
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/morse-order.js")}?v=3" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1385,8 +1385,15 @@ def build_design():
         <p class="muted pay-fine">Attach the payment screenshot in the chat. We check the payment and reply with your dispatch date.</p>
       </div>
     </div>
-    {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my design on WhatsApp", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
-    <p class="muted" id="nameHint" style="font-size:.8rem;margin:.5rem 0 0;text-align:center">Add your name under “About you” so we know who's asking.</p>
+    <button type="button" class="btn btn-ghost" id="askBtn" aria-expanded="false" aria-controls="askBox" style="width:100%;justify-content:center">Not sure? Ask us a question</button>
+    <div class="paybox askbox" id="askBox" hidden>
+      <label class="sz"><span id="askLab">Your question</span><textarea id="askText" rows="3" maxlength="500" placeholder="e.g. Can you make it by 30 December?"></textarea></label>
+      <label class="sz"><span>Your WhatsApp number <span class="hint">— so we can reply</span></span><input type="tel" id="askPhone" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
+      <label class="sz"><span>Your name <span class="hint">(optional)</span></span><input type="text" id="askName" maxlength="40" autocomplete="name"></label>
+      <p class="pay-need" id="askNeed" role="alert" hidden></p>
+      {wa_link("Hi Colorblot! I'd like to design a piece.", "Send my question on WhatsApp", "design", extra='id="designWa" style="width:100%;justify-content:center"')}
+      <p class="muted pay-fine" id="askNote">Your design goes along with it. WhatsApp opens with the message ready; tap send there.</p>
+    </div>
     <button type="button" class="btn btn-ghost" id="savePic" style="width:100%;justify-content:center;margin-top:.6rem">Save a picture of my design</button>
     <p class="muted" id="saveNote" style="font-size:.8rem;margin-top:.7rem;text-align:center">Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.</p></div></div>
 </div></div>
@@ -1394,7 +1401,7 @@ def build_design():
 </section>'''
     pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1",
            "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=9" defer></script>'
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=10" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1649,7 +1656,7 @@ def build_translator():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=9" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=10" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 

@@ -600,12 +600,11 @@
     if (by) msg += "\n• Needed by: " + new Date(by + "T12:00:00").toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"});
     var link = location.origin + location.pathname + "?d=" + encodeDesign(w1, multi >= 2 ? w2 : "", multi === 3 ? w3 : "");
     msg += "\n\nSee my design: " + link;
-    $("#designWa").setAttribute("data-wa", msg);
     var phone = val("#cPhone").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-    lastOrder = {msg: msg, name: name, phone: phone, addr: sel.deliv === "pickup" ? "Pickup" : [addr, city, pin].filter(Boolean).join(", ") + (recip ? " (deliver to " + recip + ")" : ""), gift: sel.extras.box ? "Yes" + (val("#ask-box") ? ": " + val("#ask-box") : "") : "No", total: est === null ? null : est + ship};
+    lastOrder = {msg: msg, name: name, phone: phone, waNum: waNumber(val("#cPhone")), addr: sel.deliv === "pickup" ? "Pickup" : [addr, city, pin].filter(Boolean).join(", ") + (recip ? " (deliver to " + recip + ")" : ""), gift: sel.extras.box ? "Yes" + (val("#ask-box") ? ": " + val("#ask-box") : "") : "No", total: est === null ? null : est + ship};
     payState(est === null ? null : est + ship, msg, {name: name, phoneOk: /^[6-9]\d{9}$/.test(phone), pinOk: sel.deliv === "pickup" || pinOk, addrOk: sel.deliv === "pickup" || (addr.length >= 10 && city.length >= 2), word: !isMorse || ws.every(function(w){ return !!w; })});
     if (shared && $("#sharedCard")) $("#sharedCard").innerHTML = lastSVG;
-    $("#nameHint").hidden = !!name;
+    askState();
   }
 
   /* headless use (the gift finder): draw a card, price it and build its designer link without the form */
@@ -665,8 +664,6 @@
     lastCheck = check;
     var can = !!PAY.upi && total !== null;
     $("#payWrap").hidden = !can;
-    $("#designWa").className = can ? "btn btn-ghost" : "btn btn-wa";
-    $("#designWa").lastChild.textContent = can ? "Not sure? Chat with us on WhatsApp" : "Send my design on WhatsApp";
     $("#saveNote").textContent = can ? "Attach the picture in the chat if you like. The total includes shipping; you only pay once you're happy with the design." :
       "Attach the picture in the chat if you like. Estimates only; we confirm the final price on WhatsApp.";
     $("#totLab").textContent = can ? "Total to pay" : "Estimated total";
@@ -702,26 +699,78 @@
     $("#upiQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
     pay.qrFor = link;
   }
+  /* ask a question (or, when we can't price the piece, ask for a quote): nothing is sent until there is a number we can
+     reply to and, for a question, the question itself. The link only gets its data-wa once both are there. */
+  var ask = {open: false, tried: false};
+  /* digits with country code, or "" if it can't be a WhatsApp number: 10-digit Indian mobiles, or +country code for others */
+  function waNumber(raw){
+    var d = raw.replace(/\D/g, "");
+    if (/^\s*(\+|00)/.test(raw)) {
+      d = d.replace(/^00/, "");
+      return /^91/.test(d) ? (/^91[6-9]\d{9}$/.test(d) ? d : "") : (/^[1-9]\d{7,14}$/.test(d) ? d : "");
+    }
+    d = d.replace(/^(91|0)(?=\d{10}$)/, "");
+    return /^[6-9]\d{9}$/.test(d) ? "91" + d : "";
+  }
+  function askNeeds(){
+    var quote = lastOrder.total === null;
+    if (!quote && val("#askText").replace(/[\s.,?!…–—-]/g, "").length < 3) return ["Type your question first, so we can answer it.", "#askText"];
+    if (!lastOrder.waNum) return ["Add your 10-digit WhatsApp number so we can reply. Outside India? Start with + and the country code.", "#askPhone"];
+    return null;
+  }
+  function askState(){
+    if (!$("#askBox") || !lastOrder) return;
+    var quote = lastOrder.total === null, q = val("#askText"), need = askNeeds(), wa = $("#designWa");
+    /* the same name and number as "About you": typed once, shown in both places */
+    [["#askName", "#cName"], ["#askPhone", "#cPhone"]].forEach(function(p){ var e = $(p[0]); if (e !== document.activeElement) e.value = $(p[1]).value; });
+    $("#askBox").hidden = !ask.open;
+    $("#askBtn").hidden = ask.open;
+    $("#askBtn").setAttribute("aria-expanded", String(ask.open));
+    $("#askBtn").className = quote ? "btn btn-primary" : "btn btn-ghost";
+    $("#askBtn").textContent = quote ? "Get a price for my design" : "Not sure? Ask us a question";
+    $("#askLab").textContent = quote ? "Anything we should know? (optional)" : "Your question";
+    wa.lastChild.textContent = quote ? "Send my design on WhatsApp" : "Send my question on WhatsApp";
+    lastOrder.question = q;
+    if (need) wa.removeAttribute("data-wa");
+    else wa.setAttribute("data-wa", !q ? lastOrder.msg : lastOrder.msg.replace("Hi Colorblot! I've designed a piece on your website:", function(){
+      return "Hi Colorblot! I have a question about a design I made on your website.\n\nMy question: " + q + "\n\nMy design:"; }));
+    $("#askNeed").hidden = !(ask.tried && need);
+    if (need) $("#askNeed").textContent = need[0];
+  }
   /* tell us about every order or question, by email (Web3Forms, key in site.json), even if the WhatsApp message never gets sent */
   var lastOrder = null, alerted = {};
-  function alertUs(kind){
+  function alertUs(kind, sent){
     var o = lastOrder; if (!PAY.alert_key || !o) return;
-    var key = kind + "|" + REF + "|" + o.total; if (alerted[key]) return; alerted[key] = 1;
-    var head = {paid: "PAID ORDER (check UPI for " + REF + ")", started: "Started paying", question: "Question about a design"}[kind];
+    var asked = kind === "question" ? o.question : "";
+    var key = [kind, REF, o.total, asked].join("|"); if (alerted[key]) return; alerted[key] = 1;
+    var head = {paid: "PAID ORDER (check UPI for " + REF + ")", started: "Started paying", question: o.total === null ? "Wants a price" : "Question about a design"}[kind];
     var f = new FormData();
     f.append("access_key", PAY.alert_key);
-    f.append("subject", "Colorblot · " + head + " · " + (o.total !== null ? rupee(o.total) + " · " : "") + (o.name || "no name"));
+    f.append("subject", "Colorblot · " + head + " · " + (o.total !== null ? rupee(o.total) + " · " : "") + (o.name || (o.waNum ? "+" + o.waNum : "no name")));
     f.append("from_name", "colorblot.store");
+    if (asked) f.append("Question", asked);
     f.append("Order ref", REF);
     f.append("Name", o.name || "—");
-    f.append("WhatsApp", o.phone ? "+91 " + o.phone + "  https://wa.me/91" + o.phone : "—");
+    f.append("WhatsApp", o.waNum ? "+" + o.waNum + "  https://wa.me/" + o.waNum : "—");
     f.append("Ship to", o.addr || "—");
     f.append("Gift wrap", o.gift);
     f.append("Total", o.total !== null ? rupee(o.total) : "to quote");
     f.append("Design", o.msg);
-    try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).catch(function(){}); } catch (e) {}
+    try { fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).then(function(r){ if (!r.ok) throw 0; if (sent) sent(); }).catch(function(){ delete alerted[key]; }); } catch (e) {}
   }
-  if ($("#designWa")) $("#designWa").addEventListener("click", function(){ alertUs("question"); });
+  if ($("#askBox")) {
+    $("#askBtn").addEventListener("click", function(){ ask.open = true; render(); $("#askText").focus(); });
+    $("#askText").addEventListener("input", render);
+    [["#askName", "#cName"], ["#askPhone", "#cPhone"]].forEach(function(p){ $(p[0]).addEventListener("input", function(){ $(p[1]).value = $(p[0]).value; render(); }); });
+    $("#designWa").addEventListener("click", function(e){
+      ask.tried = true; render();
+      var need = askNeeds();
+      if (need) { e.preventDefault(); $(need[1]).focus(); return; }
+      var num = lastOrder.waNum;
+      $("#askNote").textContent = "Tap send in WhatsApp to finish.";
+      alertUs("question", function(){ $("#askNote").textContent = "We've got your question and will reply on +" + num + ". You can also tap send in WhatsApp to start the chat."; });
+    });
+  }
   if ($("#paidWa")) $("#paidWa").addEventListener("click", function(){ alertUs("paid"); });
   if ($("#payBtn")) {
     $("#payBtn").addEventListener("click", function(){

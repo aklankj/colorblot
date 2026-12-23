@@ -257,6 +257,10 @@ a.tile:hover{box-shadow:var(--shadow)}
 #payWrap [hidden],#payWrap[hidden]{display:none!important}
 .pay-need{font-size:.85rem;color:var(--accent-fg);margin:.5rem 0 0;text-align:center}
 .paybox{display:flex;flex-direction:column;gap:.7rem;border:1px solid var(--line);border-radius:14px;padding:1rem;background:var(--surface)}
+.askbox{margin-top:.6rem}
+.askbox[hidden],#askBtn[hidden]{display:none}
+.askbox .pay-need{margin:0}
+.askbox textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:.65em .8em;font:1rem var(--body);resize:vertical}
 .pay-step{display:flex;gap:.6rem;align-items:baseline;margin:0;font-weight:600}
 .pay-step .n{flex:none;display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--accent);color:#fff;font-size:.8rem}
 .pay-step small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
