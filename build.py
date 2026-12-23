@@ -359,6 +359,16 @@ def rating_text():
     t = f"{SITE['google_rating']} out of 5 from {SITE['google_review_count']} Google reviews"
     return t + (f" ({SITE['google_rating_asof']})" if SITE.get("google_rating_asof") else "")
 
+def testimonials_html(pg, n=6):
+    """Real Google review quotes from site.json, linking to the Google profile. Plain HTML, no review markup."""
+    ts = SITE.get("testimonials") or []
+    if not ts: return ""
+    cards = "".join(f'<figure class="tq"><blockquote>“{esc(t["text"])}”</blockquote><figcaption>{esc(t["name"])} · ★★★★★ on Google</figcaption></figure>' for t in ts[:n])
+    more = (f'<a class="more" href="{SITE["google_profile"]}" target="_blank" rel="noopener">All {SITE.get("google_review_count", "")} Google reviews →</a>') if SITE.get("google_profile") else ""
+    head = f"{rating_text()}" if rating_text() else "From our Google reviews"
+    return f'''<section class="wrap" aria-labelledby="tq"><div class="sec-head"><div><span class="eyebrow">What buyers say</span><h2 id="tq">Kind words from people who've bought from us</h2><p class="muted">{esc(head)}</p></div>{more}</div>
+<div class="tqs">{cards}</div></section>'''
+
 def faq_core():
     out = [
      ("What is Colorblot?", ONE_PARAGRAPH),
@@ -640,7 +650,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=2">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -754,6 +764,7 @@ def build_home():
 {coll_band(pg)}
 
 
+{testimonials_html(pg, 4)}
 <section class="wrap"><h2>Gift ideas by person</h2><nav class="chips" aria-label="Gift ideas by person" style="margin-top:.8rem">{gift_chips}<a class="chip" href="{pg.href('birthstones/')}">Birthstones by month</a></nav></section>
 
 <section class="wrap"><div class="band">
@@ -1910,6 +1921,8 @@ def build_about():
 <tr><th>Reviews</th><td>{(esc(rating_text()) + '. ') if rating_text() else ''}{('<a href="' + SITE['google_profile'] + '">Read our Google reviews</a> or <a href="' + SITE['google_review'] + '">leave one</a>') if SITE.get('google_review') else 'Ask us on WhatsApp for recent buyers'}</td></tr>
 <tr><th>Find us</th><td><a href="https://instagram.com/{IG}" rel="me">Instagram @{IG}</a>{(' · <a href="' + SITE['google_profile'] + '">Google</a>') if SITE.get('google_profile') else ''}</td></tr>
 </tbody></table>
+<h2>What buyers say</h2>
+{"".join(f'<blockquote class="tq-inline">“{esc(t["text"])}” <span class="muted">— {esc(t["name"])}, Google review</span></blockquote>' for t in (SITE.get("testimonials") or [])[:3])}
 <h2>How it started</h2>
 <p>Colorblot began with flowers. Drishty started shaping chenille wire into roses and lilies as a hobby — two to four hours a flower — and friends kept saying “sell these”. So we did, and started teaching kids to make them.</p>
 <p>Then came the jewellery. Drishty made a few stone and bead pieces to wear herself. Aklank nudged her to put them out at our society, the response was lovely, and women started coming home to have pieces made. Today jewellery is most of what we make.</p>

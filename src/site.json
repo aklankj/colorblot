@@ -55,6 +55,39 @@
   "google_review": "https://g.page/r/CY4l51xT22MuEBM/review",
   "google_profile": "https://g.page/r/CY4l51xT22MuEBM",
   "_google_rating_readme": "Copy these from the Google Business Profile when they change. Shown as plain text on About and in the FAQ (no review markup). Empty = left out.",
+  "_testimonials_readme": "Real Google reviews, copied word for word from the Google Business Profile (5 stars each). Leave out reviews from family. Shown on the home page and About as quotes linking to Google; no review markup.",
+  "testimonials": [
+      {
+          "name": "Saloni R.",
+          "text": "Absolutely love the collection! From beautiful artisanal jewellery to the most gorgeous handmade flowers, everything is so thoughtfully created with such lovely attention to detail. You can truly see the creativity, patience and love that goes into making each piece.",
+          "when": "December 2026"
+      },
+      {
+          "name": "Krati H.",
+          "text": "Really good experience. Love her collection—great quality stones, custom-made options if you like something specific, and she’s just a genuinely sweet person to know.",
+          "when": "December 2026"
+      },
+      {
+          "name": "Seema P.",
+          "text": "Very beautiful and made as we want. Even prices are affordable even for different real crystals 🤗",
+          "when": "December 2026"
+      },
+      {
+          "name": "Akshita R.",
+          "text": "Beautiful handmade jewelry made with so much love ❤️",
+          "when": "December 2026"
+      },
+      {
+          "name": "Shraddha B.",
+          "text": "Have got a vase and a couple of flowers to go with them. Perfect addition to my work desk setup. Would definitely recommend!!!",
+          "when": "December 2026"
+      },
+      {
+          "name": "Baranidharan G.",
+          "text": "Got my girl, 2 cute handmade flowers from here, looked awesome and did the work which is intended to do.. satisfied and worth the price",
+          "when": "2026"
+      }
+  ],
   "google_rating": "4.9",
   "google_review_count": 13,
   "google_rating_asof": "December 2026",
