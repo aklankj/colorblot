@@ -482,3 +482,5 @@ section[id]{scroll-margin-top:80px}
   .buy-bar.show{transform:none;visibility:visible}.buy-bar b{font:700 1.25rem var(--display);font-variant-numeric:tabular-nums}
   .has-buy-bar{padding-bottom:4.5rem}.has-buy-bar .sl-pill,.has-buy-bar .toast{bottom:calc(5rem + env(safe-area-inset-bottom,0px))}
 }
+.budget{font-size:1.15rem;margin:1.6rem 0 .8rem}
+@media(min-width:861px){.tiles.three{grid-template-columns:repeat(3,1fr)}}
