@@ -3,7 +3,7 @@ name: Publish scheduled journal posts and shop pieces
 # Journal posts in journal.py can carry a "publish" date, and shop pieces in src/catalog.js a "live_from" date. The site build leaves a post out
 # until that date (India time), but Cloudflare only rebuilds on a push. Each morning this
 # job records which posts are due in src/published-posts.txt and pushes that change,
-# which starts a fresh Cloudflare build. Nothing is pushed on days when no post is due.
+# which starts a fresh Cloudflare build, and does the same the day after a season ends. Nothing is pushed on other days.
 
 on:
   schedule:
@@ -31,6 +31,9 @@ jobs:
           raw = open("src/catalog.js").read()
           cat = json.loads(raw[raw.index("["): raw.rindex("]") + 1])
           due += sorted(f'{p["live_from"]} piece {p["code"]}' for p in cat if p.get("live_from") and p["live_from"] <= today)
+          # a season that has ended ("home_until" in COLLECTIONS, build.py) needs a rebuild too, or its banner stays up
+          import re
+          due += sorted(f"{d} season ended" for d in set(re.findall(r'home_until="([\d-]+)"', open("build.py").read())) if d < today)
           open("src/published-posts.txt", "w").write("\n".join(due) + "\n")
           PY
       - name: Push if anything new is due

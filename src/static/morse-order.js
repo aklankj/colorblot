@@ -12,7 +12,7 @@
   var payBtn = $("#moPay"), payNote = $("#moPayNote"), pic = $("#moPic"), cap = $("#moPicCap"), stoneWrap = $("#moStoneWrap");
   var D = window.CBDesign;
   var MORSE = window.CB_MORSE, CFG = window.CB_MO || {}, tried = false;
-  var pick = {beads: "", stone: "amethyst", chain: "Stainless steel", finish: "Silver", count: "1"};
+  var pick = {beads: "Glass", stone: "amethyst", chain: "Stainless steel", finish: "Silver", count: "1"};
   var clean = function(w){ return w.toUpperCase().replace(/[^A-Z0-9 ]/g,"").replace(/\s+/g," ").trim(); };
   var code = function(w){ return w.split("").map(function(c){ return c === " " ? "/" : MORSE[c]; }).join(" "); };
   var rupee = function(n){ return "₹" + Math.round(n).toLocaleString("en-IN"); };
@@ -22,7 +22,7 @@
     var one = pick.chain === "Sterling silver" ? Math.max(CFG.sterling || 0, (CFG.beads || {})[pick.beads] || 0) : (CFG.beads || {})[pick.beads];
     if (!one) return null;
     var pair = pick.count === "2", total = pair ? roundTo(one * (100 + (CFG.pair_pct || 0)) / 100) : one;
-    var ship = total >= (CFG.free_over || Infinity) ? 0 : (CFG.ship || 0);
+    var ship = total > (CFG.free_over || Infinity) ? 0 : (CFG.ship || 0);
     return {from: pick.chain === "Sterling silver", pair: pair, total: total, ship: ship};
   }
   function priceText(p){
@@ -77,6 +77,7 @@
       payBtn.hidden = !canPay;
       if (canPay) payBtn.textContent = "Order now, " + rupee(p.total);
     }
+    if (window.cbBuyBar) window.cbBuyBar(canPay ? rupee(p.total) + (p.pair ? " for the pair" : "") : "");
     btn.className = canPay ? "btn btn-ghost btn-wa-alt" : "btn btn-wa";
     if (waLabel && waLabel.nodeType === 3) waLabel.nodeValue = canPay ? "Ask a question" : "Order on WhatsApp";
     if (payNote) {
@@ -92,7 +93,7 @@
     Array.prototype.forEach.call(all, function(b){
       b.addEventListener("click", function(){
         var v = b.getAttribute("data-" + g);
-        pick[g] = (g === "beads" && pick[g] === v) ? "" : v;   /* beads can be un-picked; the others always keep one choice */
+        pick[g] = v;
         if (g === "finish" && v === "One of each") pick.count = "2";
         if (g === "count" && v === "1" && pick.finish === "One of each") pick.finish = "Silver";
         sync();
