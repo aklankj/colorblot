@@ -72,3 +72,6 @@ Optional fields you can now leave in a catalog entry: `note` values listed in `P
 ## Palettes
 
 Colours come from the shared Wada-inspired palette library: **Dusk Garden** (house: home, shop, pieces, about, FAQ), **Kiln** (flowers, workshops), **Plum Dusk** (gifts, Morse bracelet) and **Wisteria** (stones). Switch a page's palette with one attribute: `data-palette` on `<body>`, set in `build.py`. Fonts: Playfair Display 700 + Inter. Light and dark mode both work.
+
+## The couple pair (CB-B13)
+`/jewellery/matching-couple-bracelets/` sells the "You & Me" design from `VALENTINES` in `build.py`. It isn't in `catalog.js`, because the cart has to ask for two words and two sizes. The page shows a drawing until there is a real photo: save one as `src/img/CB-B13.jpg` (at least 1,500 px wide) and the page, the shop card and the Google, ChatGPT and WhatsApp feeds pick it up. Until then the feeds leave the pair out, because Google doesn't accept drawings as product images.

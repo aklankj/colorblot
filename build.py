@@ -664,7 +664,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=5">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=6">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -842,6 +842,105 @@ def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
     return "".join('<span class="ch">' + "".join('<span class="d"></span>' if m=="." else '<span class="dash"></span>' for m in MORSE[c]) + f'<span class="lbl">{c}</span></span>' for c in word)
 
+# ---- the couple pair (CB-B13): the "You & Me" design from VALENTINES sold as a product of its own. It isn't in catalog.js because
+# the cart has to ask for two words and two wrist sizes, which only designs do. Until there is a photo at src/img/CB-B13.jpg the page
+# shows the designer's drawing and says so, and the shopping feeds leave it out: Google doesn't accept drawings as product images.
+COUPLE = dict(code="CB-B13", title="Matching Couple Bracelets", path="jewellery/matching-couple-bracelets/", material="Rose quartz, tiger's eye, stainless steel chain")
+COUPLE_PHOTO = "img/CB-B13.jpg" if os.path.exists(os.path.join(SRC, "img/CB-B13.jpg")) else None
+
+def couple_design():
+    d = IDEAS.get("designs", {}).get("v-youme")
+    if not d: warnings.append("no drawing for the couple pair, so its page and card are left out")
+    return d
+
+def couple_pic(d):
+    """the photo, or the two bracelets cut out of the designer's drawing and saved as an image"""
+    if COUPLE_PHOTO: return COUPLE_PHOTO
+    out = "img/couple-pair-drawing.svg"
+    svg = d["svg"].replace('viewBox="0 0 880 1310" width="880" height="1310"', 'viewBox="0 235 880 700" width="880" height="700"', 1)
+    os.makedirs(os.path.join(DIST, "img"), exist_ok=True)
+    open(os.path.join(DIST, out), "w").write(svg)
+    return out
+
+def couple_card(pg):
+    d = couple_design()
+    if not d: return ""
+    return f'''<article class="card">
+  <div class="ph"><img loading="lazy" class="{"" if COUPLE_PHOTO else "drawn"}" width="880" height="700" src="{pg.asset(couple_pic(d))}" alt="{"" if COUPLE_PHOTO else "Drawing of "}two matching bracelets that say YOU and ME in Morse code"></div>
+  <div class="body"><h3><a class="cover" href="{pg.href(COUPLE["path"])}" aria-label="{COUPLE["title"]}"></a>{COUPLE["title"]}</h3>
+  <div class="mt">Your words in Morse code, one bracelet each</div>
+  <div class="pr">{rupee(d["price"])} <small>for both</small></div></div>
+</article>'''
+
+def build_couple():
+    d = couple_design()
+    if not d: return
+    pg = Page(COUPLE["path"]); price = d["price"]; pic = couple_pic(d)
+    if price != morse_pair(MORSE_STONE): warnings.append(f"the couple pair is {price} but a natural-stone Morse pair is {morse_pair(MORSE_STONE)}")
+    box = next(e["price"] for e in CUSTOM["extras"] if e["k"] == "box")
+    crumbs = [("Home",""),("Jewellery","jewellery/"),("Bracelets","jewellery/bracelets/"),(COUPLE["title"], COUPLE["path"])]
+    order = lambda label, go, cls="btn btn-primary": cart_btn(pg, {"k": "design", "link": d["link"], "title": COUPLE["title"]}, label, go=go, cls=cls)
+    fee = 0 if price > SITE["free_shipping_over"] else SITE["shipping_fee"]
+    faqs = [("Is the price for one bracelet or both?", f"For both. The pair is {rupee(price)}" + (f" plus {rupee(fee)} shipping, so {rupee(price + fee)} delivered anywhere in India." if fee else ", with free shipping anywhere in India.") + f" You can also pick it up free in {SITE['area']}, Bengaluru."),
+            ("Can we use our own words?", "Yes. Tap “Order now” and type a word for each bracelet in the cart: your names, a nickname, or a date like 1402. Short words sit best. The two can say the same thing or different things."),
+            ("How do we choose the sizes?", "Set each wrist size in the cart. Wrap a strip of paper round the wrist and measure it. Most women are 15 to 17 cm and most men 18 to 20 cm."),
+            ("Can we change the stones or the colour?", f"Yes. <a href=\"{{design}}{esc(d['link'])}\">Open this pair in the designer</a> to pick another stone for each bracelet, or a silver or gold finish. The price updates as you choose."),
+            ("Do they have to be for a man and a woman?", "No. They're for any two people. Choose the words, stones and sizes that fit you both."),
+            ("How long will they take?", f"{SITE['making_time']} {SITE['shipping_time']}"),
+            ("Can you gift wrap them?", f"Yes. A gift box with a handwritten note is {rupee(box)}. Add it in the cart.")]
+    alt = "Matching couple bracelets with rose quartz and tiger's eye, handmade by Colorblot"
+    main = (f'<img class="main" {img_attrs(pg, pic, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{alt}" width="900" height="900">' if COUPLE_PHOTO else
+            f'<figure class="drawn-fig"><img src="{pg.asset(pic)}" fetchpriority="high" alt="Drawing of the pair: rose quartz with YOU in Morse code, tiger\'s eye with ME" width="880" height="700"><figcaption>Our drawing of the pair. We make yours by hand, in your words and sizes.</figcaption></figure>')
+    code = "".join(f'<li><b>{w}</b><span aria-hidden="true">{to_morse(w)}</span></li>' for w in ("YOU", "ME"))
+    others = [p for p in CATALOG if p["cat"] == "Bracelet" and p["num"]][:4]
+    body = crumbs_html(pg, crumbs) + f'''
+<div class="wrap pdp">
+  <div class="gallery">{main}</div>
+  <div class="pinfo">
+    <span class="code">{COUPLE["code"]} · A pair of bracelets</span>
+    <h1>{COUPLE["title"]}</h1>
+    <div class="price">{rupee(price)} <small>for both</small></div>
+    {ship_line(price)}
+    <div class="cta">{order("Order now", True)}{order("Add to cart", False, "btn btn-ghost")}</div>
+    <p class="mo-help">Set your own words and both wrist sizes in the cart, then pay by UPI. Questions first? {wa_link("Hi Colorblot! I have a question about the Matching Couple Bracelets (CB-B13): ", "Ask us on WhatsApp", "product-question", cls="mo-ask")}</p>
+    {delivery_facts(pg)}
+    <div class="desc"><p>Two bracelets, one word each. Hers says YOU in rose quartz, his says ME in tiger's eye. Everyone else sees a pretty bracelet, and only the two of you can read it.</p>
+    <p>Or make them say your names, a nickname or the day you met. Each one is strung by hand by Drishty and sized for the person wearing it.</p></div>
+    <ul class="val-words">{code}</ul>
+    <p class="mo-help">Small bead for a dot, tube for a dash, a stone between letters. <a class="mo-ask" href="{pg.href("morse-code-translator/")}">See your word in Morse code</a></p>
+    <figure class="drawn-fig real"><img loading="lazy" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} alt="Colorblot bracelets worn on a wrist" width="788" height="1400"><figcaption>A photo of other bracelets we've made, to show the beads up close.</figcaption></figure>
+    <table class="spec"><tbody>
+      <tr><th>Piece code</th><td>{COUPLE["code"]}</td></tr>
+      <tr><th>You get</th><td>Two bracelets, each made to its wearer's wrist size</td></tr>
+      <tr><th>Stones</th><td><a href="{pg.href("stones/rose-quartz/")}">Rose quartz</a> on one, <a href="{pg.href("stones/tigers-eye/")}">tiger's eye</a> on the other</td></tr>
+      <tr><th>Chain</th><td>Stainless steel, gold-tone finish</td></tr>
+      <tr><th>Price</th><td>{rupee(price)} for both</td></tr>
+      <tr><th>Made</th><td>To order, by hand, by Drishty, in {SITE['city']}</td></tr>
+      <tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr>
+    </tbody></table>
+    <div class="note">Want other stones or a silver finish? <a href="{esc(pg.href("design-your-piece/") + d["link"])}">Change this pair in the designer</a>, or see <a href="{pg.href("matching-bracelets/")}">prices for glass, pearl and sets of three</a>.</div>
+  </div>
+</div>
+<section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">You may also like</span><h2>More bracelets</h2></div></div>{grid(pg, others)}</section>'''
+    prod = {"@context":"https://schema.org","@type":"Product","@id":absu(pg.path) + "#product","name":COUPLE["title"] + " in Morse Code (Pair)","sku":COUPLE["code"],"url":absu(pg.path),
+            **({"image":[img_abs(COUPLE_PHOTO)]} if COUPLE_PHOTO else {}),
+            "description":COUPLE_DESC,"category":"Jewellery > Bracelets","material":COUPLE["material"],
+            "brand":{"@type":"Brand","name":SITE["name"]},"manufacturer":{"@id":ORG_ID},
+            "offers":{"@type":"Offer","price":price,"priceCurrency":"INR","url":absu(pg.path),"availability":"https://schema.org/InStock","itemCondition":"https://schema.org/NewCondition",
+                      "seller":{"@id":ORG_ID},"shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}}
+    write(pg, layout(pg, f"Matching couple bracelets, handmade Morse code pair, {rupee(price)} | Colorblot",
+        f"Handmade matching bracelets for couples: rose quartz and tiger's eye, each with a secret word in Morse code. {rupee(price)} for both. Ships across India.",
+        body, "plum", [prod, crumbs_ld(crumbs), faq_ld(fill_links(faqs))], og_img=COUPLE_PHOTO or MORSE_IMG, og_type="product"))
+
+COUPLE_DESC = ("Two handmade matching bracelets for a couple, one in rose quartz and one in tiger's eye, on gold-tone stainless steel chains. Each spells a word in Morse code: "
+               "YOU and ME, or your own names or date. Each is made to its wearer's wrist size. The price is for both bracelets.")
+
+def shop_grid(pg, items):
+    """the shop's grid, with the couple pair just before the first bracelet"""
+    at = next((i for i, p in enumerate(items) if p["cat"] == "Bracelet"), len(items))
+    return '<div class="grid">' + "".join(card(pg, p) for p in items[:at]) + (couple_card(pg) if at < len(items) else "") + "".join(card(pg, p) for p in items[at:]) + "</div>"
+
 def build_shop():
     for key, slug, label, h1 in [(None, "", "All", "Handmade jewellery")] + [(c[0], c[1], c[2], c[3]) for c in CATS]:
         path = "jewellery/" + (slug + "/" if slug else "")
@@ -859,7 +958,7 @@ def build_shop():
         crumbs = [("Home",""),("Jewellery","jewellery/")] + ([(label, path)] if slug else [])
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Shop</span><h1>{h1}</h1><p class="lede">{lede}</p></div>
-<section class="wrap" style="padding-top:.5rem"><nav class="chips" aria-label="Categories">{chips}</nav>{grid(pg, items)}
+<section class="wrap" style="padding-top:.5rem"><nav class="chips" aria-label="Categories">{chips}</nav>{shop_grid(pg, items)}
 <p class="muted" style="margin-top:1.6rem;font-size:.92rem">Don't see quite what you want? <a href="{pg.href('design-your-piece/')}">Design your own piece</a> — choose the stone, style and clasp.</p></section>'''
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":h1 + " — Colorblot","url":absu(path),
               "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
@@ -1216,6 +1315,7 @@ def build_landing_pages():
 <div class="page-head wrap"><span class="eyebrow">Couples · mother &amp; daughter · best friends</span><h1>Matching bracelets, handmade for the two (or four) of you</h1>
 <p class="lede">Matching bracelets in natural stone, glass beads or freshwater pearl, each sized for its wearer — with a hidden word in Morse code if you like. Made by hand in Bengaluru, couple pairs from {rupee(gg['pair'])}.</p></div>
 <section class="wrap"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))">{cards}</div></section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Ready to order</span><h2>The couple pair</h2><p>One bracelet says YOU, the other says ME. Or put in your own words when you order.</p></div></div><div class="grid">{couple_card(pg)}</div></section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices for a set</h2>{table}<p class="muted" style="margin-top:.6rem">Letter beads {rupee(ex.get('letter',49))} and charms {rupee(ex.get('charm',79))} are per bracelet. Gift box + note {rupee(ex.get('box',99))}.</p></section>
 {f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">From the collection</span><h2>Bracelets to start from</h2></div></div>{grid(pg, ready)}</section>' if ready else ""}
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
@@ -1376,7 +1476,7 @@ def build_morse():
     <p class="mo-help" id="moPayNote" hidden></p>
     {delivery_facts(pg)}
     <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")} or <a class="mo-ask" href="{pg.href('design-your-piece/')}?morse=1">add letter beads or a charm in Design your piece</a>.</p>
-    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr></tbody></table>
+    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both. <a href="{pg.href(COUPLE["path"])}">See the couple pair</a></td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr></tbody></table>
   </div>
 </div>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
@@ -1866,7 +1966,7 @@ def build_valentines():
 <tr><th>Rose Day, 7 February</th><td>24 January</td></tr><tr><th>Promise Day, 11 February</th><td>28 January</td></tr><tr><th>Galentine's Day, 13 February</th><td>28 January</td></tr><tr><th>Valentine's Day, 14 February</th><td>31 January</td></tr></tbody></table>
 <p class="muted" style="margin-top:.8rem">Later than that? {wa_link("Hi Colorblot! I need a Valentine's gift in a hurry. My pincode is: ", "Ask us on WhatsApp", "valentines-late", cls="mo-ask")} with your pincode and we'll tell you honestly if it will make it.</p></section>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
-<section class="wrap"><p class="muted">Still deciding? <a href="{pg.href('gift-finder/')}">Try the gift finder</a> · <a href="{pg.href('gifts/for-wife/')}">Gifts for her</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href('matching-bracelets/')}">Matching bracelets</a> · <a href="{pg.href('journal/valentines-week-gifts/')}">Valentine's week, day by day</a></p></section>'''
+<section class="wrap"><p class="muted">Still deciding? <a href="{pg.href('gift-finder/')}">Try the gift finder</a> · <a href="{pg.href('gifts/for-wife/')}">Gifts for her</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href(COUPLE["path"])}">Matching couple bracelets</a> · <a href="{pg.href('matching-bracelets/')}">Matching bracelets</a> · <a href="{pg.href('journal/valentines-week-gifts/')}">Valentine's week, day by day</a></p></section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"CollectionPage","name":"Valentine's gifts — Colorblot","url":absu(pg.path),"isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
           "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"name":d["title"],"url":absu("design-your-piece/") + d["link"]} for i, d in enumerate(shown)]
               + [{"@type":"ListItem","position":len(shown)+i+1,"name":p["title"],"url":absu(p["path"])} for i, p in enumerate(items)]}}]
@@ -2273,6 +2373,7 @@ Key facts:
 - [Design your piece]({absu('design-your-piece/')}): choose type, stone, style, clasp and extras
 - [Custom jewellery in Bengaluru]({absu('custom-jewellery-bangalore/')}): made to order at list prices, photo approval before shipping
 - [Semi-precious stone jewellery]({absu('semi-precious-stone-jewellery/')}): every natural stone and pearl piece, with prices
+- [Matching couple bracelets]({absu(COUPLE['path'])}): a pair with a word each in Morse code, rose quartz and tiger's eye, {_R(morse_pair(MORSE_STONE))} for both
 - [Matching bracelets]({absu('matching-bracelets/')}): couples, mother & daughter, best friends and sisters
 """ + "".join(f"- [{c['name']}]({absu(coll_path(c))}): {c.get('llms') or str(len(coll_items(c))) + ' pieces'}\n" for c in LIVE_COLLS) + f"""
 
@@ -2371,6 +2472,11 @@ def build_feeds():
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
             ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + (" > " + ", ".join(st["n"] for st in p["stones"]) if p["stones"] else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
+    d = couple_design()
+    if d and COUPLE_PHOTO:
+        rows.append(dict(item_id=COUPLE["code"], title="Matching Couple Bracelets – Handmade Natural Stone Morse Code Pair", description=COUPLE_DESC, url=absu(COUPLE["path"]), brand=SITE["name"],
+            seller_name=SITE["name"], image_url=img_abs(COUPLE_PHOTO), extra_imgs=[], availability="in_stock", price=f"{d['price']}.00 INR", target_countries=["IN"], store_country="IN", is_eligible_search=True,
+            cat="Bracelet", material=COUPLE["material"], color="Pink/Brown", ptype="Jewellery > Bracelets > Rose Quartz, Tiger's Eye", short_title="Matching Couple Bracelets (pair)"))
     for fl in FLOWERS:
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
@@ -2403,8 +2509,8 @@ if __name__ == "__main__":
         try: shutil.rmtree(DIST)
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
-    copy_assets()
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); render_ideas(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
+    copy_assets(); render_ideas()   # the drawings come first: the shop shows the couple pair
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); build_couple(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
