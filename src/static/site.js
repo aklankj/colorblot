@@ -1,5 +1,5 @@
 /* Colorblot — small progressive enhancements. The site works without this file;
-   it adds: (1) AI-referral attribution, (2) shortlist, (3) product gallery thumbs. */
+   it adds: (1) where-they-came-from attribution, (2) cart, (3) shortlist, (4) product gallery thumbs. */
 (function(){
   "use strict";
   var WA = document.documentElement.getAttribute("data-wa") || "";
@@ -11,40 +11,64 @@
   };
 
   /* ---------- 1. Where did this visitor come from? ----------
-     AI assistants either add ?utm_source=... to links (ChatGPT adds utm_source=chatgpt.com)
-     or pass a referrer. We remember the first AI source for 30 days and tag every WhatsApp
-     message with it, so an order that started in ChatGPT shows up in WhatsApp as
-     "(via colorblot.store · ChatGPT)". */
-  var AI = [
-    [/chatgpt\.com|chat\.openai\.com|openai/i, "ChatGPT"],
-    [/perplexity/i, "Perplexity"],
-    [/claude\.ai|anthropic/i, "Claude"],
-    [/gemini\.google|bard\.google/i, "Gemini"],
-    [/copilot\.microsoft|bing\.com\/chat|copilot/i, "Copilot"],
-    [/meta\.ai/i, "Meta AI"],
-    [/grok|x\.ai/i, "Grok"],
-    [/deepseek/i, "DeepSeek"]
+     We remember where a visitor first came from (first touch, kept 60 days) and tag every
+     WhatsApp message and order alert with it, e.g. "(via colorblot.store · ChatGPT)" or
+     "(via colorblot.store · Pinterest)". Sources come from ?utm_source= / ?ref= first, then
+     the referrer. A later visit from an AI assistant replaces a plain "Direct" first touch. */
+  var SOURCES = [
+    [/chatgpt\.com|chat\.openai\.com|openai/i, "ChatGPT", 1],
+    [/perplexity/i, "Perplexity", 1],
+    [/claude\.ai|anthropic/i, "Claude", 1],
+    [/gemini\.google|bard\.google/i, "Gemini", 1],
+    [/copilot\.microsoft|bing\.com\/chat|copilot/i, "Copilot", 1],
+    [/meta\.ai/i, "Meta AI", 1],
+    [/grok|x\.ai/i, "Grok", 1],
+    [/deepseek/i, "DeepSeek", 1],
+    [/instagram|^ig$|l\.instagram/i, "Instagram"],
+    [/facebook|fb\.com|^fb$/i, "Facebook"],
+    [/pinterest|pin\.it/i, "Pinterest"],
+    [/whatsapp|wa\.me/i, "WhatsApp"],
+    [/justdial/i, "Justdial"],
+    [/reddit/i, "Reddit"],
+    [/quora/i, "Quora"],
+    [/youtube|youtu\.be/i, "YouTube"],
+    [/linkedin|lnkd\.in/i, "LinkedIn"],
+    [/google|g\.page|goo\.gl/i, "Google"],
+    [/bing\.com/i, "Bing"],
+    [/duckduckgo/i, "DuckDuckGo"],
+    [/lbb\.in/i, "LBB"],
+    [/curlytales/i, "Curly Tales"],
+    [/thebetterindia/i, "The Better India"],
+    [/homegrown/i, "Homegrown"]
   ];
   function detect(){
     var p = new URLSearchParams(location.search);
-    var hay = [p.get("utm_source")||"", p.get("ref")||"", document.referrer||""].join(" ");
-    for (var i=0;i<AI.length;i++){ if (AI[i][0].test(hay)) return AI[i][1]; }
-    return null;
+    var tagged = (p.get("utm_source")||"") + " " + (p.get("ref")||"");
+    var ref = document.referrer || "";
+    if (ref && ref.indexOf(location.host) > -1) ref = "";   /* moving between our own pages */
+    var hay = tagged + " " + ref;
+    for (var i=0;i<SOURCES.length;i++){ if (SOURCES[i][0].test(hay)) return {s:SOURCES[i][1], ai:!!SOURCES[i][2]}; }
+    if (tagged.trim()) return {s:tagged.trim().slice(0,30), ai:false};
+    if (ref){ try { return {s:new URL(ref).hostname.replace(/^www\./,""), ai:false}; } catch(e){} }
+    return {s:"Direct", ai:false};
   }
   var src = store.get("cb_src", null);
-  if (src && Date.now() - src.t > 30*864e5) src = null;
+  if (src && Date.now() - src.t > 60*864e5) src = null;
   var now = detect();
-  if (now && !src){ src = {s:now, t:Date.now(), page:location.pathname}; store.set("cb_src", src); }
-  if (now) count("ai-visit/" + now.toLowerCase().replace(/\s+/g,"-"), "AI referral: " + now);
+  if (!src || (src.s === "Direct" && now.s !== "Direct") || (now.ai && !src.ai)){
+    src = {s:now.s, ai:now.ai, t:Date.now(), page:location.pathname}; store.set("cb_src", src);
+  }
+  if (now.s !== "Direct") count((now.ai ? "ai-visit/" : "visit-from/") + now.s.toLowerCase().replace(/\s+/g,"-"), "Came from " + now.s);
+  window.cbSource = function(){ return src ? src.s + " (landed on " + src.page + ")" : "Direct"; };
 
-  function tag(){ return "\n\n(via colorblot.store" + (src ? " · " + src.s : "") + ")"; }
+  function tag(){ return "\n\n(via colorblot.store" + (src && src.s !== "Direct" ? " · " + src.s : "") + ")"; }
   function waHref(msg){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg + tag()); }
 
   document.addEventListener("click", function(e){
     var a = e.target.closest && e.target.closest("a[data-wa]");
     if (!a) return;
     a.href = waHref(a.getAttribute("data-wa"));
-    count("whatsapp/" + (a.getAttribute("data-wa-kind") || "general") + (src ? "/" + src.s.toLowerCase() : ""), "WhatsApp click");
+    count("whatsapp/" + (a.getAttribute("data-wa-kind") || "general") + (src && src.s !== "Direct" ? "/" + src.s.toLowerCase().replace(/\s+/g,"-") : ""), "WhatsApp click");
   }, true);
 
   /* analytics: GoatCounter if configured (free, cookie-less). Safe no-op otherwise. */
@@ -57,7 +81,61 @@
     })();
   }
 
-  /* ---------- 2. Shortlist ---------- */
+  /* email us (Web3Forms, key in site.json). Resolves only once the email has been accepted, rejects otherwise. */
+  window.cbMail = function(key, subject, fields){
+    if (!key) return Promise.reject(new Error("no key"));
+    var f = new FormData();
+    f.append("access_key", key); f.append("subject", "Colorblot · " + subject); f.append("from_name", "colorblot.store");
+    fields.concat([["Came from", window.cbSource()]]).forEach(function(x){ f.append(x[0], x[1]); });
+    return fetch("https://api.web3forms.com/submit", {method: "POST", body: f, keepalive: true}).then(function(r){ if (!r.ok) throw new Error("mail " + r.status); });
+  };
+
+  /* ---------- 2. Cart ----------
+     Kept on this device only. An item is {id, k, qty, …}: k "shop" or "flower" has a code, k "design" has a designer link.
+     Prices are never stored: cart.js works them out from the price list on the cart page. Any element with
+     data-cart='{…}' adds that item; data-cart-go also opens the cart. */
+  var CART = "cb_cart_v1";
+  function cartItems(){ var c = store.get(CART, []); return Array.isArray(c) ? c : []; }
+  function saveCart(c){ store.set(CART, c); syncCart(); }
+  function same(a, b){ return a.k === b.k && a.code === b.code && a.link === b.link && (a.note || "") === (b.note || ""); }
+  window.CBCart = {
+    items: cartItems, save: saveCart,
+    add: function(item, quiet){
+      var c = cartItems(), old = c.filter(function(x){ return same(x, item); })[0];
+      if (!old) {
+        old = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), qty: 1};
+        Object.keys(item).forEach(function(k){ old[k] = item[k]; }); c.push(old);
+      }
+      saveCart(c); count("cart/add", "Add to cart");
+      if (!quiet) toast(item.title ? item.title + " is in your cart." : "It's in your cart.");
+    },
+    replace: function(id, item){
+      saveCart(cartItems().map(function(x){ if (x.id !== id) return x; var o = {id: id, qty: x.qty}; Object.keys(item).forEach(function(k){ o[k] = item[k]; }); return o; }));
+    }
+  };
+  function syncCart(){
+    var n = cartItems().reduce(function(a, x){ return a + (+x.qty || 1); }, 0);
+    $$(".cart-link .n").forEach(function(e){ e.textContent = n; e.hidden = !n; });
+  }
+  var toastTimer = null;
+  function toast(text){
+    var t = $("#cartToast"); if (!t) return;
+    $("#cartToastText").textContent = text; t.classList.add("show"); clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 6000);
+  }
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("[data-cart]"); if (!b) return;
+    var go = b.hasAttribute("data-cart-go"), item;
+    try { item = JSON.parse(b.getAttribute("data-cart")); } catch (err) { return; }
+    e.preventDefault();
+    window.CBCart.add(item, go);
+    if (go) location.href = $(".cart-link").href;
+  });
+  window.addEventListener("storage", function(e){ if (e.key === CART) syncCart(); });
+  window.addEventListener("pageshow", syncCart);
+  syncCart();
+
+  /* ---------- 3. Shortlist ---------- */
   var FAV = store.get("cb_shortlist_v2", []);
   function isFav(code){ return FAV.some(function(f){return f.code===code}); }
   function syncButtons(){
@@ -81,17 +159,24 @@
     var box = $("#slItems"); if (!box) return;
     box.innerHTML = FAV.length ? FAV.map(function(p){
       return '<div class="sl-item"><img src="'+p.thumb+'" alt=""><div><div class="nm">'+p.title+'</div><div class="pr">'+p.price+'</div></div><button data-rm="'+p.code+'" aria-label="Remove">×</button></div>';
-    }).join("") : '<div class="empty">Tap the ♡ on any piece to add it here, then send them all to us at once.</div>';
+    }).join("") : '<div class="empty">Tap the ♡ on any piece to add it here, so you can find it again.</div>';
     $$("[data-rm]", box).forEach(function(b){ b.onclick = function(){ FAV = FAV.filter(function(f){return f.code!==b.getAttribute("data-rm")}); store.set("cb_shortlist_v2", FAV); syncButtons(); }; });
     var send = $("#slSend");
-    if (send) send.setAttribute("data-wa", FAV.length ? "Hi Colorblot! I've shortlisted these pieces:\n" + FAV.map(function(p){return "• "+p.code+" — "+p.title+" ("+p.price+")"}).join("\n") + "\n\nAre they available?" : "Hi Colorblot!");
+    if (send) send.setAttribute("data-wa", FAV.length ? "Hi Colorblot! I've shortlisted these pieces:\n" + FAV.map(function(p){return "• "+p.code+" — "+p.title+" ("+p.price+")"}).join("\n") + "\n\nMy question: " : "Hi Colorblot!");
+    /* pieces priced on request can't be paid for online, so they stay in the shortlist */
+    if ($("#slCart")) $("#slCart").hidden = !FAV.some(priced);
   }
+  function priced(p){ return /^₹[\d,]+$/.test(p.price); }
+  if ($("#slCart")) $("#slCart").addEventListener("click", function(){
+    FAV.filter(priced).forEach(function(p){ window.CBCart.add({k: "shop", code: p.code, title: p.title}, true); });
+    location.href = $(".cart-link").href;
+  });
   var open = function(){ $("#drawer").classList.add("open"); $("#overlay").classList.add("open"); };
   var close = function(){ $("#drawer").classList.remove("open"); $("#overlay").classList.remove("open"); };
   if ($("#slPill")){ $("#slPill").onclick = open; $("#slClose").onclick = close; $("#overlay").onclick = close; }
   syncButtons();
 
-  /* ---------- 3. Gallery ---------- */
+  /* ---------- 4. Gallery ---------- */
   $$(".thumbs button").forEach(function(b){
     b.addEventListener("click", function(){
       var main = $(".gallery .main");

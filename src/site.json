@@ -32,12 +32,16 @@
   "drop_schedule": "New pieces drop on Fridays at 7pm.",
   "shipping_time": "Each piece is dispatched within 2 days of your order and reaches you in 3–7 working days anywhere in India.",
   "shipping_cost": "Shipping is ₹150 anywhere in India, and free on orders above ₹1,500.",
-  "payment_methods": "",
+  "payment_methods": "UPI (any UPI app: Google Pay, PhonePe, Paytm, BHIM). You pay in the cart when you order; for bouquets and pieces priced on request we share payment details on WhatsApp.",
+  "upi_id": "drishty0709@okhdfcbank",
+  "upi_name": "Colorblot",
+  "_order_alert_readme": "Web3Forms access key (free, web3forms.com). Every order from the cart is emailed to the address the key was made for, and so is every question from Design your piece. The cart needs it: with no key, buyers are told to send their order on WhatsApp.",
+  "order_alert_key": "a6e76b04-4a09-4881-b2bb-1910bb1e6c07",
   "returns_policy": "Custom pieces can't be returned, but we send you a photo of your finished piece for approval before it ships. If anything arrives damaged, message us on WhatsApp within 48 hours with a photo or unboxing video and we'll replace it free. Otherwise we don't offer returns or exchanges.",
   "making_time": "Most pieces take Drishty two to three hours to make by hand.",
   "analytics": {
     "goatcounter_code": "",
-    "cloudflare_beacon_token": ""
+    "cloudflare_beacon_token": "263b4dc56cf04c70a41c66b4e5b37c61"
   },
   "indexnow_key": "08f8999cb6d363b6055d0f35ecacc711",
   "verification": {
@@ -50,6 +54,43 @@
   "founder_linkedin": "https://www.linkedin.com/in/drishtyvashishtha07/",
   "google_review": "https://g.page/r/CY4l51xT22MuEBM/review",
   "google_profile": "https://g.page/r/CY4l51xT22MuEBM",
+  "_google_rating_readme": "Copy these from the Google Business Profile when they change. Shown as plain text on About and in the FAQ (no review markup). Empty = left out.",
+  "_testimonials_readme": "Real Google reviews, copied word for word from the Google Business Profile (5 stars each). Leave out reviews from family. Shown on the home page and About as quotes linking to Google; no review markup.",
+  "testimonials": [
+      {
+          "name": "Saloni R.",
+          "text": "Absolutely love the collection! From beautiful artisanal jewellery to the most gorgeous handmade flowers, everything is so thoughtfully created with such lovely attention to detail. You can truly see the creativity, patience and love that goes into making each piece.",
+          "when": "December 2026"
+      },
+      {
+          "name": "Krati H.",
+          "text": "Really good experience. Love her collection—great quality stones, custom-made options if you like something specific, and she’s just a genuinely sweet person to know.",
+          "when": "December 2026"
+      },
+      {
+          "name": "Seema P.",
+          "text": "Very beautiful and made as we want. Even prices are affordable even for different real crystals 🤗",
+          "when": "December 2026"
+      },
+      {
+          "name": "Akshita R.",
+          "text": "Beautiful handmade jewelry made with so much love ❤️",
+          "when": "December 2026"
+      },
+      {
+          "name": "Shraddha B.",
+          "text": "Have got a vase and a couple of flowers to go with them. Perfect addition to my work desk setup. Would definitely recommend!!!",
+          "when": "December 2026"
+      },
+      {
+          "name": "Baranidharan G.",
+          "text": "Got my girl, 2 cute handmade flowers from here, looked awesome and did the work which is intended to do.. satisfied and worth the price",
+          "when": "2026"
+      }
+  ],
+  "google_rating": "4.9",
+  "google_review_count": 13,
+  "google_rating_asof": "December 2026",
   "linkedin_company": "https://www.linkedin.com/company/53244023/",
   "_workshop_dates_readme": "Upcoming kids' workshop sessions. Each entry: {\"date\": \"2026-12-20\", \"start\": \"11:00\", \"end\": \"13:00\", \"seats\": 6, \"level\": \"Beginner\"}. Past dates drop off at build time. Filled dates show on /workshops/ and are marked up as events so ChatGPT and Google can show them for 'this Sunday' questions. Never add a date that isn't really scheduled.",
   "workshop_dates": [],
