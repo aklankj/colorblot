@@ -1,5 +1,5 @@
 /* Colorblot — small progressive enhancements. The site works without this file;
-   it adds: (1) where-they-came-from attribution, (2) cart, (3) shortlist, (4) product gallery thumbs. */
+   it adds: (1) where-they-came-from attribution, (2) cart, (3) shortlist, (4) product gallery thumbs, (5) the order bar on phones. */
 (function(){
   "use strict";
   var WA = document.documentElement.getAttribute("data-wa") || "";
@@ -186,4 +186,20 @@
       $$(".thumbs button").forEach(function(x){ x.setAttribute("aria-current", x===b); });
     });
   });
+
+  /* ---------- 5. Order bar ----------
+     On phones, once the page's own "Order now" has scrolled away, its price and button stay at the bottom of the screen.
+     The bar only presses the real button, so every check there still runs. morse-order.js sets the price as it changes. */
+  var buy = $(".pinfo .cta [data-cart-go]") || $("#moPay");
+  if (buy && "IntersectionObserver" in window){
+    var bar = document.createElement("div"), was = $(".pinfo .price");
+    bar.className = "buy-bar"; bar.innerHTML = '<b></b><button class="btn btn-primary" type="button">Order now</button>';
+    bar.firstChild.textContent = was ? was.textContent.trim() : "";
+    bar.lastChild.addEventListener("click", function(){ buy.click(); });
+    document.body.appendChild(bar);
+    var away = false, ok = !buy.hidden;
+    var paint = function(){ var on = away && ok; bar.classList.toggle("show", on); document.body.classList.toggle("has-buy-bar", on); };
+    new IntersectionObserver(function(es){ var e = es[es.length - 1]; away = !e.isIntersecting; paint(); }).observe(buy.parentNode);
+    window.cbBuyBar = function(text){ ok = !!text; if (text) bar.firstChild.textContent = text; paint(); };
+  }
 })();

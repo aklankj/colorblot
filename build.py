@@ -316,7 +316,7 @@ CAT_SLUG = {c[0]: c[1] for c in CATS}
 # collection page, on the home page and in the gift guide. A collection with no tagged pieces
 # builds nothing. Set "live": False to take a season down without untagging pieces.
 # "path": the collection has its own page (built elsewhere) instead of jewellery/<slug>/.
-# "home_until": last day (India time) its band shows on the home page; the page itself stays.
+# "home_until": last day (India time) it shows on the home page, in the shop filters and on its pieces; the page itself stays.
 COLLECTIONS = [
  dict(tag="valentines", slug="valentines", path="valentines-gifts/", live=True, palette="plum", home_until="2027-02-14",
       name="Valentine's gifts", h1="Valentine's gifts with a secret in them", eyebrow="Valentine's Day 2027",
@@ -325,6 +325,7 @@ COLLECTIONS = [
       band_img="img/retouched/CB-B06.jpg", band_alt="Two handmade stone bracelets worn together, by Colorblot", cta="See the Valentine's gifts",
       desc=""),
  dict(tag="lariat", slug="lariat-necklaces", live=True, palette="dusk",
+      band_img="img/retouched/CB-N11.jpg", band_alt="Red Double-Layer Lariat, handmade by Colorblot",
       name="Lariat necklaces", h1="Handmade lariat necklaces", eyebrow="Necklaces",
       lede="Choose a long strand of turquoise chips, a double layer of red beads or a freshwater pearl drop. We make each necklace to order in Bengaluru and ship across India.",
       desc="Shop handmade lariat necklaces in turquoise, amethyst, freshwater pearl and glass. Compare designs and prices, and choose your preferred length."),
@@ -337,6 +338,7 @@ COLLECTIONS = [
 def coll_items(c): return [p for p in CATALOG if c["tag"] in p.get("tags", [])]
 def coll_path(c): return c.get("path") or "jewellery/" + c["slug"] + "/"
 LIVE_COLLS = [c for c in COLLECTIONS if c["live"] and coll_items(c)]
+def in_season(c): return c.get("home_until", "9999") >= TODAY_IST   # a past season keeps its page, but nothing on the site points buyers to it
 
 FLOWERS = [
  dict(img="FL-01", nm="Signature Bouquet", pr=f"from {_R(BOUQUET)}", lo=BOUQUET, hi=None, ds="A full bouquet of handmade chenille blooms — roses, lilies and more, arranged to your colours."),
@@ -661,7 +663,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=4">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=5">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -682,7 +684,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
   <div><h2>Talk to us</h2><a class="ln" href="https://wa.me/{WA}" data-wa="Hi Colorblot!" data-wa-kind="footer" target="_blank" rel="noopener">WhatsApp {esc(SITE['whatsapp_display'])}</a><a class="ln" href="https://instagram.com/{IG}" target="_blank" rel="noopener me">Instagram @{IG}</a>{('<a class="ln" href="' + SITE['facebook'] + '" target="_blank" rel="noopener me">Facebook</a>') if SITE.get('facebook') else ''}{('<a class="ln" href="' + SITE['linkedin_company'] + '" target="_blank" rel="noopener me">LinkedIn</a>') if SITE.get('linkedin_company') else ''}{('<a class="ln" href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Review us on Google ★</a>') if SITE.get('google_review') else ''}<span class="ln" style="opacity:.8">{esc(SITE['drop_schedule'])}</span><span class="ln" style="opacity:.8">{SITE['city']}, {SITE['region']}, India</span></div>
 </div><div class="wrap legal">© {datetime.date.today().year} Colorblot · Every piece made by hand.</div></footer>
 {sl}
-<script src="{pg.asset('static/site.js')}?v=3" defer></script>
+<script src="{pg.asset('static/site.js')}?v=4" defer></script>
 {scripts}
 </body>
 </html>'''
@@ -731,32 +733,54 @@ def trim_desc(text, n=155):
     text = " ".join(text.split())
     return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(",;:—") + "…"
 
+# Home page picks, in order: a mix of necklaces, earrings and bracelets with clear photos. A piece without a price is
+# skipped, so the home page never sends a buyer to "Price on request".
+HOME_HERO = ["CB-N01", "CB-E14", "CB-B07"]
+HOME_PICKS = ["CB-N10", "CB-E13", "CB-N13", "CB-B06", "CB-N05", "CB-E10", "CB-N03", "CB-N12"]
+HOME_SMALL = ["CB-B05", "CB-E12", "CB-E01", "CB-E11"]   # under ₹500
+
+def delivery_facts(pg):
+    """how fast, how much, how good, what if it breaks: the four things a first-time buyer checks (all from site.json)"""
+    fee, over = SITE["shipping_fee"], SITE["free_shipping_over"]
+    rating = (f'<li><b>{SITE["google_rating"]} ★ on Google</b><a href="{SITE["google_profile"]}" target="_blank" rel="noopener">Read all {SITE["google_review_count"]} reviews</a></li>'
+              if rating_text() and SITE.get("google_profile") else "")
+    return (f'<ul class="promise"><li><b>Sent within 2 days</b><span>Reaches you in 3–7 working days</span></li>'
+            f'<li><b>{rupee(fee)} shipping</b><span>Free on orders above {rupee(over)}</span></li>{rating}'
+            f'<li><b>Damaged? Replaced free</b><a href="{pg.href("shipping-returns/")}">How it works</a></li></ul>')
+
 def build_home():
     pg = Page("")
-    swallow = next(p for p in CATALOG if p["code"] == "CB-E02")
-    delivered = rupee(swallow["num"] + SITE["shipping_fee"])
-    featured = [p for p in CATALOG if p["featured"]] + [p for p in CATALOG if not p["featured"]]
+    by_code = {p["code"]: p for p in CATALOG}
+    picks = [by_code[c] for c in HOME_PICKS if c in by_code and by_code[c]["num"]]
+    hero = [by_code[c] for c in HOME_HERO if c in by_code and by_code[c]["num"]]
+    under = [by_code[c] for c in HOME_SMALL if c in by_code and 0 < by_code[c]["num"] < 500]
     stones = [s for s in STONES if any(s in p["stones"] for p in CATALOG)][:6]
     stone_tiles = "".join(f'<a class="tile stone-tile" href="{pg.href("stones/"+s["k"]+"/")}"><span class="gem" style="background:{s["hex"]}"></span><div><h3>{s["n"]}</h3><div class="mean">{s["mean"]}</div></div></a>' for s in stones)
-    by_code = {p["code"]: p for p in CATALOG}
-    thumbs = "".join(f'<a href="{pg.href(p["path"])}"><img src="{pg.asset(small(p["thumb"]))}" alt="{esc(p["title"])}, handmade by Colorblot" width="160" height="160"></a>' for p in featured[:4])
+    hero_tiles = "".join(f'<a class="hs-tile" href="{pg.href(p["path"])}"><img {img_attrs(pg, p["thumb"], "(max-width: 860px) 62vw, 30vw" if i == 0 else "(max-width: 860px) 32vw, 16vw")} alt="{esc(p["title"])}, handmade by Colorblot" width="900" height="900"{' fetchpriority="high"' if i == 0 else ""}><span class="hs-tag">{esc(p["title"]) if i == 0 else p["cat"] if p["code"] != "CB-B07" else "Morse bracelet"} <b>{p["price_text"]}</b></span></a>' for i, p in enumerate(hero))
+    kinds = [(label, "jewellery/" + slug + "/", by_code[code]) for label, slug, code in (("Necklaces", "necklaces", "CB-N02"), ("Earrings", "earrings", "CB-E15"), ("Bracelets", "bracelets", "CB-B04"))]
+    kind_tiles = "".join(f'<a class="kind" href="{pg.href(path)}"><img loading="lazy" {img_attrs(pg, p["thumb"], "(max-width: 520px) 31vw, 360px")} alt="{label} handmade by Colorblot" width="900" height="900"><b>{label}</b><span>from {rupee(min(q["num"] for q in CATALOG if q["cat"] == p["cat"] and q["num"]))}</span></a>' for label, path, p in kinds)
     guides = latest_guides(3)
     guide_tiles = "".join(f'<a class="tile" href="{pg.href("journal/" + g[0] + "/")}"><span class="k">Journal</span><h3>{esc(g[1])}</h3><p>{esc(g[2][:150].rsplit(" ", 1)[0])}…</p></a>' for g in guides)
     gift_chips = "".join(f'<a class="chip" href="{pg.href("gifts/" + g["slug"] + "/")}">For {esc(g["short"].lower())}</a>' for g in GIFT_PAGES)
     body = f'''
-<div class="hero hero-finder wrap" id="gfTop"><div class="hf-grid">
-  <div class="hf-copy">
-    <span class="eyebrow">Handmade jewellery gifts · {SITE['city']}</span>
-    <h1>Find the right gift in a minute</h1>
-    <p class="lede">Tell us who it's for, and we'll suggest three pieces Drishty can make for them, each with a picture and the price.<span class="hf-more"> Semi-precious stones, freshwater pearls and Morse code bracelets, made by hand in Bengaluru and shipped across India.</span></p>
-    <div class="hf-thumbs">{thumbs}</div>
-    <p class="hf-facts">From {rupee(min(p["num"] for p in CATALOG if p["num"]))} · made to order · ships across India · <a href="{pg.href('jewellery/')}">see all {len(CATALOG)} pieces</a></p>
+<div class="hero hero-shop wrap"><div class="hs-grid">
+  <div class="hs-copy">
+    <span class="eyebrow">Made by hand in {SITE['city']}</span>
+    <h1>Stone, pearl and glass jewellery, strung by hand</h1>
+    <p class="lede">Drishty makes every piece to order, from {rupee(PRICE_MIN)}. Choose one below, or have it made in your stone, your size, your word.</p>
+    <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop all {len(CATALOG)} pieces</a><a class="btn btn-ghost" href="#gfTop">Find a gift</a></div>
   </div>
-  {finder_widget(pg, inline=True)}
+  <div class="hs-art">{hero_tiles}</div>
 </div>
-<div id="gfResults" class="gf-results" hidden></div>
-<noscript><p>Our gift finder needs JavaScript. You can <a href="{pg.href('jewellery/')}">browse the collection</a> or {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "home-help", cls="")}.</p></noscript>
+{delivery_facts(pg)}
 </div>
+
+<section class="wrap home-shop" aria-labelledby="pieces">
+  <div class="kinds">{kind_tiles}</div>
+  <div class="sec-head"><div><h2 id="pieces">Pieces we'd start with</h2></div>
+  <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
+  {grid(pg, picks)}
+</section>
 
 <section class="wrap"><div class="band hero-morse">
   <div><span class="eyebrow">Our signature piece</span><h2>A bracelet that secretly says something</h2>
@@ -767,22 +791,22 @@ def build_home():
   <img class="bimg" loading="lazy" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 45vw")} alt="Colorblot Morse code bracelet spelling a word in beads, handmade in Bengaluru" width="788" height="985">
 </div></section>
 
-<section class="wrap" aria-labelledby="pieces">
-  <div class="sec-head"><div><span class="eyebrow">The collection</span><h2 id="pieces">This week's pieces</h2>
-  <p>Open any piece to see every angle and order it. Shortlist the ones you love and add them to the cart together.</p></div>
-  <a class="more" href="{pg.href('jewellery/')}">See all {len(CATALOG)} pieces →</a></div>
-  {grid(pg, featured[:8])}
-</section>
 {coll_band(pg)}
 
 
 {testimonials_html(pg, 4)}
-<section class="wrap"><h2>Gift ideas by person</h2><nav class="chips" aria-label="Gift ideas by person" style="margin-top:.8rem">{gift_chips}<a class="chip" href="{pg.href('birthstones/')}">Birthstones by month</a></nav></section>
+<section class="wrap" aria-labelledby="gfh"><div class="hero-finder" id="gfTop"><div class="hf-grid">
+  <div class="hf-copy"><span class="eyebrow">Gift finder</span><h2 id="gfh">Buying for someone else?</h2>
+  <p class="lede">Tell us who it's for, and we'll suggest three pieces Drishty can make for them, each with a picture and the price.</p>
+  <nav class="chips" aria-label="Gift ideas by person">{gift_chips}<a class="chip" href="{pg.href('birthstones/')}">Birthstones by month</a></nav></div>
+  {finder_widget(pg, inline=True)}
+</div>
+<div id="gfResults" class="gf-results" hidden></div>
+<noscript><p>Our gift finder needs JavaScript. You can <a href="{pg.href('jewellery/')}">browse the collection</a> or {wa_link("Hi Colorblot! I'm looking for a gift. Can you help me choose?", "ask us on WhatsApp", "home-help", cls="")}.</p></noscript>
+</div></section>
 
-<section class="wrap"><div class="band">
-<div><h2>Secret Santa gifts under ₹500</h2><p>Our gold-tone swallow earrings are {swallow["price_text"]} a pair, or {delivered} with standard delivery in India. Send us your PIN and office exchange date so we can check the timing.</p>
-<div class="cta"><a class="btn btn-primary" href="{pg.href(swallow["path"])}">See the swallow earrings</a><a class="btn btn-ghost" href="{pg.href('gifts/for-colleague-under-500/')}">More gifts under ₹500</a></div></div>
-<img class="bimg" loading="lazy" {img_attrs(pg, swallow["thumb"], "(max-width: 800px) 100vw, 45vw")} alt="Gold-tone openwork swallow drop earrings"></div></section>
+<section class="wrap" aria-labelledby="u5"><div class="sec-head"><div><h2 id="u5">Small gifts under ₹500</h2></div><a class="more" href="{pg.href('gifts/')}">Shop gifts by budget →</a></div>
+{grid(pg, under)}</section>
 
 <section class="wrap" aria-labelledby="st">
   <div class="sec-head"><div><span class="eyebrow">What the stones mean</span><h2 id="st">Choose a stone with a story</h2>
@@ -790,13 +814,6 @@ def build_home():
   <a class="more" href="{pg.href('stones/')}">All stones →</a></div>
   <div class="tiles">{stone_tiles}</div>
 </section>
-
-<section class="wrap"><div class="band">
-  <div><span class="eyebrow">Stone, pearl &amp; glass</span><h2>Jewellery made one at a time</h2>
-  <p>{len(CATALOG)} pieces strung by hand by Drishty — amethyst, freshwater pearl, turquoise, garnet and more. Each kind of piece has one fair price for everyone: earrings {cat_range('Earrings')}, bracelets {cat_range('Bracelet')}, necklaces {cat_range('Necklace')}.</p>
-  <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop the collection</a><a class="btn btn-ghost" href="{pg.href('design-your-piece/')}">Design your piece</a></div></div>
-  <img class="bimg" {img_attrs(pg, HERO_IMG, "(max-width: 800px) 100vw, 45vw")} alt="Lavender cascade statement necklace in amethyst, handmade by Colorblot" loading="lazy">
-</div></section>
 
 <section class="wrap" aria-labelledby="more">
   <h2 id="more" class="eyebrow" style="font-family:var(--body);margin-bottom:1rem">More from the studio</h2>
@@ -818,7 +835,7 @@ def build_home():
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
     write(pg, layout(pg, "Colorblot | Handmade jewellery & gifts in Bengaluru (Bangalore)",
-        f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, shipped across India. Not sure what to gift? Get three ideas in a minute.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
+        f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, sent within 2 days and shipped across India. Order online, pay by UPI.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
@@ -828,10 +845,10 @@ def build_shop():
     for key, slug, label, h1 in [(None, "", "All", "Handmade jewellery")] + [(c[0], c[1], c[2], c[3]) for c in CATS]:
         path = "jewellery/" + (slug + "/" if slug else "")
         pg = Page(path)
-        items = [p for p in CATALOG if key is None or p["cat"] == key]
+        items = sorted((p for p in CATALOG if key is None or p["cat"] == key), key=lambda p: not p["num"])   # priced pieces first
         chips = f'<a class="chip" href="{pg.href("jewellery/")}"{AC if not slug else ""}>All</a>' + "".join(
             f'<a class="chip" href="{pg.href("jewellery/"+c[1]+"/")}"{AC if slug==c[1] else ""}>{c[2]}</a>' for c in CATS) + "".join(
-            f'<a class="chip" href="{pg.href(coll_path(c))}">{c["name"].replace(" collection","")}</a>' for c in LIVE_COLLS)
+            f'<a class="chip" href="{pg.href(coll_path(c))}">{c["name"].replace(" collection","")}</a>' for c in LIVE_COLLS if in_season(c))
         nums = [p["num"] for p in items if p["num"]]
         rng = f"{rupee(min(nums))}–{rupee(max(nums))}" if nums else ""
         lede = {None: f"{len(items)} pieces strung by hand in {SITE['city']} — necklaces, earrings and bracelets in natural stones, freshwater pearls and glass. {rng}.",
@@ -856,7 +873,7 @@ def build_shop():
 def coll_band(pg):
     out = ""
     for c in LIVE_COLLS:
-        if c.get("home_until", "9999") < TODAY_IST: continue
+        if not in_season(c): continue
         items = coll_items(c)
         out += f'''<section class="wrap"><div class="band" data-palette="{c['palette']}">
   <div><span class="eyebrow">{esc(c['eyebrow'])}</span><h2>{esc(c['name'])}</h2><p>{esc(c['lede'])}</p>
@@ -973,7 +990,7 @@ def build_products():
         pg = Page(p["path"])
         cat_slug = CAT_SLUG[p["cat"]]; cat_label = dict((c[0], c[2]) for c in CATS)[p["cat"]]
         imgs = p["imgs"] or [p["thumb"]]
-        thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(p["title"])}, photo {k+1}" loading="lazy"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
+        thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(p["title"])}, photo {k+1}"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
         extra_imgs = ""
         stones_rows = ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in p["stones"]) or "—"
         msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nCould you make this one for me?"
@@ -981,7 +998,7 @@ def build_products():
         order = cart_btn(pg, item, "Order now", go=True) + cart_btn(pg, item, "Add to cart", cls="btn btn-ghost") if p["num"] else wa_link(msg.replace("I'd love to order:", "I'd love to know the price of:").replace("\nCould you make this one for me?", ""), "Ask for the price", "order")
         ask = f"""<p class="mo-help">Pay by UPI in the cart. Questions first? {wa_link(f"Hi Colorblot! I have a question about {p['code']} — {p['title']}: ", "Ask us on WhatsApp", "product-question", cls="mo-ask")}</p>""" if p["num"] else ""
         related = [q for q in CATALOG if q is not p and (q["cat"] == p["cat"] or set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))]
-        related.sort(key=lambda q: (-(len(set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))), q["cat"] != p["cat"]))
+        related.sort(key=lambda q: (not q["num"], -(len(set(id(s) for s in q["stones"]) & set(id(s) for s in p["stones"]))), q["cat"] != p["cat"]))
         crumbs = [("Home",""),("Jewellery","jewellery/"),(cat_label,"jewellery/"+cat_slug+"/"),(p["title"],p["path"])]
         pfaqs = product_faqs(p)
         body = crumbs_html(pg, crumbs) + f'''
@@ -992,9 +1009,10 @@ def build_products():
     <h1>{esc(p['title'])}</h1>
     <div class="price">{p['price_text']}{' <small>· quoted on WhatsApp</small>' if not p['num'] else ''}</div>
     {ship_line(p['num'])}
-    <div class="desc">{product_desc(p)}</div>
     <div class="cta">{order}<button class="btn btn-ghost" type="button" hidden data-fav="{p['code']}" data-title="{esc(p['title'])}" data-price="{esc(p['price_text'])}" data-thumb="{pg.asset(small(p['thumb']))}" aria-pressed="false">♡ Shortlist</button></div>
     {ask}
+    {delivery_facts(pg)}
+    <div class="desc">{product_desc(p)}</div>
     <table class="spec"><tbody>
       <tr><th>Piece code</th><td>{p['code']}</td></tr>
       <tr><th>Type</th><td>{esc(p.get('type') or p['cat'])}</td></tr>
@@ -1005,8 +1023,8 @@ def build_products():
       <tr><th>Price</th><td>{p['price_text']}</td></tr>
       <tr><th>Made</th><td>By hand, by Drishty, in {SITE['city']}</td></tr>
       <tr><th>Availability</th><td>Made to order. Each piece is one of a kind, so yours is made for you with the same care. Share your idea or colours and we'll get back to you.</td></tr>
-      <tr><th>Delivery</th><td>Dispatched within 2 days, ships across India</td></tr>
-      {"".join(f'<tr><th>Collection</th><td><a href="{pg.href(coll_path(c))}">{esc(c["name"])}</a></td></tr>' for c in LIVE_COLLS if c["tag"] in p.get("tags",[]))}
+      <tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr>
+      {"".join(f'<tr><th>Collection</th><td><a href="{pg.href(coll_path(c))}">{esc(c["name"])}</a></td></tr>' for c in LIVE_COLLS if in_season(c) and c["tag"] in p.get("tags",[]))}
     </tbody></table>
     {"".join(f'<p class="note"><a href="{esc(x["url"])}" target="_blank" rel="noopener">See it on Instagram</a></p>' for x in IGPOSTS if x.get("code") == p["code"])}
     <div class="note">Want it in another stone or length? <a href="{pg.href('design-your-piece/')}">Design your own version</a> or just ask on WhatsApp.</div>
@@ -1316,7 +1334,7 @@ def build_morse():
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     def opts(group, items, pressed=None):
         return "".join(f'<button type="button" class="opt" aria-pressed="{str(v == pressed).lower()}" data-{group}="{v}"><span>{n}<small>{sub}</small></span></button>' for n, sub, v in items)
-    beads = opts("beads", [(n, _R(v), n) for n, v in (("Glass", MORSE_FROM), ("Natural stone", MORSE_STONE), ("Freshwater pearl", MORSE_PEARL))])
+    beads = opts("beads", [(n, _R(v), n) for n, v in (("Glass", MORSE_FROM), ("Natural stone", MORSE_STONE), ("Freshwater pearl", MORSE_PEARL))], "Glass")
     chain = opts("chain", [("Stainless steel", "included", "Stainless steel"), ("Sterling silver", "from " + _R(MORSE_STERLING), "Sterling silver")], "Stainless steel")
     finish = opts("finish", [("Silver", "", "Silver"), ("Gold", "", "Gold"), ("One of each", "for a pair", "One of each")], "Silver")
     count = opts("count", [("Just one", "", "1"), ("A matching pair", "one for each of you", "2")], "1")
@@ -1329,12 +1347,13 @@ def build_morse():
     # design.js (headless) draws the live preview and builds the design that goes in the cart
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART_URL={json.dumps(pg.href("cart/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/morse-order.js")}?v=4" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/morse-order.js")}?v=5" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
   <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Morse code bracelet</h1>
     <div class="price">From {_R(MORSE_FROM)}</div>
+    {ship_line(MORSE_FROM, "from ")}
     <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
     <div class="morse-demo" id="moDemo">{morse_demo("MAA")}</div></div>
     <div class="mo-form" id="moForm" hidden>
@@ -1346,15 +1365,17 @@ def build_morse():
       <div class="field"><span class="lab">Chain</span><div class="opts" role="group" aria-label="Chain">{chain}</div></div>
       <div class="field"><span class="lab">Finish</span><div class="opts" role="group" aria-label="Finish">{finish}</div></div>
       <div class="field"><span class="lab">How many</span><div class="opts" role="group" aria-label="How many">{count}</div></div>
+      <details class="mo-more"><summary>Add a date, a colour or a note <span class="hint">(optional)</span></summary>
       <div class="field"><label class="lab" for="moDate">A date to add <span class="hint">(optional, e.g. 10.12.2026 6:00 AM)</span></label><input type="text" id="moDate" maxlength="40" placeholder="Your day, as Morse or on a small tag" autocomplete="off"></div>
       <div class="field"><label class="lab" for="moColour">Colour <span class="hint">(optional)</span></label><input type="text" id="moColour" maxlength="40" placeholder="e.g. lavender and gold" autocomplete="off"></div>
-      <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. delicate, needed by 14 Feb" autocomplete="off"></div>
+      <div class="field"><label class="lab" for="moNote">Anything else? <span class="hint">(optional)</span></label><input type="text" id="moNote" maxlength="160" placeholder="e.g. delicate, needed by 14 Feb" autocomplete="off"></div></details>
       <p class="mo-price" id="moPrice" aria-live="polite"></p>
     </div>
     <div class="cta mo-cta"><a class="btn btn-primary" id="moPay" href="{pg.href('design-your-piece/')}?morse=1" hidden>Order now</a>{wa_link("Hi Colorblot! I'd like a Morse code bracelet. Could you help me order one?", "Order on WhatsApp", "morse")}</div>
     <p class="mo-help" id="moPayNote" hidden></p>
+    {delivery_facts(pg)}
     <p class="mo-help">Not sure yet? {wa_link("Hi Colorblot! I'm interested in a Morse code bracelet and have a question.", "Ask Drishty", "morse-help", cls="mo-ask")} or <a class="mo-ask" href="{pg.href('design-your-piece/')}?morse=1">add letter beads or a charm in Design your piece</a>.</p>
-    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
+    <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both</td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr></tbody></table>
   </div>
 </div>
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
@@ -1584,12 +1605,12 @@ GIFT_PAGES = [
             ("Do you make men's sizes?", "Yes, 18–21 cm and larger on request.")]),
  dict(slug="for-colleague-under-500", who="colleague", noun="a colleague", short="Colleague (under ₹500)",
       answers=dict(who="colleague", occ="christmas", budget="500", style="unsure", colour="green", wears="unsure", page=True),
-      h1="Secret Santa and colleague gifts under ₹500",
+      h1="Gifts for a colleague under ₹500",
       lede="For a colleague, pick something useful that suits anyone: a beaded phone charm, a bag charm or simple drop earrings. Several of our pieces cost ₹500 or less.",
       tips=["A phone charm works even if they don't wear jewellery.", "Order a few at once for a team.", "Add a gift box and a note."],
       faqs=[("What is a good Secret Santa gift under ₹500?", "A beaded phone charm, simple drop earrings or a single beaded bracelet, all handmade in Bengaluru."),
             ("Can I order gifts for my whole team?", "Yes. Message us on WhatsApp with the number and budget and we'll suggest a mix."),
-            ("How long does it take?", "Most pieces are made in 3–7 days, then shipped in 3–7 working days across India.")]),
+            ("How long does it take?", SITE["shipping_time"])]),
 ]
 BIRTH_INFO = {  # month: (stone(s), about, our stone key or None, note when we use a stand-in)
  1:("Garnet", "Garnet is a deep red stone.", "garnet", ""),
@@ -1921,7 +1942,7 @@ def build_gifts():
 <nav class="chips" aria-label="Gift ideas by person" style="margin-top:1rem"><a class="chip" href="{pg.href('valentines-gifts/')}">Valentine's</a>{"".join(f'<a class="chip" href="{pg.href("gifts/" + g["slug"] + "/")}">For {esc(g["short"].lower())}</a>' for g in GIFT_PAGES)}<a class="chip" href="{pg.href('birthstones/')}">Birthstones</a></nav></div>
 <section class="wrap gift-block"><h2>Three gifts for different tastes</h2><div class="gift-picks">{picks}</div></section>
 <section class="wrap gift-block"><h2>Shop by occasion</h2><a href="{pg.href('journal/personalised-valentines-gifts-under-1000/')}">Personalised Valentine’s gifts under ₹1,000</a><ul class="occasion-list"><li><a href="{pg.href('valentines-gifts/')}">Valentine's Day</a><p>Your date in Morse code, a YOU and ME pair, or both your birthstones on one bracelet.</p></li>{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
-<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Secret Santa gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Over ₹500 and up to ₹1,000</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
 <section class="wrap"><div class="band"><div><span class="eyebrow">Personalised</span><h2>Make it theirs</h2><p>Choose their birthstone, add letter beads, a charm, or a word in Morse code, and a gift box with a note.</p>
@@ -1929,7 +1950,7 @@ def build_gifts():
 <img class="bimg" {img_attrs(pg, 'img/CB-E09__1.jpg', "(max-width: 800px) 100vw, 45vw")} alt="Baroque pearl and citrine earrings by Colorblot" loading="lazy"></div></section>'''
     ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":"Handmade jewellery gift guide — Colorblot","url":absu(pg.path),
           "mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(under+mid+premium+req)]}}]
-    write(pg, layout(pg, "Handmade jewellery gifts up to ₹1,000 — birthdays & Secret Santa | Colorblot",
+    write(pg, layout(pg, "Handmade jewellery gifts up to ₹1,000 — birthdays & anniversaries | Colorblot",
         f"Handmade jewellery gifts by occasion and budget: {len(under)} pieces under ₹500, personalised Morse code bracelets and birthstone jewellery. Ships across India.", body, "plum", ld))
 
 def build_journal():
@@ -2037,10 +2058,10 @@ def build_flower_pages():
   <div class="gallery"><img class="main" {img_attrs(pg, flower_img(f['img']), "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
   <div class="pinfo"><span class="code">{f['img']} · Chenille flowers</span><h1>{esc(f['nm'])}</h1>
     <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
-    {ship_line(f['lo'], "from ")}
-    <div class="desc"><p>{esc(f['ds'])}</p><p>{esc(FLOWER_MORE[f['img']])}</p></div>
+    {ship_line(f['lo'], "from " if f['img'] not in FLOWER_CART or f['hi'] else "")}
     <div class="cta">{order}<a class="btn btn-ghost" href="{pg.href('flowers/')}">All flowers</a></div>
     {ask}
+    <div class="desc"><p>{esc(f['ds'])}</p><p>{esc(FLOWER_MORE[f['img']])}</p></div>
     <table class="spec"><tbody><tr><th>Code</th><td>{f['img']}</td></tr><tr><th>Made of</th><td>Chenille wire, shaped by hand</td></tr><tr><th>Price</th><td>{f['pr']}</td></tr>
     <tr><th>Made</th><td>To order, by Drishty, in {SITE['city']}</td></tr><tr><th>Lasts</th><td>Years. Never wilts, never needs water</td></tr><tr><th>Delivery</th><td>Ships across India</td></tr></tbody></table>
   </div>
@@ -2327,6 +2348,8 @@ def copy_assets():
     if os.path.isdir(os.path.join(SRC, "img")):
         shutil.copytree(os.path.join(SRC, "img"), os.path.join(DIST, "img"), dirs_exist_ok=True)
     open(os.path.join(DIST, "catalog.js"), "w").write("window.CB_DATA=" + json.dumps([dict(x, price=next((p["num"] for p in CATALOG if p["code"] == x["code"]), x["price"])) for x in CATALOG_LIVE_JSON], ensure_ascii=False) + ";")  # keeps old links working; scheduled pieces left out
+    moved = [f"/{o} /{p['path']} 301" for p in CATALOG for o in p.get("old_paths", [])]
+    if moved: open(os.path.join(DIST, "_redirects"), "w").write("\n".join(moved) + "\n")   # served by Cloudflare
     needed = {i for p in CATALOG for i in [p["thumb"]] + p["imgs"]} | {flower_img(f["img"]) for f in FLOWERS} | {"img/flowers/FL-WS.jpg"}
     missing = sorted(i for i in needed if not os.path.exists(os.path.join(SRC, i)))
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
@@ -2360,7 +2383,7 @@ def build_feeds():
     with open(os.path.join(DIST, "feeds", "google-products.tsv"), "w") as f:
         f.write("\t".join(cols) + "\n")
         for r in rows:
-            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) >= SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR", r["ptype"]]
+            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) > SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR", r["ptype"]]
             f.write("\t".join(clean(v) for v in vals) + "\n")
     # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
     # Connected to the WhatsApp Business app, it keeps the WhatsApp catalogue in step with the website: short titles, as WhatsApp shows them.
