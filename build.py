@@ -294,7 +294,8 @@ COLOR_HEX = {"Lavender":"#b79cd0","Deep Red":"#9e3b44","Deep Sea":"#3fa9b5","Dee
  "Gold":"#c9a24b","Rose":"#e3b6c4","Moonlight":"#dfe3ea","Clear":"#e9eef2","Earth":"#9a7b57","Pink":"#d46aa0",
  "Black & Gold":"linear-gradient(135deg,#2b2b2b 50%,#c9a24b 50%)","Earth & Gold":"linear-gradient(135deg,#9a7b57 50%,#c9a24b 50%)",
  "Pearl & Gold":"linear-gradient(135deg,#ece3d2 50%,#c9a24b 50%)","Multi":"conic-gradient(#b79cd0,#3fa9b5,#e3b6c4,#c9a24b,#9e3b44,#b79cd0)","Custom":"#7B4B6A",
- "Green & Pearl":"linear-gradient(135deg,#2e8b57 50%,#ece3d2 50%)","Plum":"#5b2a4a"}
+ "Green & Pearl":"linear-gradient(135deg,#2e8b57 50%,#ece3d2 50%)","Plum":"#5b2a4a",
+ "Green":"#2e8b57","Red & Green":"linear-gradient(135deg,#9e3b44 50%,#2e8b57 50%)"}
 
 # internal notes in catalog.js -> what a customer should read (anything not listed stays private)
 PUBLIC_NOTES = {
@@ -736,7 +737,7 @@ def trim_desc(text, n=155):
 # Home page picks, in order: a mix of necklaces, earrings and bracelets with clear photos. A piece without a price is
 # skipped, so the home page never sends a buyer to "Price on request".
 HOME_HERO = ["CB-N01", "CB-E14", "CB-B07"]
-HOME_PICKS = ["CB-N10", "CB-E13", "CB-N13", "CB-B06", "CB-N05", "CB-E10", "CB-N03", "CB-N12"]
+HOME_PICKS = ["CB-N21", "CB-E18", "CB-N10", "CB-B06", "CB-N13", "CB-E13", "CB-N05", "CB-N08"]
 HOME_SMALL = ["CB-B05", "CB-E12", "CB-E01", "CB-E11"]   # under ₹500
 
 def delivery_facts(pg):
@@ -1944,7 +1945,7 @@ def build_gifts():
 <section class="wrap gift-block"><h2>Shop by occasion</h2><a href="{pg.href('journal/personalised-valentines-gifts-under-1000/')}">Personalised Valentine’s gifts under ₹1,000</a><ul class="occasion-list"><li><a href="{pg.href('valentines-gifts/')}">Valentine's Day</a><p>Your date in Morse code, a YOU and ME pair, or both your birthstones on one bracelet.</p></li>{tiles}</ul><a href="{pg.href('journal/')}">Read our jewellery buying guides →</a></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Gifts for ₹500 or less</h2><p>Earrings, bracelets and the Morse code bracelet.</p></div></div>{grid(pg, under)}</section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">By budget</span><h2>Over ₹500 and up to ₹1,000</h2><p>Statement necklaces, lariats and multi-strand pieces.</p></div></div>{grid(pg, mid)}</section>
-<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Browse higher-priced pieces and designs priced on request.</p></div></div>{grid(pg, premium + req)}</section>
+<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Something special</span><h2>More jewellery gifts</h2><p>Pieces over ₹1,000.</p></div></div>{grid(pg, premium + req)}</section>
 <section class="wrap"><div class="band"><div><span class="eyebrow">Personalised</span><h2>Make it theirs</h2><p>Choose their birthstone, add letter beads, a charm, or a word in Morse code, and a gift box with a note.</p>
 <div class="cta"><a class="btn btn-primary" href="{pg.href('design-your-piece/')}">Design a gift</a>{wa_link("Hi Colorblot! I'm looking for a gift. It's for: ", "Ask us for ideas", "gift", cls="btn btn-ghost")}</div></div>
 <img class="bimg" {img_attrs(pg, 'img/CB-E09__1.jpg', "(max-width: 800px) 100vw, 45vw")} alt="Baroque pearl and citrine earrings by Colorblot" loading="lazy"></div></section>'''
@@ -2363,7 +2364,8 @@ def build_feeds():
         if not p.get("num"): continue
         kind = {"Necklace":"necklace","Earrings":"earrings","Bracelet":"bracelet"}[p["cat"]]
         desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['display_color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
-        title = p["title"] + (" — handmade, " + p["material"].lower() if len(p["title"]) < 60 else "")
+        made_in = {"Glass":"Glass Bead","Gemstone":"Natural Stone","Pearl":"Freshwater Pearl"}.get(p.get("tier"), "Beaded")
+        title = f'{p["title"]} – Handmade {"Personalised Beaded" if p["code"] == "CB-B07" else made_in} {kind.title()}'   # the words buyers search for
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",

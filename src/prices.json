@@ -1,6 +1,6 @@
 {
  "_readme": "One list price for each type of piece in each material (glass, gemstone, pearl). Mirrors the Prices tab of the Colorblot Studio app. null = price on request. build.py reads every price on the site from here: catalogue pieces (by their type + tier in catalog.js), the Morse bracelet, flowers and the workshop.",
- "source": "Colorblot Studio app, Prices tab, 8 Dec 2026",
+ "source": "Colorblot Studio app, Prices tab, 8 Dec 2026. Pearl lariat and pearl statement necklace (1400) set 26 Dec 2026: the gemstone price plus a third, the same step as our other pearl necklaces",
  "rows": [
   {
    "type": "Drop earrings",
@@ -120,7 +120,7 @@
   {
    "type": "Statement / fringe necklace",
    "tier": "Pearl",
-   "price": null
+   "price": 1400
   },
   {
    "type": "Lariat",
@@ -135,7 +135,7 @@
   {
    "type": "Lariat",
    "tier": "Pearl",
-   "price": null
+   "price": 1400
   },
   {
    "type": "Necklace + earring set",
