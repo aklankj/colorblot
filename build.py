@@ -2229,7 +2229,7 @@ def build_journal():
             "image":[img_abs(photo["thumb"])] + [img_abs(i) for i in photo["imgs"][:2]],
             "author":{"@type":"Organization","@id":ORG_ID,"name":SITE["name"],"url":BASE + "/"},
             "publisher":{"@id":ORG_ID},"isPartOf":{"@id":absu(index.path) + "#blog"},
-            "about":[{"@type":"Product","name":by_code[c]["title"],"url":absu(by_code[c]["path"])} for c in codes]}
+            "about":[{"@type":"Thing","name":by_code[c]["title"],"url":absu(by_code[c]["path"])} for c in codes]}   # not Product: Google wants a price or review on every Product
         if pub: article["datePublished"] = pub
         posts_ld.append({"@type":"BlogPosting","headline":title,"url":absu(pg.path), **({"datePublished":pub} if pub else {})})
         write(pg, layout(pg, title + " | Colorblot", trim_desc(intro), body, ld=[crumbs_ld(crumbs), article], og_img=photo["thumb"], og_type="article"))
@@ -2308,7 +2308,7 @@ def build_flower_pages():
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Also made by hand</span><h2>More flowers</h2></div></div><div class="grid">{others}</div></section>'''
         write(pg, layout(pg, f"{f['nm']}, chenille wire flowers, {f['pr']} | Colorblot",
             f"{f['ds']} Handmade in Bengaluru from chenille wire, never wilts. {f['pr']}. {'Order online, pay by UPI' if fixed else 'Order on WhatsApp'}; ships across India."[:165], body, "kiln",
-            [flower_ld(f, pg), crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
+            ([flower_ld(f, pg)] if f["lo"] else []) + [crumbs_ld(crumbs)], og_img=flower_img(f["img"]), og_type="product"))
 
 def upcoming_workshops():
     """Scheduled sessions from site.json, today (India time) or later, soonest first."""
