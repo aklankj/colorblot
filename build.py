@@ -2590,6 +2590,10 @@ def copy_assets():
     open(os.path.join(DIST, "catalog.js"), "w").write("window.CB_DATA=" + json.dumps([dict(x, price=next((p["num"] for p in CATALOG if p["code"] == x["code"]), x["price"])) for x in CATALOG_LIVE_JSON], ensure_ascii=False) + ";")  # keeps old links working; scheduled pieces left out
     moved = [f"/{o} /{p['path']} 301" for p in CATALOG for o in p.get("old_paths", [])]
     if moved: open(os.path.join(DIST, "_redirects"), "w").write("\n".join(moved) + "\n")   # served by Cloudflare
+    # src/media/: photos and videos that Buffer imports for scheduled Instagram posts. Unlinked, not in the sitemap, noindex.
+    if os.path.isdir(os.path.join(SRC, "media")):
+        shutil.copytree(os.path.join(SRC, "media"), os.path.join(DIST, "media"), dirs_exist_ok=True)
+        open(os.path.join(DIST, "_headers"), "w").write("/media/*\n  X-Robots-Tag: noindex, nofollow\n")
     needed = {i for p in CATALOG for i in [p["thumb"]] + p["imgs"]} | {flower_img(f["img"]) for f in FLOWERS} | {"img/flowers/FL-WS.jpg"}
     missing = sorted(i for i in needed if not os.path.exists(os.path.join(SRC, i)))
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
