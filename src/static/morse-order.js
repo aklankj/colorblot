@@ -112,6 +112,10 @@
     e.preventDefault(); e.stopImmediatePropagation(); word.focus({preventScroll:true}); word.scrollIntoView({block:"center"});
     return true;
   }
+  /* the list of ideas further down: tap a word to see it on the bracelet */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-say]"), function(b){
+    b.addEventListener("click", function(){ word.value = b.getAttribute("data-say"); update(); $("#moForm").scrollIntoView({block: "start", behavior: "smooth"}); });
+  });
   word.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); (payBtn && !payBtn.hidden ? payBtn : btn).click(); } });
   /* on window so it runs before site.js, which would open WhatsApp and count the tap */
   window.addEventListener("click", function(e){

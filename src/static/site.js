@@ -50,6 +50,10 @@
     for (var i=0;i<SOURCES.length;i++){ if (SOURCES[i][0].test(hay)) return {s:SOURCES[i][1], ai:!!SOURCES[i][2]}; }
     if (tagged.trim()) return {s:tagged.trim().slice(0,30), ai:false};
     if (ref){ try { return {s:new URL(ref).hostname.replace(/^www\./,""), ai:false}; } catch(e){} }
+    /* the Instagram and Facebook apps often send no referrer, but their built-in browsers name themselves */
+    var ua = navigator.userAgent || "";
+    if (/Instagram/.test(ua)) return {s:"Instagram", ai:false};
+    if (/FBAN|FBAV/.test(ua)) return {s:"Facebook", ai:false};
     return {s:"Direct", ai:false};
   }
   var src = store.get("cb_src", null);

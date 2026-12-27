@@ -42,7 +42,7 @@
       var p = C.items[x.code], kind = p.kinds && (p.kinds.filter(function(k){ return k[0] === x.kind; })[0] || null);
       wrap = wrapOf(x);
       v = {title: p.t, sub: x.code, img: p.img, path: p.path, each: (kind ? kind[1] : p.p) + (wrap ? wrap[2] : 0), wrap: wrap, rows: [["Code", x.code]]};
-      if (p.size) { v.rows.push(["Wrist size", x.wrist ? x.wrist + " cm" : "—"]); if (!x.wrist) v.need = ["Choose the wrist size for " + p.t + ".", "wrist"]; }
+      if (p.size) { v.rows.push(["Wrist size", x.wrist === "ask" ? "Not sure yet, ask the buyer" : x.wrist ? x.wrist + " cm" : "—"]); if (!x.wrist) v.need = ["Choose the wrist size for " + p.t + ".", "wrist"]; }
       if (p.kinds) { v.rows.push(["Flower", kind ? kind[0] : "—"]); if (!kind) v.need = ["Choose which flower you'd like.", "kind"]; }
       if (wrap) v.rows.push(["Extras", wrap[1]]);
     }
@@ -65,7 +65,7 @@
       else if (e.wrist.length) f += select("wrist", "Wrist size", range(11, 21), e.wrist[0]);
       if (e.ankle) f += select("ankle", "Ankle size", range(19, 28), e.ankle);
     } else {
-      if (p.size) f += select("wrist", "Wrist size", [["", "Choose…"]].concat(range(11, 21)), x.wrist);
+      if (p.size) f += select("wrist", "Wrist size", [["", "Choose…"]].concat(range(11, 21), [["ask", "Not sure, ask me"]]), x.wrist);
       if (p.kinds) f += select("kind", "Which flower?", [["", "Choose…"]].concat(p.kinds.map(function(k){ return [k[0], k[0] + ", " + rupee(k[1])]; })), x.kind);
     }
     f += select("wrap", "Gift wrap", [["", "No, thanks"]].concat(C.wraps.map(function(w){ return [w[0], w[1] + ", +" + rupee(w[2])]; })), v.wrap ? v.wrap[0] : "");
@@ -74,7 +74,7 @@
     return '<article class="ci" data-id="' + esc(x.id) + '"><div class="ci-pic">' + (v.pic ? v.pic : '<img src="' + esc(v.img) + '" alt="" width="300" height="300">') + '</div>' +
       '<div class="ci-body"><div class="ci-head"><div><h2>' + (v.path ? '<a href="' + esc(v.path) + '">' + esc(v.title) + '</a>' : esc(v.title)) + '</h2><p class="muted" data-sub></p></div><b class="ci-price" data-price></b></div>' +
       '<div class="ci-fields">' + f + '</div>' +
-      (e && e.wrist.length ? '<p class="hint-line">Not sure of the size? Most women are 15–17 cm, most men 18–20 cm, kids 11–14 cm.</p>' : "") +
+      ((e ? e.wrist.length : p.size) ? '<p class="hint-line">Not sure of the size? Most women are 15–17 cm, most men 18–20 cm, kids 11–14 cm.' + (e ? "" : " Or pick “Not sure” and we’ll message you before we make it.") + '</p>' : "") +
       '<div class="ci-foot"><span class="qty"><button type="button" data-q="-1" aria-label="One fewer">−</button><output aria-label="Quantity"></output><button type="button" data-q="1" aria-label="One more">+</button></span>' +
       (e ? '<a class="ci-link" data-change href="#">Change the design</a>' : "") + '<button type="button" class="ci-link" data-remove>Remove</button></div></div></article>';
   }
@@ -119,6 +119,7 @@
   var state = ses.get("cb_checkout") || {};
   state.f = state.f || {};
   FIELDS.forEach(function(id){ if (state.f[id]) $("#" + id).value = state.f[id]; });
+  $("#cMore").open = !!(state.f.cOcc || state.f.cBy || state.f.cNote);
   if (!state.deliv) state.deliv = "ship";
   if (!state.ref) state.ref = newRef();
   function newRef(){
@@ -231,12 +232,21 @@
     }
   });
   $("#qrToggle").addEventListener("click", function(){ showQr = true; totals(); });
+  /* the UPI app takes over the screen when it opens. If this page is still in front after a moment, say what to do instead. */
+  $("#upiApp").addEventListener("click", function(){ setTimeout(function(){ if (!document.hidden) $("#upiStuck").hidden = false; }, 2500); });
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) $("#upiStuck").hidden = true; });
+  function copyOld(t){   /* for in-app browsers without the clipboard API */
+    var a = document.createElement("textarea"), ok = false; a.value = t; a.style.cssText = "position:fixed;top:0;opacity:0"; a.readOnly = true;
+    document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length);
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    a.remove(); return ok;
+  }
   $$("[data-copy]").forEach(function(b){
     b.addEventListener("click", function(){
       var t = b.getAttribute("data-copy") === "upi" ? PAY.upi : String(sum().total), old = b.textContent;
       var show = function(m){ b.textContent = m; setTimeout(function(){ b.textContent = old; }, 1500); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ show("Copied"); }, function(){ show("Couldn't copy"); });
-      else show("Couldn't copy");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ show("Copied"); }, function(){ show(copyOld(t) ? "Copied" : "Couldn't copy"); });
+      else show(copyOld(t) ? "Copied" : "Couldn't copy");
     });
   });
 
