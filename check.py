@@ -10,11 +10,17 @@ def exists(url):
     if not u.startswith("/"): return True
     p=os.path.join(D,u.lstrip("/"))
     return os.path.exists(p) or os.path.exists(os.path.join(p,"index.html"))
+def bare_products(o):   # Google reports a Product with no price, review or rating as invalid
+    if isinstance(o,list): return sum((bare_products(v) for v in o),[])
+    if not isinstance(o,dict): return []
+    bare=o.get("@type")=="Product" and not any(k in o for k in ("offers","review","aggregateRating"))
+    return ([o.get("name")] if bare else [])+sum((bare_products(v) for v in o.values()),[])
 titles={}; descs={}
 for p,h in pages.items():
     for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>',h,re.S):
-        try: json.loads(m); n_ld+=1
-        except Exception as e: errs.append(f"bad json-ld {p}: {e}")
+        try: ld=json.loads(m); n_ld+=1
+        except Exception as e: errs.append(f"bad json-ld {p}: {e}"); continue
+        for n in bare_products(ld): errs.append(f"product without a price in {p}: {n}")
     h1=len(re.findall(r"<h1[ >]",h))
     if h1!=1: errs.append(f"{p}: {h1} h1")
     t=re.search(r"<title>(.*?)</title>",h).group(1); titles.setdefault(t,[]).append(p)
