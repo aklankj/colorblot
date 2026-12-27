@@ -484,3 +484,8 @@ section[id]{scroll-margin-top:80px}
 }
 .budget{font-size:1.15rem;margin:1.6rem 0 .8rem}
 @media(min-width:861px){.tiles.three{grid-template-columns:repeat(3,1fr)}}
+.answer{display:grid;gap:.9rem 2rem;margin:0;padding:1.1rem 1.3rem;border-radius:var(--r);background:var(--surface)}.answer dt{font-weight:600;font-size:.82rem;color:var(--accent-fg)}.answer dd{margin:.1rem 0 0}
+@media(min-width:861px){.answer{grid-template-columns:repeat(3,1fr)}}
+.sayings button{font:inherit;color:inherit;background:none;border:0;padding:0;width:100%;text-align:left;cursor:pointer;display:grid;gap:.15rem}.mo-form{scroll-margin-top:5rem}.sayings small{color:var(--muted)}
+/* small phones: the cart badge must not sit on the logo, and the payment box needs its width back */
+@media(max-width:400px){.bar .wrap{gap:.7rem}.brand{font-size:1.05rem;letter-spacing:.09em;gap:.4rem}.brand img{width:26px;height:26px}.cart-grid .summary{padding-inline:1rem}.paybox{padding-inline:.8rem}.paybox .btn{padding-inline:.8em;line-height:1.2;text-align:center}}
