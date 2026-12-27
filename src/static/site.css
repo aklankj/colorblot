@@ -489,3 +489,7 @@ section[id]{scroll-margin-top:80px}
 .sayings button{font:inherit;color:inherit;background:none;border:0;padding:0;width:100%;text-align:left;cursor:pointer;display:grid;gap:.15rem}.mo-form{scroll-margin-top:5rem}.sayings small{color:var(--muted)}
 /* small phones: the cart badge must not sit on the logo, and the payment box needs its width back */
 @media(max-width:400px){.bar .wrap{gap:.7rem}.brand{font-size:1.05rem;letter-spacing:.09em;gap:.4rem}.brand img{width:26px;height:26px}.cart-grid .summary{padding-inline:1rem}.paybox{padding-inline:.8rem}.paybox .btn{padding-inline:.8em;line-height:1.2;text-align:center}}
+.links-row{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;margin:0}.links-row a{display:inline-block;padding:.35rem 0;color:var(--accent-fg);font-weight:600;font-size:.95rem}
+.shop-sec{scroll-margin-top:4.5rem;padding-block:1.4rem}.shop-h{font-size:1.6rem;margin:1.6rem 0 .6rem}
+@media(max-width:520px){nav.links-row{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;margin-inline:-1.25rem;padding-inline:1.25rem;scrollbar-width:none}nav.links-row::-webkit-scrollbar{display:none}}
+section:has(>nav.links-row){padding-bottom:.6rem}
