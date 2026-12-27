@@ -635,6 +635,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
     verify = ""
     if ver.get("google"): verify += f'<meta name="google-site-verification" content="{esc(ver["google"])}">\n'
     if ver.get("bing"): verify += f'<meta name="msvalidate.01" content="{esc(ver["bing"])}">\n'
+    if ver.get("openai"): verify += f'<meta name="business-profile-verification" content="{esc(ver["openai"])}">\n'  # ChatGPT Business Hub
     sl = f'''<button class="sl-pill" id="slPill" type="button">♡ Shortlist <span class="n" id="slN">0</span></button>
 <div class="overlay" id="overlay"></div>
 <aside class="drawer" id="drawer" aria-label="Your shortlist"><div class="dh"><h2 style="font-size:1.3rem">Your shortlist</h2><button class="x" id="slClose" type="button" aria-label="Close">×</button></div>
