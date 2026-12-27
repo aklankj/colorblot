@@ -327,9 +327,9 @@ COLLECTIONS = [
       desc=""),
  dict(tag="lariat", slug="lariat-necklaces", live=True, palette="dusk",
       band_img="img/retouched/CB-N11.jpg", band_alt="Red Double-Layer Lariat, handmade by Colorblot",
-      name="Lariat necklaces", h1="Handmade lariat necklaces", eyebrow="Necklaces",
-      lede="Choose a long strand of turquoise chips, a double layer of red beads or a freshwater pearl drop. We make each necklace to order in Bengaluru and ship across India.",
-      desc="Shop handmade lariat necklaces in turquoise, amethyst, freshwater pearl and glass. Compare designs and prices, and choose your preferred length."),
+      name="Lariat necklaces", h1="Handmade lariat necklaces", eyebrow="Necklaces", title="Lariat necklaces: pearl, stone & glass Y necklaces | Colorblot",
+      lede="A lariat necklace, also called a Y necklace, has one line of beads or chain that drops down from the front. We make them to order in freshwater pearl, turquoise, amethyst, rose quartz and glass.",
+      desc="Handmade lariat necklaces, also called Y necklaces, in freshwater pearl, turquoise, amethyst, rose quartz and glass. Choose your length. Ships across India."),
  dict(tag="christmas", slug="christmas", live=True, palette="kiln", home_until="2026-12-25",
       name="Christmas collection", h1="Christmas jewellery, made by hand",
       eyebrow="Christmas 2026",
@@ -571,7 +571,8 @@ def product_desc(p):
     if p["description"]:
         return f"<p>{esc(p['description'])}</p>"
     kind = {"Necklace":"A handmade necklace","Earrings":"Handmade earrings","Bracelet":"A handmade bracelet"}[p["cat"]]
-    mat = p["material"].replace(" & ", " and ")
+    if p.get("type") == "Necklace + earring set": kind = "A handmade necklace with matching earrings,"
+    mat = p["material"].replace(" & ", " and ").replace(" / ", " and ")
     mat = mat[0].lower() + mat[1:]
     s = [f"<p>{kind} made with {esc(mat)}, strung by hand by Drishty in our {SITE['city']} studio.</p>"]
     if p["note"] in PUBLIC_NOTES: s.append(f"<p>{PUBLIC_NOTES[p['note']]}</p>")
@@ -665,7 +666,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=8">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=9">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -943,6 +944,65 @@ def shop_grid(pg, items):
     at = min(6, len(items)) if any(p["cat"] == "Bracelet" for p in items) else len(items)
     return '<div class="grid">' + "".join(card(pg, p) for p in items[:at]) + (couple_card(pg) if at < len(items) else "") + "".join(card(pg, p) for p in items[at:]) + "</div>"
 
+# The styles people search for inside each category. A piece goes in the first section whose test it passes (the last one takes the rest);
+# "style" on a piece in catalog.js picks its section by id instead.
+SHOP_SECTIONS = {
+ "Earrings": [
+  dict(id="chandelier", name="Chandelier earrings", test=lambda p: p["type"] == "Chandelier earrings" and "hoop" not in p["title"].lower(),
+       text="Three or more strands of beads hang from a bar or a filigree frame, so they move as you do. Good with a sari, a kurta or a plain dress."),
+  dict(id="hoop", name="Beaded hoop earrings", test=lambda p: "hoop" in p["title"].lower(), text="Hoops with beads, fringe or coins hung by hand."),
+  dict(id="pearl", name="Pearl earrings", test=lambda p: p["tier"] == "Pearl", text="Freshwater and baroque pearls. No two pearls have the same shape, so each pair is matched by eye."),
+  dict(id="drop", name="Drop earrings", test=lambda p: True, text="Small, light drops for work and every day, and easy gifts under ₹500.")],
+ "Necklace": [
+  dict(id="sets", name="Necklace and earring sets", test=lambda p: p["type"] == "Necklace + earring set", text="Handmade jewellery sets: a necklace with earrings made to match. The price is for the set."),
+  dict(id="lariat", name="Lariat necklaces", test=lambda p: "lariat" in p.get("tags", []), text="One line of beads drops from the front in a Y shape. It suits V-necks, open shirts and sari blouses.",
+       more=("jewellery/lariat-necklaces/", "All lariats and how to measure one")),
+  dict(id="statement", name="Statement necklaces", test=lambda p: p["type"] == "Statement / fringe necklace", text="Fringes of beads and pearls for weddings, festivals and family functions."),
+  dict(id="layered", name="Layered and multi-strand necklaces", test=lambda p: re.search("strand|layer", p["title"].lower()), text="Two or three strands in one necklace, so the layering is done for you."),
+  dict(id="beaded", name="Beaded necklaces", test=lambda p: True, text="Single strands of beads, long or with a pendant.")],
+ "Bracelet": [
+  dict(id="stone", name="Stone bracelets and stacks", test=lambda p: p["tier"] == "Gemstone", text="Natural stone beads, as one bracelet or a stack to wear together."),
+  dict(id="personalised", name="Personalised and couple bracelets", test=lambda p: p["code"] == "CB-B07", text="A name, a word or a date in Morse code, or a pair with a different word on each.",
+       more=("matching-bracelets/", "More matching bracelets")),
+  dict(id="pearl", name="Pearl bracelets", test=lambda p: p["tier"] == "Pearl", text="Freshwater pearls, strung by hand."),
+  dict(id="beaded", name="Beaded bracelets", test=lambda p: True, text="Crystal glass and seed beads, from single strands to stacks.")]}
+
+def shop_section(p):
+    secs = SHOP_SECTIONS[p["cat"]]
+    return next((s for s in secs if s["id"] == p.get("style")), None) or next(s for s in secs if s["test"](p))
+
+def price_span(items):
+    ns = [p["num"] for p in items if p["num"]]
+    return "" if not ns else rupee(ns[0]) if min(ns) == max(ns) else f"{rupee(min(ns))}–{rupee(max(ns))}"
+
+def cat_stones(items):   # the stones in these pieces, the most used first
+    n = {}
+    for p in items:
+        for s in p["stones"]: n[s["k"]] = n.get(s["k"], 0) + 1
+    return sorted((s for s in STONES if s["k"] in n), key=lambda s: -n[s["k"]])
+
+def cat_faqs(key):
+    one = {"Earrings": "a pair", "Necklace": "a necklace", "Bracelet": "a bracelet"}[key]
+    many = {"Earrings": "earrings", "Necklace": "necklaces", "Bracelet": "bracelets"}[key]
+    items = [p for p in CATALOG if p["cat"] == key]
+    by = [(s["name"], price_span([p for p in items if shop_section(p) is s])) for s in SHOP_SECTIONS[key]]
+    out = [(f"How much do your handmade {many} cost?", "; ".join(f"{n[0] + n[1:].lower()} are {r}" for n, r in by if r) + f". {SITE['shipping_cost']}")]
+    if key == "Earrings":
+        out.append(("Can you make earrings to match a necklace or an outfit?", "Yes. Send us a photo or the colours on WhatsApp, or <a href=\"{design}\">design a pair</a> and see the price as you go."))
+    if key == "Necklace":
+        out.append(("Can I choose the length of the necklace?", "Yes, every necklace is made to order. Tell us the length you want in the note when you order, or send a photo of one that sits well on you."))
+    if key == "Bracelet":
+        out.append(("How do I choose a bracelet size?", "Measure your wrist with a tape or a strip of paper. Most women are 15–17 cm, most men 18–20 cm and children 11–14 cm. If you aren't sure, pick \"Not sure\" in the cart and we'll message you before we make it."))
+        out.append(("Can I put a name or a date on a bracelet?", "Yes, in Morse code beads or letter beads. Try your word on the <a href=\"{morse}\">Morse code bracelet</a>."))
+    out.append((f"Can I order {one} in another stone or colour?", "Yes. Write it in the note for that piece in the cart, or <a href=\"{design}\">design your own</a>. A different stone can change the price."))
+    return out
+
+SHOP_HEAD = {
+ None: ("Handmade jewellery online: necklaces, earrings, bracelets | Colorblot", "{n} handmade necklaces, earrings and bracelets in natural stones, freshwater pearl and glass, {r}. Each piece is made to order and ships across India."),
+ "Necklace": ("Handmade necklaces: lariat, statement, layered & sets | Colorblot", "{n} handmade necklaces, {r}: lariats, statement and layered necklaces, and necklace and earring sets in natural stone, pearl and glass. Ships across India."),
+ "Earrings": ("Handmade earrings: chandelier, drop, hoop & pearl | Colorblot", "{n} pairs of handmade earrings, {r}: beaded chandelier earrings, drops, hoops and freshwater pearls. Made to order, ships across India."),
+ "Bracelet": ("Handmade bracelets: stone, pearl, beaded & personalised | Colorblot", "{n} handmade bracelets, {r}: natural stone, pearl and beaded bracelets, stacks, couple pairs and Morse code names. Made to your wrist size.")}
+
 def build_shop():
     for key, slug, label, h1 in [(None, "", "All", "Handmade jewellery")] + [(c[0], c[1], c[2], c[3]) for c in CATS]:
         path = "jewellery/" + (slug + "/" if slug else "")
@@ -951,26 +1011,38 @@ def build_shop():
         chips = f'<a class="chip" href="{pg.href("jewellery/")}"{AC if not slug else ""}>All</a>' + "".join(
             f'<a class="chip" href="{pg.href("jewellery/"+c[1]+"/")}"{AC if slug==c[1] else ""}>{c[2]}</a>' for c in CATS) + "".join(
             f'<a class="chip" href="{pg.href(coll_path(c))}">{c["name"].replace(" collection","")}</a>' for c in LIVE_COLLS if in_season(c))
-        nums = [p["num"] for p in items if p["num"]]
-        rng = f"{rupee(min(nums))}–{rupee(max(nums))}" if nums else ""
-        lede = {None: f"{len(items)} pieces strung by hand in {SITE['city']} — necklaces, earrings and bracelets in natural stones, freshwater pearls and glass. {rng}.",
-                "Necklace": f"{len(items)} handmade necklaces — statement cascades, lariats, dainty chains and multi-strand pieces in amethyst, garnet, turquoise, quartz and freshwater pearl. {rng}.",
-                "Earrings": f"{len(items)} pairs of handmade earrings — chandeliers, drops and pearls in amethyst, lapis, turquoise, citrine and glass. {rng}.",
-                "Bracelet": f"{len(items)} handmade bracelets — rose quartz stacks, amethyst, turquoise, freshwater pearl and our Morse code bracelet. {rng}."}[key]
+        rng, stones = price_span(items), cat_stones(items)
         crumbs = [("Home",""),("Jewellery","jewellery/")] + ([(label, path)] if slug else [])
+        own = f'<p class="muted" style="margin-top:1.6rem;font-size:.92rem">Don\'t see quite what you want? <a href="{pg.href("design-your-piece/")}">Design your own piece</a> — choose the stone, style and clasp.</p>'
+        ld = []
+        if key is None:
+            lede = f"{len(items)} pieces strung by hand in {SITE['city']} — necklaces, earrings and bracelets in natural stones, freshwater pearls and glass. {rng}."
+            main = shop_grid(pg, items) + own + "</section>"
+            styles = [(c[1], s) for c in CATS for s in SHOP_SECTIONS[c[0]]]
+            main += '<section class="wrap"><h2 class="shop-h">Shop by style</h2><p class="links-row">' + " ".join(f'<a href="{pg.href("jewellery/" + cs + "/")}#{s["id"]}">{esc(s["name"])}</a>' for cs, s in styles) + "</p></section>"
+        else:
+            groups = [(s, [p for p in items if shop_section(p) is s]) for s in SHOP_SECTIONS[key]]
+            groups = [(s, ps) for s, ps in groups if ps]
+            names = [s["n"].lower() for s in stones[:4]]
+            lede = {"Necklace": "Lariats, statement pieces, layers and sets", "Earrings": "Chandeliers, hoops, pearls and small drops", "Bracelet": "Stone stacks, pearls, seed beads and words in Morse code"}[key]
+            lede += f", made to order in {', '.join(names[:-1])}, {names[-1]} and glass. {len(items)} designs, {rng}."
+            main = f'<nav class="links-row" aria-label="Styles on this page">' + " ".join(f'<a href="#{s["id"]}">{esc(s["name"])}</a>' for s, _ in groups) + "</nav></section>"
+            for s, ps in groups:
+                more = f'<a class="more" href="{pg.href(s["more"][0])}">{esc(s["more"][1])} →</a>' if s.get("more") else ""
+                cards = "".join(card(pg, p) for p in ps) + (couple_card(pg) if s["id"] == "personalised" else "")
+                main += f'<section class="wrap shop-sec" id="{s["id"]}"><div class="sec-head"><div><h2>{esc(s["name"])}</h2><p>{esc(s["text"])} {price_span(ps)}.</p></div>{more}</div><div class="grid">{cards}</div></section>'
+            faqs = cat_faqs(key)
+            main += f'<section class="wrap">{own}<h2 class="shop-h">Shop by stone</h2><p class="links-row">' + " ".join(f'<a href="{pg.href("stones/" + s["k"] + "/")}">{esc(s["n"])}</a>' for s in stones) + f'</p></section><section class="wrap"><h2 class="shop-h">Questions</h2>{faq_html(faqs, pg)}</section>'
+            items = [p for _, ps in groups for p in ps]
+            ld.append(faq_ld(fill_links(faqs)))
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Shop</span><h1>{h1}</h1><p class="lede">{lede}</p></div>
-<section class="wrap" style="padding-top:.5rem"><nav class="chips" aria-label="Categories">{chips}</nav>{shop_grid(pg, items)}
-<p class="muted" style="margin-top:1.6rem;font-size:.92rem">Don't see quite what you want? <a href="{pg.href('design-your-piece/')}">Design your own piece</a> — choose the stone, style and clasp.</p></section>'''
+<section class="wrap" style="padding-top:.5rem"><nav class="chips" aria-label="Categories">{chips}</nav>{main}'''
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":h1 + " — Colorblot","url":absu(path),
               "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
-              "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}]
-        title = f"{h1} from Bengaluru | Colorblot" if slug else "Handmade jewellery from Bengaluru — shop all | Colorblot"
-        sdesc = {None: f"{len(items)} handmade necklaces, earrings and bracelets in amethyst, pearl, turquoise and garnet, {rng}. Made in Bengaluru, ships across India.",
-                 "Necklace": f"{len(items)} handmade necklaces in amethyst, garnet, turquoise, quartz and pearl, {rng}. Made in Bengaluru; order online, pay by UPI.",
-                 "Earrings": f"{len(items)} pairs of handmade earrings — chandeliers, drops and pearls, {rng}. Made in Bengaluru; order online, pay by UPI.",
-                 "Bracelet": f"{len(items)} handmade bracelets — rose quartz, amethyst, pearl and Morse code, {rng}. Made in Bengaluru; order online, pay by UPI."}[key]
-        write(pg, layout(pg, title, sdesc, body, "dusk", ld))
+              "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}] + ld
+        title, sdesc = SHOP_HEAD[key]
+        write(pg, layout(pg, title, sdesc.format(n=len(items), r=rng), body, "dusk", ld))
 
 def coll_band(pg):
     out = ""
@@ -988,13 +1060,19 @@ def build_collections():
     for c in LIVE_COLLS:
         if c.get("path"): continue   # has its own page
         path = coll_path(c)
-        pg = Page(path); items = coll_items(c)
+        pg = Page(path); items = coll_items(c); faqs = []
         crumbs = [("Home",""),("Jewellery","jewellery/"),(c["name"], path)]
         nums = [p["num"] for p in items if p["num"]]
         rng = f" Listed designs cost {rupee(min(nums))}–{rupee(max(nums))}." if nums else ""
         fit = ""
         if c["tag"] == "lariat":
             fit = f'<div class="reading"><h2>Where will the drop sit?</h2><p>Lay a necklace you like flat and measure the part that goes around your neck. Then measure from the front junction to the tip of the drop. Send us both lengths with the piece code so we can discuss the fit before making yours.</p><a href="{pg.href("journal/how-to-wear-lariat-necklace/")}">See how to wear a lariat with three necklines</a></div>'
+            span = lambda tier: price_span([p for p in items if p["tier"] == tier])
+            faqs = [("What is a lariat necklace?", "A necklace that hangs in a Y shape: one line of beads or chain drops from the front. The classic kind has no clasp and loops through itself. Many of ours close at the front with a ring and bar."),
+                    ("Is a lariat the same as a Y necklace?", "Nearly. Y necklace describes the shape, and a lariat is the best-known kind of Y necklace. Shops use both names."),
+                    ("How much is a pearl lariat necklace?", f"Our freshwater pearl lariats are {span('Pearl')}. Lariats in natural stone are {span('Gemstone')} and in glass beads {span('Glass')}. {SITE['shipping_cost']}"),
+                    ("Can I choose the length and the stone?", "Yes, each one is made to order. Send us the length around your neck and the length of the drop, or <a href=\"{design}\">design your own</a>.")]
+            fit += f'<h2 class="shop-h">Questions</h2>{faq_html(faqs, pg)}'
         body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">{esc(c['eyebrow'])}</span><h1>{esc(c['h1'])}</h1><p class="lede">{esc(c['lede'])}{rng}</p></div>
 {ig_section(pg, [x for x in IGPOSTS if x.get("season") == c["tag"]], "New this week on Instagram", "Pieces from the " + c["name"].lower() + " that are on Instagram before the shop. Order the ones in the shop, or ask us about the rest.")}
@@ -1003,7 +1081,8 @@ def build_collections():
         ld = [crumbs_ld(crumbs), {"@context":"https://schema.org","@type":"CollectionPage","name":c["name"] + " — Colorblot","url":absu(path),
               "isPartOf":{"@id":BASE+"/#site"},"about":{"@id":ORG_ID},
               "mainEntity":{"@type":"ItemList","numberOfItems":len(items),"itemListElement":[{"@type":"ListItem","position":i+1,"url":absu(p["path"]),"name":p["title"]} for i,p in enumerate(items)]}}]
-        write(pg, layout(pg, f"{c['h1']} | Colorblot", c["desc"], body, c["palette"], ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0], scripts=IG_EMBED_JS if any(x.get("season") == c["tag"] for x in IGPOSTS) else ""))
+        if faqs: ld.append(faq_ld(fill_links(faqs)))
+        write(pg, layout(pg, c.get("title") or f"{c['h1']} | Colorblot", c["desc"], body, c["palette"], ld, og_img=(items[0]["imgs"] or [items[0]["thumb"]])[0], scripts=IG_EMBED_JS if any(x.get("season") == c["tag"] for x in IGPOSTS) else ""))
 
 # Instagram embeds load only as a card nears the screen, so a page with 50+ posts stays light.
 IG_EMBED_JS = """<script>(function(){var q=[].slice.call(document.querySelectorAll('.ig-slot[data-ig]'));if(!q.length)return;var s=null;
@@ -1230,7 +1309,7 @@ def design_with_you(pg, stone=None):
 
 def build_landing_pages():
     SEMI = [s for s in STONES if s["tier"] == "semi"]
-    stone_pieces = [p for p in CATALOG if p["stones"]]
+    stone_pieces = [p for p in CATALOG if p["stones"] or "semi-precious" in p["material"].lower() or "stone beads" in p["material"].lower() and p["tier"] == "Gemstone"]
     b_stone, b_glass, b_pearl = gp("Single bracelet","Gemstone"), gp("Single bracelet","Glass"), gp("Single bracelet","Pearl")
     ex = {e["k"]: e["price"] for e in CUSTOM.get("extras", [])}
     ship = f"{SITE['shipping_time']} {SITE['shipping_cost']}"
@@ -1324,9 +1403,9 @@ def build_landing_pages():
     pg = Page("matching-bracelets/")
     crumbs = [("Home",""),("Matching bracelets", pg.path)]
     gs, gg, gpl, gm = group_prices(b_stone), group_prices(b_glass), group_prices(b_pearl), group_prices(MORSE_FROM)
-    sets = [("pair", "Couples", "His and hers", f"Two bracelets that go together: the same stone in two sizes, or a Morse code word split across both (like YOU and ME). A natural stone pair is {rupee(gs['pair'])}; a Morse code pair from {rupee(gm['pair'])}.", "Idea: tiger's eye on black for him, amethyst or rose quartz on gold for her."),
-            ("family", "Mother & daughter", "Mum and me", f"Two bracelets sized for mum and daughter, with a matching stone or word (MAA, a date, her initial). A natural stone set is {rupee(gs['family'])}; glass beads {rupee(gg['family'])}.", "Lovely for Mother's Day, a birthday or a daughter leaving home."),
-            ("friends", "Best friends & sisters", "2 to 4 matching", f"Matching bracelets for your group, each sized for its wearer. A set of three in natural stone is {rupee(gs['friends3'])}; in glass beads {rupee(gg['friends3'])}.", "Spell BFF or SIS in Morse code, or give each friend her own birthstone.")]
+    sets = [("pair", "Couple bracelets", "His and hers", f"Two bracelets that go together: the same stone in two sizes, or a Morse code word split across both (like YOU and ME). A natural stone pair is {rupee(gs['pair'])}; a Morse code pair from {rupee(gm['pair'])}.", "Idea: tiger's eye on black for him, amethyst or rose quartz on gold for her."),
+            ("family", "Mother and daughter bracelets", "Mum and me", f"Two bracelets sized for mum and daughter, with a matching stone or word (MAA, a date, her initial). A natural stone set is {rupee(gs['family'])}; glass beads {rupee(gg['family'])}.", "Lovely for Mother's Day, a birthday or a daughter leaving home."),
+            ("friends", "Best friend and sister bracelets", "2 to 4 matching", f"Matching bracelets for your group, each sized for its wearer. A set of three in natural stone is {rupee(gs['friends3'])}; in glass beads {rupee(gg['friends3'])}.", "Spell BFF or SIS in Morse code, or give each friend her own birthstone.")]
     cards = "".join(f'<div class="band" style="display:block"><span class="eyebrow">{esc(c)}</span><h2 style="font-size:1.4rem">{esc(t)}</h2><p>{esc(d)}</p><p class="muted">{esc(tip)}</p><p style="margin-top:.6rem"><a class="btn btn-primary" href="{pg.href("design-your-piece/")}?for={k}">Design {dict(pair="a couple pair", family="a mum & me set", friends="a friends set")[k]}</a></p></div>' for k,t,c,d,tip in sets)
     table = f'''<table class="spec"><thead><tr><th>Set</th><th>Glass beads</th><th>Natural stone</th><th>Freshwater pearl</th><th>Morse code (glass)</th></tr></thead><tbody>
 <tr><td>Couple pair (2)</td><td>{rupee(gg['pair'])}</td><td>{rupee(gs['pair'])}</td><td>{rupee(gpl['pair'])}</td><td>{rupee(gm['pair'])}</td></tr>
@@ -1340,8 +1419,8 @@ def build_landing_pages():
             ("How long do they take?", f"{SITE['shipping_time']} We send you a photo before they ship."),
             ("Can I gift them in a box?", f"Yes. Add a gift box with a handwritten note for {rupee(ex.get('box',99))}.")]
     body = crumbs_html(pg, crumbs) + f'''
-<div class="page-head wrap"><span class="eyebrow">Couples · mother &amp; daughter · best friends</span><h1>Matching bracelets, handmade for the two (or four) of you</h1>
-<p class="lede">Matching bracelets in natural stone, glass beads or freshwater pearl, each sized for its wearer — with a hidden word in Morse code if you like. Made by hand in Bengaluru, couple pairs from {rupee(gg['pair'])}.</p></div>
+<div class="page-head wrap"><span class="eyebrow">Couples · mother &amp; daughter · best friends</span><h1>Matching bracelets for couples, best friends and family</h1>
+<p class="lede">Couple bracelets start at {rupee(gg['pair'])} a pair in glass beads, {rupee(gm['pair'])} with a word in Morse code and {rupee(gs['pair'])} in natural stone. Every price is for the whole set, and each bracelet is made to its wearer's wrist size.</p></div>
 <section class="wrap"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))">{cards}</div></section>
 <section class="wrap"><div class="sec-head"><div><span class="eyebrow">Ready to order</span><h2>The couple pair</h2><p>One bracelet says YOU, the other says ME. Or put in your own words when you order.</p></div></div><div class="grid">{couple_card(pg)}</div></section>
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.6rem">Prices for a set</h2>{table}<p class="muted" style="margin-top:.6rem">Letter beads {rupee(ex.get('letter',49))} and charms {rupee(ex.get('charm',79))} are per bracelet. Gift box + note {rupee(ex.get('box',99))}.</p></section>
@@ -1349,8 +1428,8 @@ def build_landing_pages():
 <section class="wrap"><h2 style="font-size:1.6rem;margin-bottom:.5rem">Questions</h2>{faq_html(faqs, pg)}</section>
 <section class="wrap"><p class="muted">More: <a href="{pg.href('gifts/for-best-friend/')}">Gifts for your best friend</a> · <a href="{pg.href('gifts/for-mum/')}">Gifts for mum</a> · <a href="{pg.href('gifts/for-husband/')}">Gifts for him</a> · <a href="{pg.href('valentines-gifts/')}">Valentine's gifts</a> · <a href="{pg.href('custom-jewellery-bangalore/')}">Custom jewellery</a></p></section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]
-    write(pg, layout(pg, "Matching bracelets for couples, best friends & mother-daughter | Colorblot",
-        f"Handmade matching bracelets for couples, mother & daughter and best friends, in stone, glass or pearl. Pairs from {rupee(gg['pair'])}. Made in Bengaluru.", body, "dusk", ld))
+    write(pg, layout(pg, f"Couple bracelets & matching bracelets, from {rupee(gg['pair'])} a pair | Colorblot",
+        f"Handmade matching bracelets for couples, best friends, sisters, and mother and daughter. His and hers pairs from {rupee(gg['pair'])}, Morse code pairs from {rupee(gm['pair'])}.", body, "dusk", ld))
 
 STONE_BY_K = {s["k"]: s for s in STONES}
 def stone_tier(s): return "Pearl" if s["tier"] == "pearl" else "Gemstone"
@@ -1847,17 +1926,18 @@ def build_gift_pages():
 def build_birthstones():
     hubpg = Page("birthstones/")
     rows = []
+    b_price = lambda m, k: (IDEAS.get("designs", {}).get(f"b{m}-{k}") or {}).get("price")
     for m, (nm, about, key, note) in BIRTH_INFO.items():
         st = next((s for s in STONES if s["k"] == key), None)
-        rows.append(f'<tr><th><a href="{hubpg.href("birthstones/" + MONTHS[m-1].lower() + "/")}">{MONTHS[m-1]}</a></th><td>{nm}</td><td>{esc(st["n"]) if st else "On request"}</td></tr>')
+        rows.append(f'<tr><th><a href="{hubpg.href("birthstones/" + MONTHS[m-1].lower() + "/")}">{MONTHS[m-1]}</a></th><td>{nm}{f'<br><small class="muted">we use {esc(st["n"].lower())}</small>' if note else ""}</td><td>{rupee(b_price(m, "bracelet")) if st and b_price(m, "bracelet") else "Ask us"}</td><td>{rupee(b_price(m, "pendant")) if st and b_price(m, "pendant") else "Ask us"}</td></tr>')
     crumbs = [("Home",""),("Birthstones","birthstones/")]
     body = crumbs_html(hubpg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Birthstones</span><h1>Birthstone jewellery by month</h1>
 <p class="lede">Every month has a birthstone: garnet for January, amethyst for February, aquamarine for March, diamond for April, emerald for May, pearl for June, ruby for July, peridot for August, sapphire for September, opal for October, citrine for November and turquoise for December. We make birthstone bracelets, pendants and earrings by hand in {SITE['city']}.</p></div>
-<section class="wrap"><table class="spec bs-table"><thead><tr><th>Month</th><th>Birthstone</th><th>What we make it with</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
+<section class="wrap"><table class="spec bs-table"><thead><tr><th>Month</th><th>Birthstone</th><th>Bracelet</th><th>Necklace</th></tr></thead><tbody>{"".join(rows)}</tbody></table>
 <p class="muted" style="margin-top:1rem">For April, May and September we use clear quartz, green aventurine and lapis lazuli so the pieces stay affordable for everyday wear. For March, July, August and October, message us and Drishty will find the closest match she can source.</p>
 <p style="margin-top:1rem"><a class="btn btn-primary" href="{hubpg.href('design-your-piece/')}">Design a birthstone piece</a> <a class="btn btn-ghost" href="{hubpg.href('stones/')}">Stones and their meanings</a></p></section>'''
-    write(hubpg, layout(hubpg, "Birthstones by month — handmade birthstone jewellery | Colorblot",
+    write(hubpg, layout(hubpg, "Birthstone jewellery gifts by month: bracelets & necklaces | Colorblot",
         "Birthstone for every month, from January garnet to December turquoise, and handmade birthstone bracelets, pendants and earrings from Bengaluru.", body, "dusk",
         [crumbs_ld(crumbs), faq_ld([("What are the birthstones for each month?", "January garnet, February amethyst, March aquamarine, April diamond, May emerald, June pearl, July ruby, August peridot, September sapphire, October opal, November citrine, December turquoise.")])]))
     for m, (nm, about, key, note) in BIRTH_INFO.items():
@@ -1866,16 +1946,17 @@ def build_birthstones():
         crumbs = [("Home",""),("Birthstones","birthstones/"),(mon, path)]
         if st:
             made = [IDEAS.get("designs", {}).get(f"b{m}-{k}") for k in ("bracelet", "pendant", "morse")]
-            titles = [f"{st['n']} bracelet", f"{st['n']} pendant", f"{st['n']} and a secret word in Morse code"]
+            titles = [f"{st['n']} bracelet", f"{st['n']} pendant necklace", f"{st['n']} and a secret word in Morse code"]
             whys = [[f"{st['n']} beads strung by hand, in her size."], ["A single stone on a fine chain, light enough to wear every day."], ["Shown spelling LOVE. Change it to her name, initials or a date: the birthstone sits between the letters."]]
             cards = "".join(idea_card(pg, dict(c, title=titles[i], why=whys[i], stone=st["n"], finish="Gold-tone"), i, f"a {mon} birthday", "birthstone") for i, c in enumerate(made) if c)
-            shop = [p for p in CATALOG if any(s["k"] == key for s in p.get("stones", []))][:4]
+            shop = [p for p in CATALOG if any(s["k"] == key for s in p.get("stones", []))][:8]
             lede = f"{mon}'s birthstone is {nm.lower() if nm != 'Pearl' else 'pearl'}. {note or about} We make {st['n'].lower()} bracelets, pendants and earrings by hand in {SITE['city']}, from {rupee(min(c['price'] for c in made if c and c['price']))}."
             faqs = [(f"What is the birthstone for {mon}?", f"{nm}. {about}"),
                     (f"What does {st['n'].lower()} mean?", f"Traditionally, {st['mean'].lower()}. We share stone meanings as tradition, not as health claims."),
                     (f"How do I care for {st['n'].lower()} jewellery?", st.get("care", "Wipe with a soft dry cloth and keep it away from perfume and water.")),
                     (f"Can you add a name to a {mon} birthstone bracelet?", "Yes, in Morse code or letter beads. Try it in <a href=\"{design}\">Design your piece</a>.")]
-            extra = f'<p class="muted" style="margin-top:.5rem">More about <a href="{pg.href("stones/" + key + "/")}">{esc(st["n"])}</a>.</p>'
+            faqs.insert(1, (f"What is a good {mon} birthstone gift for a sister or mum?", f"A {st['n'].lower()} bracelet ({rupee(b_price(m, 'bracelet'))}) if you know roughly how big her wrist is, or a pendant necklace ({rupee(b_price(m, 'pendant'))}) if you don't. We can add a gift box with a handwritten note for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'box'))}."))
+            extra = f'<p style="margin-top:1rem"><a class="btn btn-primary" href="{pg.href("design-your-piece/")}?stone={key}">Design with {esc(st["n"].lower())}</a></p><p class="muted" style="margin-top:.5rem">More about <a href="{pg.href("stones/" + key + "/")}">{esc(st["n"])}</a>.</p>'
             ideas = f'<section class="wrap"><div class="gf-head"><span class="eyebrow">{mon} birthstone ideas</span><h2>What we make with {esc(st["n"].lower())}</h2><p class="muted">Drawn from our designer, with today’s price. Change the size, finish or word before you order.</p></div><div class="gf-ideas">{cards}</div></section>'
             shop_html = f'<section class="wrap"><div class="sec-head"><div><span class="eyebrow">Ready to ship</span><h2>{esc(st["n"])} pieces in the shop</h2></div></div>{grid(pg, shop)}</section>' if shop else ""
         else:
@@ -1890,7 +1971,8 @@ def build_birthstones():
 {ideas}{shop_html}
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>
 <section class="wrap"><p class="muted">Other months: {nav}</p><p class="muted">Looking for a gift? <a href="{pg.href('gift-finder/')}">Try the gift finder</a>.</p></section>'''
-        write(pg, layout(pg, f"{mon} birthstone jewellery: {nm} — handmade | Colorblot", lede[:160].rsplit(" ", 1)[0] + "…", body, "dusk", [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]))
+        what = f"{st['n'].lower()} bracelets & necklaces" if st else nm.lower()
+        write(pg, layout(pg, f"{mon} birthstone gifts: {what} | Colorblot", trim_desc(lede), body, "dusk", [crumbs_ld(crumbs), faq_ld(fill_links(faqs))]))
 
 def build_translator():
     pg = Page("morse-code-translator/")
@@ -2129,6 +2211,12 @@ def build_journal():
             paragraphs = "".join(examples)
         if slug == "how-to-wear-lariat-necklace":
             paragraphs += f'<p><a href="{pg.href("jewellery/lariat-necklaces/")}">Shop all lariat necklaces</a></p>'
+        if slug == "bridesmaid-jewellery-gifts":
+            g3, s3 = group_prices(gp("Single bracelet", "Glass")), group_prices(gp("Single bracelet", "Gemstone"))
+            sets = [p for p in CATALOG if shop_section(p)["id"] == "sets"]
+            paragraphs += (f'<h2>Matching sets for the bridal party</h2><p>Three matching bracelets, each made to its wearer\'s wrist size, are {rupee(g3["friends3"])} in glass beads or {rupee(s3["friends3"])} in natural stone. You can give every bridesmaid the same colour, or her own birthstone. '
+                           f'For a sister or the maid of honour, a necklace and earring set is {price_span(sets)}. For a bigger group, send us the number of people and the colours, and we\'ll reply with a price.</p>'
+                           f'<p><a href="{pg.href("design-your-piece/")}?for=friends">Design a matching set</a> · <a href="{pg.href("jewellery/necklaces/")}#sets">Necklace and earring sets</a> · <a href="{pg.href("birthstones/")}">Birthstones by month</a></p>')
         if slug == "personalised-valentines-gifts-under-1000":
             paragraphs += f'<p><a href="{pg.href("valentines-gifts/")}">See all our personalised Valentine’s gifts for 2027</a></p>'
         if meta.get("links"):
@@ -2515,13 +2603,24 @@ def build_feeds():
         if not p.get("num"): continue
         kind = {"Necklace":"necklace","Earrings":"earrings","Bracelet":"bracelet"}[p["cat"]]
         desc = plain(product_desc(p).replace("</p>", "</p> ")) + f" Material: {p['material']}. Colour: {p['display_color']}. Handmade {kind} from {SITE['name']}, {SITE['city']}, India. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
-        made_in = {"Glass":"Glass Bead","Gemstone":"Natural Stone","Pearl":"Freshwater Pearl"}.get(p.get("tier"), "Beaded")
-        title = f'{p["title"]} – Handmade {"Personalised Beaded" if p["code"] == "CB-B07" else made_in} {kind.title()}'   # the words buyers search for
+        mat = p["material"].lower()
+        made_in = "Beaded" if p.get("stone_unconfirmed") or (p.get("tier") == "Glass" and not re.search("glass|seed|opal", mat)) else {"Glass":"Glass Bead","Gemstone":"Natural Stone","Pearl":"Freshwater Pearl"}.get(p.get("tier"), "Beaded")
+        noun, name = kind.title(), p["title"]
+        style = shop_section(p)["id"]
+        if style == "chandelier" and "chandelier" not in name.lower(): noun = "Chandelier Earrings"
+        if style == "drop" and "drop" not in name.lower(): noun = "Drop Earrings"
+        if style == "sets": noun = "Necklace with Earrings"
+        if "lariat" in p.get("tags", []):   # people search for both names
+            if name.endswith("Lariat"): name += " Necklace"
+            if style != "sets": noun = "Y Necklace" if "lariat" in name.lower() else "Lariat Necklace"
+        title = f'{name} – Handmade {"Personalised Beaded" if p["code"] == "CB-B07" else made_in} {noun}'   # the words buyers search for
+        stones = [] if p.get("stone_unconfirmed") else p["stones"]
+        born = [f"{MONTHS[m-1]} birthstone" for m, (_, _, k, stand_in) in BIRTH_INFO.items() if not stand_in and any(s["k"] == k for s in stones)]
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
         rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
-            ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + (" > " + ", ".join(st["n"] for st in p["stones"]) if p["stones"] else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
+            ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + " > " + shop_section(p)["name"] + (" > " + ", ".join([st["n"] for st in stones] + born) if stones else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     d = couple_design()
     if d and COUPLE_PHOTO:
         rows.append(dict(item_id=COUPLE["code"], title="Matching Couple Bracelets – Handmade Natural Stone Morse Code Pair", description=COUPLE_DESC, url=absu(COUPLE["path"]), brand=SITE["name"],
