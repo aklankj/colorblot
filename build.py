@@ -64,6 +64,9 @@ def pick(*cands):
 HERO_IMG = pick("img/CB-N01-hero-retouched.jpg", "img/CB-N01__1.jpg")
 MORSE_IMG = pick("img/CB-B07-styled-retouched.jpg", "img/CB-B07__1.jpg")
 def flower_img(name): return pick(f"img/retouched/{name}.jpg", f"img/flowers/{name}.jpg")
+def flower_imgs(name):
+    """the main photo, then src/img/flowers/<code>-2.jpg, -3.jpg …"""
+    return [flower_img(name)] + [f"img/flowers/{name}-{n}.jpg" for n in range(2, 7) if os.path.exists(os.path.join(SRC, "img", "flowers", f"{name}-{n}.jpg"))]
 
 # Smaller copies of every photo (tools/img_variants.py; regenerated here when Pillow is installed), used in srcset
 # so grids and phones download ~40 KB images instead of full-size ones. A photo without variants uses the original.
@@ -516,12 +519,15 @@ ORG_ID = BASE + "/#org"
 RETURN_POLICY = {"@type":"MerchantReturnPolicy","applicableCountry":"IN",
     "returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted",
     "url":BASE + "/shipping-returns/"}
-SHIPPING = {"@type":"OfferShippingDetails",
-    "shippingRate":{"@type":"MonetaryAmount","value":SITE["shipping_fee"],"currency":"INR"},
+# days, in one place for the product markup and the Google feed. Never 0 to make: nothing goes out the same day
+MAKE_DAYS, TRANSIT_DAYS = (1, 2), (3, 7)
+def ship_fee(num): return 0 if float(num) > SITE.get("free_shipping_over", 10**9) else SITE.get("shipping_fee", 150)
+def shipping_ld(num): return {"@type":"OfferShippingDetails",
+    "shippingRate":{"@type":"MonetaryAmount","value":ship_fee(num),"currency":"INR"},
     "shippingDestination":{"@type":"DefinedRegion","addressCountry":"IN"},
     "deliveryTime":{"@type":"ShippingDeliveryTime",
-        "handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":2,"unitCode":"DAY"},
-        "transitTime":{"@type":"QuantitativeValue","minValue":3,"maxValue":7,"unitCode":"DAY"}}}
+        "handlingTime":{"@type":"QuantitativeValue","minValue":MAKE_DAYS[0],"maxValue":MAKE_DAYS[1],"unitCode":"DAY"},
+        "transitTime":{"@type":"QuantitativeValue","minValue":TRANSIT_DAYS[0],"maxValue":TRANSIT_DAYS[1],"unitCode":"DAY"}}}
 def org_ld():
     d = {"@context":"https://schema.org","@type":["OnlineStore","JewelryStore"],"@id":ORG_ID,"name":SITE["name"],
       "url":BASE + "/","logo":absu("logo-mark.svg"),"image":img_abs(HERO_IMG),
@@ -558,7 +564,7 @@ def product_ld(p):
         d["offers"] = {"@type":"Offer","price":p["num"],"priceCurrency":"INR","url":absu(p["path"]),
             "availability":"https://schema.org/InStock",
             "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},
-            "shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}
+            "shippingDetails":shipping_ld(p["num"]),"hasMerchantReturnPolicy":RETURN_POLICY}
     return d
 
 def faq_ld(items):
@@ -741,6 +747,9 @@ def trim_desc(text, n=155):
 HOME_HERO = ["CB-N01", "CB-E14", "CB-B07"]
 HOME_PICKS = ["CB-N21", "CB-E18", "CB-N10", "CB-B06", "CB-N13", "CB-E13", "CB-N05", "CB-N08"]
 HOME_SMALL = ["CB-B05", "CB-E12", "CB-E01", "CB-E11"]   # under ₹500
+
+def gallery_thumbs(pg, imgs, title):
+    return "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(title)}, photo {k+1}"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
 
 def delivery_facts(pg):
     """how fast, how much, how good, what if it breaks: the four things a first-time buyer checks (all from site.json)"""
@@ -931,7 +940,7 @@ def build_couple():
             "description":COUPLE_DESC,"category":"Jewellery > Bracelets","material":COUPLE["material"],
             "brand":{"@type":"Brand","name":SITE["name"]},"manufacturer":{"@id":ORG_ID},
             "offers":{"@type":"Offer","price":price,"priceCurrency":"INR","url":absu(pg.path),"availability":"https://schema.org/InStock","itemCondition":"https://schema.org/NewCondition",
-                      "seller":{"@id":ORG_ID},"shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}}
+                      "seller":{"@id":ORG_ID},"shippingDetails":shipping_ld(price),"hasMerchantReturnPolicy":RETURN_POLICY}}
     write(pg, layout(pg, f"Matching couple bracelets, handmade Morse code pair, {rupee(price)} | Colorblot",
         f"Handmade matching bracelets for couples: rose quartz and tiger's eye, each with a secret word in Morse code. {rupee(price)} for both. Ships across India.",
         body, "plum", [prod, crumbs_ld(crumbs), faq_ld(fill_links(faqs))], og_img=COUPLE_PHOTO or MORSE_IMG, og_type="product"))
@@ -1171,7 +1180,7 @@ def build_products():
         pg = Page(p["path"])
         cat_slug = CAT_SLUG[p["cat"]]; cat_label = dict((c[0], c[2]) for c in CATS)[p["cat"]]
         imgs = p["imgs"] or [p["thumb"]]
-        thumbs = "".join(f'<button type="button" data-src="{pg.asset(i)}" data-srcset="{esc(re.search(r'srcset="([^"]*)"', img_attrs(pg, i, "x")).group(1) if "srcset" in img_attrs(pg, i, "x") else "")}" aria-current="{str(k==0).lower()}" aria-label="View photo {k+1}"><img src="{pg.asset(small(i))}" alt="{esc(p["title"])}, photo {k+1}"></button>' for k,i in enumerate(imgs)) if len(imgs) > 1 else ""
+        thumbs = gallery_thumbs(pg, imgs, p["title"])
         extra_imgs = ""
         stones_rows = ", ".join(f'<a href="{pg.href("stones/"+s["k"]+"/")}">{s["n"]}</a>' for s in p["stones"]) or "—"
         msg = f"Hi Colorblot! I'd love to order:\n• {p['code']} — {p['title']} ({p['price_text']})\nCould you make this one for me?"
@@ -1364,7 +1373,7 @@ def build_landing_pages():
     budget_html = "".join(f'<h3 class="budget">{f"Up to {rupee(hi)}" if not lo else f"{rupee(lo)} to {rupee(hi)}"}</h3>{grid(pg, ps)}' for lo, hi, ps in budgets if ps)
     steps = [("Design it", "Choose the piece, the stone or colour, and any name, word or charm. You see a picture and the price as you go."),
              ("Order it on this site", f"Add wrist sizes, your address and gift wrap in the cart, then pay by UPI. Gift wrap is a box with a handwritten note, {rupee(extra('box'))}."),
-             ("We make it by hand", f"{SITE['making_time']} Custom pieces are sent within 2 days of your order."),
+             ("We make it by hand", f"{SITE['making_time']} It is sent within 2 days of your order. If we are drawing a new design just for you, allow up to 7 days."),
              ("It reaches you, or them", f"Delivery takes 3–7 working days anywhere in India. {SITE['shipping_cost']} We can send it straight to the person you're gifting.")]
     can = ["Bracelets in natural stone, glass beads or freshwater pearl, in one to three strands", "Necklaces: dainty, bead-strung, lariat and statement fringe", "Drop and chandelier earrings, and necklace and earring sets",
            "Anklets, phone charms, bag charms and bag chains", "Charms: heart, evil eye, moon, star, flower or a zodiac sign", "Gold, silver or black metal, and the clasp you prefer"]
@@ -2274,11 +2283,11 @@ def ship_line(num, pre=""):
 
 def flower_ld(f, pg):
     d = {"@context":"https://schema.org","@type":"Product","@id":absu(f["path"]) + "#product","name":f["nm"] + " — handmade chenille wire flowers","sku":f["img"],
-         "url":absu(f["path"]),"image":[img_abs(flower_img(f["img"]))],"description":f["ds"] + " " + FLOWER_MORE[f["img"]],
+         "url":absu(f["path"]),"image":[img_abs(i) for i in flower_imgs(f["img"])],"description":f["ds"] + " " + FLOWER_MORE[f["img"]],
          "category":"Home decor > Handmade flowers","material":"Chenille wire","brand":{"@type":"Brand","name":SITE["name"]},"manufacturer":{"@id":ORG_ID}}
     if f["lo"]:
         d["offers"] = {"@type":"Offer","price":f["lo"],"priceCurrency":"INR","url":absu(f["path"]),"availability":"https://schema.org/InStock",
-            "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},"shippingDetails":SHIPPING,"hasMerchantReturnPolicy":RETURN_POLICY}
+            "itemCondition":"https://schema.org/NewCondition","seller":{"@id":ORG_ID},"shippingDetails":shipping_ld(f["lo"]),"hasMerchantReturnPolicy":RETURN_POLICY}
     return d
 
 def build_flower_pages():
@@ -2294,7 +2303,7 @@ def build_flower_pages():
 <div class="body"><h3>{esc(o['nm'])}</h3><div class="pr">{o['pr']}</div></div></a></article>''' for o in FLOWERS if o is not f)
         body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
-  <div class="gallery"><img class="main" {img_attrs(pg, flower_img(f['img']), "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"></div>
+  <div class="gallery"><img class="main" {img_attrs(pg, flower_img(f['img']), "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="{esc(f['nm'])} — handmade chenille wire flowers by Colorblot" width="900" height="900"><div class="thumbs">{gallery_thumbs(pg, flower_imgs(f['img']), f['nm'])}</div></div>
   <div class="pinfo"><span class="code">{f['img']} · Chenille flowers</span><h1>{esc(f['nm'])}</h1>
     <div class="price">{f['pr']}{' <small>· quoted on WhatsApp</small>' if not f['lo'] else ''}</div>
     {ship_line(f['lo'], "from " if f['img'] not in FLOWER_CART or f['hi'] else "")}
@@ -2634,17 +2643,19 @@ def build_feeds():
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
         rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
-            seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
+            seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[img_abs(i) for i in flower_imgs(fl["img"])[1:]], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, ptype="Flowers > Chenille wire flowers", cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("item_id","title","description","url","brand","seller_name","image_url","availability","price","target_countries","store_country","is_eligible_search")}, ensure_ascii=False) + "\n")
-    cols = ["id","title","description","link","image_link","additional_image_link","availability","price","brand","condition","google_product_category","material","color","identifier_exists","shipping","product_type"]
+    # Google ignores the delivery times set in Merchant Center for any piece whose feed row gives a shipping price, so the row carries the times too
+    feed_shipping = "shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)"
+    cols = ["id","title","description","link","image_link","additional_image_link","availability","price","brand","condition","google_product_category","material","color","identifier_exists",feed_shipping,"product_type"]
     clean = lambda v: str(v).replace("\t", " ").replace("\n", " ")
     with open(os.path.join(DIST, "feeds", "google-products.tsv"), "w") as f:
         f.write("\t".join(cols) + "\n")
         for r in rows:
-            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", "IN:::" + ("0" if float(r["price"].split()[0]) > SITE.get("free_shipping_over", 10**9) else str(SITE.get("shipping_fee", 150))) + ".00 INR", r["ptype"]]
+            vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", ":".join(["IN", f"{ship_fee(r['price'].split()[0])}.00 INR", *map(str, MAKE_DAYS + TRANSIT_DAYS)]), r["ptype"]]
             f.write("\t".join(clean(v) for v in vals) + "\n")
     # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
     # Connected to the WhatsApp Business app, it keeps the WhatsApp catalogue in step with the website: short titles, as WhatsApp shows them.
