@@ -673,7 +673,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=10">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=11">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -780,7 +780,7 @@ def build_home():
   <div class="hs-copy">
     <span class="eyebrow">Made by hand in {SITE['city']}</span>
     <h1>Stone, pearl and glass jewellery, strung by hand</h1>
-    <p class="lede">Drishty makes every piece to order, from {rupee(PRICE_MIN)}. Choose one below, or have it made in your stone, your size, your word.</p>
+    <p class="lede">Drishty makes every piece to order, from {rupee(PRICE_MIN)}. Choose one below, have it made in your stone and size, or put your word on a <a href="{pg.href('morse-code-bracelet/')}">Morse code bracelet</a>.</p>
     <div class="cta"><a class="btn btn-primary" href="{pg.href('jewellery/')}">Shop all {len(CATALOG)} pieces</a><a class="btn btn-ghost" href="#gfTop">Find a gift</a></div>
   </div>
   <div class="hs-art">{hero_tiles}</div>
@@ -848,7 +848,7 @@ def build_home():
   </div></div>
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
-    write(pg, layout(pg, "Colorblot | Handmade jewellery & gifts in Bengaluru (Bangalore)",
+    write(pg, layout(pg, "Handmade stone jewellery & Morse code bracelets | Colorblot",
         f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, usually sent in 2 days, shipped across India. Order online, pay by UPI.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
 
 def morse_demo(word):
@@ -1555,15 +1555,33 @@ def morse_sayings(pg):
             + "".join(f'<h3 class="budget">{esc(t)}</h3><ul class="val-words sayings">{"".join(row(w) for w in ws)}</ul>' for t, ws in MORSE_SAYINGS)
             + f'<p class="muted" style="margin-top:1rem">Shorter words look light, and longer ones fill more of the front. Read more about <a href="{pg.href("journal/morse-code-bracelet-words/")}">choosing a word</a>.</p></section>')
 
+def morse_imgs():
+    """the main photo, then every photo saved as src/img/morse/1.jpg, 2.jpg … (real bracelets we've made, never drawings)"""
+    return [MORSE_IMG] + [f"img/morse/{n}.jpg" for n in range(1, 10) if os.path.exists(os.path.join(SRC, "img", "morse", f"{n}.jpg"))]
+
+def morse_couples(pg):
+    d = couple_design()
+    if not d: return ""
+    see = pg.href(COUPLE["path"])
+    pic = couple_pic(d)
+    return f'''
+<section class="wrap" id="couples"><div class="mo-couple"><a href="{see}"><img loading="lazy" src="{pg.asset(pic)}" alt="{"Two" if COUPLE_PHOTO else "Drawing of two"} matching Morse code bracelets for a couple, one spelling YOU and one spelling ME" width="880" height="700"></a>
+<div>{"" if COUPLE_PHOTO else '<p class="muted" style="font-size:.82rem;margin-bottom:.6rem">This is a drawing. We make the real pair by hand, in your words.</p>'}<h2 style="font-size:1.8rem;margin-bottom:.5rem">Morse code bracelets for couples</h2>
+<p>Two bracelets, a word on each. Hers can say YOU and his ME. Or wear each other's name, or the date you met. Each one is made to its wearer's wrist size.</p>
+<p>A matching pair is {_R(morse_pair(MORSE_FROM))} in glass beads or {_R(morse_pair(MORSE_STONE))} in natural stone, for both bracelets.</p>
+<div class="cta"><a class="btn btn-primary" href="{see}">See the couple bracelets</a></div></div></div></section>'''
+
 def build_morse():
     p = next(x for x in CATALOG if x["code"] == "CB-B07")
     pg = Page("morse-code-bracelet/")
     crumbs = [("Home",""),("Jewellery","jewellery/"),("Bracelets","jewellery/bracelets/"),("Morse code bracelet",pg.path)]
     faqs = [("What is a Morse code bracelet?", "A beaded bracelet that spells a word in Morse code. One kind of bead stands for a dot and another for a dash, with small spacers between letters. To anyone else it looks like a pretty bracelet; the wearer knows what it says."),
-            ("What can it spell?", "Anything short and meaningful: a name, an initial, “MAA”, “PAPA”, “LOVE”, “HOPE”, a pet's name, or a date like 14 02. Short words work best — up to about 14 letters or numbers."),
+            ("How do you read a Morse code bracelet?", "Start at one end of the beads. A small round bead is a dot and a long tube bead is a dash. A spacer marks where one letter ends, so read each group of beads as one letter: dash dash is M, dot dash is A. MAA is dash dash, dot dash, dot dash. The <a href=\"/morse-code-translator/\">Morse code translator</a> has the full alphabet."),
+            ("Can I get a custom Morse code bracelet with a name or date?", "Yes, every one is made for the person who orders it. It can spell a name, initials, “MAA”, “PAPA”, “LOVE”, a pet's name, or a date like 14 02. Short words work best, up to about 14 letters or numbers. Type yours above to see it in beads."),
             ("How much does it cost?", f"{_R(MORSE_FROM)} in glass beads, {_R(MORSE_STONE)} in natural stones like amethyst, rose quartz or turquoise, and {_R(MORSE_PEARL)} in freshwater pearls, on a stainless steel chain in silver or gold. On a sterling silver chain it starts at {_R(MORSE_STERLING)}. A matching pair (one for each of you) costs {_R(morse_pair(MORSE_STONE))} in natural stone. Very long words may cost a little more; we confirm the price on WhatsApp before we make it."),
             ("Can I choose the stone?", "Yes — glass beads, or natural stones like amethyst, rose quartz or turquoise. Use the designer or just tell us on WhatsApp."),
             ("Is it a good gift?", "It's our most-gifted piece — for anniversaries (a date or initials), mothers (“MAA”), best friends, siblings and partners. Add a gift box and note when you order."),
+            ("Do you deliver Morse code bracelets across India?", f"Yes, anywhere in India. Shipping is {rupee(SITE['shipping_fee'])}, and free on orders above {rupee(SITE['free_shipping_over'])}. {SITE['shipping_time']}"),
             ("How do I order?", "Type your word on this page and watch the bracelet take shape, pick your beads, then tap “Order now”. In the cart you choose the wrist size, add your address and pay by UPI, and we message you with a dispatch date. Prefer to talk first? Tap “Ask a question”."),
             ("How do I see my word in Morse code?", "Type it into our free <a href=\"/morse-code-translator/\">Morse code translator</a>. It shows the dots and dashes and draws the word as a bracelet.")]
     def opts(group, items, pressed=None):
@@ -1584,11 +1602,11 @@ def build_morse():
                f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/morse-order.js")}?v=6" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
-  <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
-  <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Morse code bracelet</h1>
+  <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Personalised Morse code bracelet by Colorblot, handmade in India" width="900" height="900"><div class="thumbs">{gallery_thumbs(pg, morse_imgs(), "Morse code bracelet")}</div></div>
+  <div class="pinfo"><span class="code">CB-B07 · Our signature piece</span><h1>Personalised Morse code bracelet, handmade in India</h1>
     <div class="price">From {_R(MORSE_FROM)}</div>
     {ship_line(MORSE_FROM, "from ")}
-    <div class="desc"><p>A bracelet that spells a word only the wearer knows — a name, a date, “MAA”, “LOVE” — strung in beads as dots and dashes. Made by hand by Drishty in {SITE['city']}, in the word and colours you choose.</p>
+    <div class="desc"><p>A custom Morse code bracelet that spells a word only the wearer knows: a name, a date, “MAA” or “LOVE”, strung in beads as dots and dashes. Drishty makes each one by hand in {SITE['city']}, in the word and colours you choose, and we deliver anywhere in India.</p>
     <div class="morse-demo" id="moDemo">{morse_demo("MAA")}</div></div>
     <div class="mo-form" id="moForm" hidden>
       <div class="field"><label class="lab" for="moWord">Your word <span class="hint">— a name, initials, “MAA” or a date like 1402</span></label>
@@ -1612,12 +1630,13 @@ def build_morse():
     <table class="spec"><tbody><tr><th>Piece code</th><td>CB-B07</td></tr><tr><th>Materials</th><td>Glass, natural stone or pearl beads on a stainless steel or sterling silver chain, in silver or gold</td></tr><tr><th>Price</th><td>Glass beads {_R(MORSE_FROM)} · Natural stone {_R(MORSE_STONE)} · Freshwater pearl {_R(MORSE_PEARL)} · Sterling silver chain from {_R(MORSE_STERLING)}</td></tr><tr><th>Matching pair</th><td>From {_R(morse_pair(MORSE_FROM))} for both. <a href="{pg.href(COUPLE["path"])}">See the couple pair</a></td></tr><tr><th>Made</th><td>To order, by hand, in {SITE['city']}</td></tr><tr><th>Delivery</th><td>{esc(SITE['shipping_time'])}</td></tr></tbody></table>
   </div>
 </div>
+{morse_couples(pg)}
 {morse_sayings(pg)}
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.5rem">Good to know</h2>{faq_html(faqs, pg)}</section>'''
     prod = product_ld(p); prod["description"] = "A handmade beaded bracelet that spells a word of your choice in Morse code — a name, a date, MAA, LOVE. Made to order in Bengaluru, from " + _R(MORSE_FROM) + "."
-    prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
-    write(pg, layout(pg, f"Morse code bracelet: your name, word or date, from {_R(MORSE_FROM)} | Colorblot",
-        f"A handmade beaded bracelet that secretly spells a name, a date, MAA or LOVE in Morse code. Made to order in Bengaluru from {_R(MORSE_FROM)}, shipped across India.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product", scripts=scripts))
+    prod["image"] = list(dict.fromkeys([img_abs(i) for i in morse_imgs()] + prod["image"])); prod["url"] = absu(pg.path); prod["@id"] = absu(pg.path)+"#product"; prod["offers"]["url"] = absu(pg.path)
+    write(pg, layout(pg, f"Personalised Morse code bracelet in India, from {_R(MORSE_FROM)} | Colorblot",
+        f"A custom Morse code bracelet that secretly spells a name, a date, MAA or LOVE in beads. Handmade to order from {_R(MORSE_FROM)}, for one or as a couple pair. We deliver across India.", body, "plum", [prod, crumbs_ld(crumbs), faq_ld(faqs)], og_img=MORSE_IMG, og_type="product", scripts=scripts))
 
 def build_design():
     pg = Page("design-your-piece/")
