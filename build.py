@@ -358,7 +358,7 @@ FLOWER_CART = {"FL-04": [["Rose", STEM_HI], ["Lily", STEM_LO], ["Orchid", STEM_L
 FLOWER_SLUG = {"FL-01":"signature-bouquet","FL-03":"pastel-bouquet","FL-02":"bridal-bouquet","FL-05":"light-up-lotus","FL-06":"sakura-bonsai","FL-04":"single-stems"}
 FLOWER_MORE = {
  "FL-01":"It comes wrapped and ready to give, and keeps its shape for years, so it outlives the occasion.",
- "FL-03":"Soft pinks, lilacs and creams, mixed by hand. A gentle gift for anniversaries, birthdays and new homes.",
+ "FL-03":"Soft pinks, lilacs and creams, mixed by hand.",
  "FL-02":"Message us early: a full bridal bouquet takes several days to make.",
  "FL-05":"It glows warm after dark, and every petal is shaped from chenille wire by hand.",
  "FL-06":"It sits in a small pot, never needs watering and still looks like this next spring.",
@@ -556,7 +556,7 @@ def product_ld(p):
     d = {"@context":"https://schema.org","@type":"Product","@id":absu(p["path"]) + "#product","name":p["title"],"sku":p["code"],
          "url":absu(p["path"]),"image":[img_abs(i) for i in p["imgs"]] or [img_abs(p["thumb"])],
          "description":plain(product_desc(p)),"category":"Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]],
-         "material":p["material"],"color":p["display_color"],"brand":{"@type":"Brand","name":SITE["name"]},
+         "material":p["material"],"color":GOOGLE_COLOR.get(p["code"], p["display_color"]),"brand":{"@type":"Brand","name":SITE["name"]},
          "manufacturer":{"@id":ORG_ID},
          "additionalProperty":[{"@type":"PropertyValue","name":"Made","value":"Handmade in Bengaluru, India"},
                                {"@type":"PropertyValue","name":"Availability","value":"Made to order; every piece is one of a kind"}]
@@ -572,7 +572,7 @@ def faq_ld(items):
     return {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
         {"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":plain(a)}} for q,a in items]}
 
-def plain(h): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.sub(r"</(?:p|li|h[1-6]|div|dd|dt)>|<br\s*/?>", " ", h))).strip()
+def plain(h): return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", re.sub(r"</(?:p|li|h[1-6]|div|dd|dt)>|<br\s*/?>", " ", h)))).strip()
 
 def product_desc(p):
     if p["description"]:
@@ -580,7 +580,7 @@ def product_desc(p):
     kind = {"Necklace":"A handmade necklace","Earrings":"Handmade earrings","Bracelet":"A handmade bracelet"}[p["cat"]]
     if p.get("type") == "Necklace + earring set": kind = "A handmade necklace with matching earrings,"
     mat = p["material"].replace(" & ", " and ").replace(" / ", " and ")
-    mat = mat[0].lower() + mat[1:]
+    mat = re.sub(r"semi-precious$", "semi-precious stones", re.sub(r"semi-precious and", "semi-precious stones and", mat[0].lower() + mat[1:]))
     s = [f"<p>{kind} made with {esc(mat)}, strung by hand by Drishty in our {SITE['city']} studio.</p>"]
     if p["note"] in PUBLIC_NOTES: s.append(f"<p>{PUBLIC_NOTES[p['note']]}</p>")
     if p["stones"]:
@@ -2644,6 +2644,30 @@ def copy_assets():
     if missing: warnings.append(f"{len(missing)} photos not in src/img yet (pages still link to them): " + ", ".join(missing[:6]) + (" …" if len(missing) > 6 else ""))
 
 GOOGLE_CAT = {"Flowers":"Home & Garden > Decor > Artificial Flora","Necklace":"Apparel & Accessories > Jewelry > Necklaces","Earrings":"Apparel & Accessories > Jewelry > Earrings","Bracelet":"Apparel & Accessories > Jewelry > Bracelets"}
+# Google shows and filters by colour, so its feed names the colours you see in the photo, not our mood names (Moonlight, Deep Sea, Earth).
+GOOGLE_COLOR = {"CB-B07":"Multicolour","CB-B01":"Pink","CB-B02":"Sea green/Gold","CB-B03":"Multicolour","CB-B04":"White/Blue","CB-B06":"Brown/Sea green",
+    "CB-B09":"Red/Gold","CB-B11":"Red/Green","CB-N05":"Red/Green/White","CB-N06":"Clear/Yellow","CB-N07":"Cream/White","CB-N08":"Cream/Gold","CB-N10":"White/Gold",
+    "CB-N11":"Red/Gold","CB-N12":"Red/Gold","CB-N13":"Turquoise/Silver","CB-N14":"Navy blue/Silver","CB-N15":"Brown/Gold","CB-N16":"Green/White","CB-N17":"Purple/Silver",
+    "CB-N18":"Pink","CB-N19":"Clear/Blue/Silver","CB-N20":"Green/Cream","CB-N21":"Red/White","CB-N22":"Red/Green","CB-E03":"Gold/Multicolour","CB-E07":"Multicolour/Gold"}
+# Google's main photo should fill the frame with the piece. These lead with the sharp close-up instead of the full bust, where earrings look tiny.
+# Left out: close-ups that cut off part of the piece (N03, N04, N09, N20), and pieces whose main photo is already close and sharp.
+GOOGLE_CLOSE_FIRST = {"CB-B01","CB-B02","CB-N01","CB-N02","CB-N05","CB-N06","CB-N07","CB-N08","CB-N10"} | {f"CB-E{n:02d}" for n in range(1, 15)}
+
+def google_row(r):
+    """Google's rules for descriptions: only the product. No brand, shop address, phone number, shipping or prices (they have their own columns)"""
+    color = GOOGLE_COLOR.get(r["item_id"], r["color"])
+    desc = re.sub(r"\s*\(₹[\d,]+\)", "", r["about"]).replace("Handmade by Drishty in Bengaluru.", "").replace(" Because every piece is made by hand, yours may vary very slightly from the photos.", "").strip()
+    if r["cat"] == "Flowers": desc += " Handmade from chenille wire, so it never wilts."
+    else:
+        names = [c.strip().lower() for c in color.split("/")]
+        said = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+        what = {"Necklace":"This necklace is","Earrings":"These earrings are","Bracelet":"This bracelet is"}[r["cat"]]
+        if "Earrings" in r["ptype"] or "Earrings" in r["title"].split("–")[-1] and "Necklace" not in r["title"]: what = "These earrings are"
+        desc += f" {what} {said}. Material: {r['material']}. Handmade in India."
+    imgs = [r["image_url"]] + r["extra_imgs"]
+    if r["item_id"] in GOOGLE_CLOSE_FIRST: imgs.sort(key=lambda i: "/img/close/" not in i)
+    return dict(r, description=desc, color=color, image_url=imgs[0], extra_imgs=imgs[1:])
+
 def build_feeds():
     """Product feeds for ChatGPT shopping (OpenAI JSONL) and Google Merchant Center (TSV). Priced pieces only."""
     os.makedirs(os.path.join(DIST, "feeds"), exist_ok=True)
@@ -2666,19 +2690,19 @@ def build_feeds():
         stones = [] if p.get("stone_unconfirmed") else p["stones"]
         born = [f"{MONTHS[m-1]} birthstone" for m, (_, _, k, stand_in) in BIRTH_INFO.items() if not stand_in and any(s["k"] == k for s in stones)]
         imgs = [img_abs(i) for i in (p["imgs"] or [p["thumb"]])]
-        rows.append(dict(item_id=p["code"], title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
+        rows.append(dict(item_id=p["code"], about=plain(product_desc(p)), title=title[:150], description=desc[:5000], url=absu(p["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=imgs[0], extra_imgs=imgs[1:], availability="in_stock", price=f"{int(p['num'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, cat=p["cat"], material=p["material"], color=p["display_color"],
             ptype="Jewellery > " + {"Necklace":"Necklaces","Earrings":"Earrings","Bracelet":"Bracelets"}[p["cat"]] + " > " + shop_section(p)["name"] + (" > " + ", ".join([st["n"] for st in stones] + born) if stones else ""), short_title=(p["title"] + (" (from " + rupee(p["num"]) + ")" if p["code"] == "CB-B07" else ""))[:65]))
     d = couple_design()
     if d and COUPLE_PHOTO:
-        rows.append(dict(item_id=COUPLE["code"], title="Matching Couple Bracelets – Handmade Natural Stone Morse Code Pair", description=COUPLE_DESC, url=absu(COUPLE["path"]), brand=SITE["name"],
+        rows.append(dict(item_id=COUPLE["code"], about=COUPLE_DESC, title="Matching Couple Bracelets – Handmade Natural Stone Morse Code Pair", description=COUPLE_DESC, url=absu(COUPLE["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(COUPLE_PHOTO), extra_imgs=[], availability="in_stock", price=f"{d['price']}.00 INR", target_countries=["IN"], store_country="IN", is_eligible_search=True,
             cat="Bracelet", material=COUPLE["material"], color="Pink/Brown", ptype="Jewellery > Bracelets > Rose Quartz, Tiger's Eye", short_title="Matching Couple Bracelets (pair)"))
     for fl in FLOWERS:
         if not fl["lo"]: continue
         desc = fl["ds"] + " " + FLOWER_MORE[fl["img"]] + f" Handmade chenille wire flowers from {SITE['name']}, {SITE['city']}, India. Never wilts. Ships across India. Order at {SITE['base_url'].split('//')[1]}, questions on WhatsApp {SITE['whatsapp_display']}."
-        rows.append(dict(item_id=fl["img"], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
+        rows.append(dict(item_id=fl["img"], about=fl["ds"] + " " + FLOWER_MORE[fl["img"]], title=(fl["nm"] + " — handmade chenille wire flowers")[:150], description=desc, url=absu(fl["path"]), brand=SITE["name"],
             seller_name=SITE["name"], image_url=img_abs(flower_img(fl["img"])), extra_imgs=[img_abs(i) for i in flower_imgs(fl["img"])[1:]], availability="in_stock", price=f"{int(fl['lo'])}.00 INR",
             target_countries=["IN"], store_country="IN", is_eligible_search=True, ptype="Flowers > Chenille wire flowers", cat="Flowers", material="Chenille wire", color="Multicolour", short_title=fl["nm"][:65]))
     with open(os.path.join(DIST, "feeds", "chatgpt-products.jsonl"), "w") as f:
@@ -2690,7 +2714,7 @@ def build_feeds():
     clean = lambda v: str(v).replace("\t", " ").replace("\n", " ")
     with open(os.path.join(DIST, "feeds", "google-products.tsv"), "w") as f:
         f.write("\t".join(cols) + "\n")
-        for r in rows:
+        for r in map(google_row, rows):
             vals = [r["item_id"], r["title"], r["description"], r["url"], r["image_url"], ",".join(r["extra_imgs"]), "in stock", r["price"], r["brand"], "new", GOOGLE_CAT[r["cat"]], r["material"], r["color"], "no", ":".join(["IN", f"{ship_fee(r['price'].split()[0])}.00 INR", *map(str, MAKE_DAYS + TRANSIT_DAYS)]), r["ptype"]]
             f.write("\t".join(clean(v) for v in vals) + "\n")
     # Meta catalogue (Commerce Manager > Data sources > Data feed > scheduled URL https://colorblot.store/feeds/meta-products.csv).
