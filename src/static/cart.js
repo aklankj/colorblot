@@ -1,6 +1,7 @@
 /* Colorblot — /cart/: everything the buyer picked, their details, and payment by UPI. No WhatsApp needed to order.
    Data written by build.py:
-     window.CB_CART  {items: {code: {t, p, img, path, size?, kinds?, ask?}}, wraps: [[key, label, price, question]], url of the designer}
+     window.CB_CART  {items: {code: {t, p, img, path, size?, kinds?, ask?}}, wraps: [[key, label, price, question]], url of the designer,
+                      rush: the price of making and sending the whole order faster, charged once per order}
      window.CB_PAY   UPI ID and name, QR script, Web3Forms key
      window.CB_SHIP  shipping fee, free-above amount, pickup
    The items themselves are in localStorage (site.js, window.CBCart). Designs are drawn and priced by design.js (headless).
@@ -27,6 +28,16 @@
   var items = Cart.items().filter(function(x){ return x.k === "design" ? !!(D && D.open(String(x.link || ""), {}, 0)) : !!C.items[x.code]; });
   if (items.length !== Cart.items().length) Cart.save(items);
   function save(){ Cart.save(items); }
+  /* Rush is one choice for the whole order. A design saved with Rush switches it on here and loses its own charge, so nobody
+     pays twice. Kept in localStorage beside the items, so it is still there when the buyer comes back another day. */
+  var rush = false;
+  try { rush = localStorage.getItem("cb_rush") === "1"; } catch (e) {}
+  function setRush(on){ rush = !!on; try { if (rush) localStorage.setItem("cb_rush", "1"); else localStorage.removeItem("cb_rush"); } catch (e) {} }
+  items.forEach(function(x){
+    if (x.k !== "design") return;
+    var m = D.open(x.link, {}, 0);
+    if (m.rush) { x.link = m.link; setRush(true); save(); }
+  });
   function wrapOf(x){ return C.wraps.filter(function(w){ return w[0] === x.wrap; })[0] || null; }
 
   /* price, name, drawing and details of one item, always worked out fresh */
@@ -135,7 +146,8 @@
   function sum(){
     var goods = items.reduce(function(a, x, i){ return a + view(x, i).total; }, 0);
     var ship = state.deliv === "pickup" || goods > SHIP.free_above ? 0 : SHIP.fee;
-    return {goods: goods, ship: ship, total: goods + ship};
+    var fast = rush ? C.rush : 0;   /* doesn't count towards free shipping: faster shipping costs us more, not less */
+    return {goods: goods, rush: fast, ship: ship, total: goods + fast + ship};
   }
   /* the first thing still missing: [message, element to go to] */
   function missing(){
@@ -163,7 +175,8 @@
   }
   function mailFields(s){
     var by = val("cBy");
-    return [["Order ref", state.ref], ["Total", rupee(s.total) + " (" + rupee(s.goods) + " + " + (s.ship ? rupee(s.ship) + " shipping" : state.deliv === "pickup" ? "pickup" : "free shipping") + ")"],
+    return [["Order ref", state.ref], ["Total", rupee(s.total) + " (" + rupee(s.goods) + (s.rush ? " + " + rupee(s.rush) + " rush" : "") + " + " + (s.ship ? rupee(s.ship) + " shipping" : state.deliv === "pickup" ? "pickup" : "free shipping") + ")"],
+      ["Speed", rush ? "RUSH: make within 48 hours" + (state.deliv === "pickup" ? "" : ", send it the faster way") : "No rush"],
       ["Name", val("cName")], ["WhatsApp", "+91" + phone() + "  https://wa.me/91" + phone()],
       ["Deliver to", state.deliv === "pickup" ? "Pickup in Bellandur" : [val("cAddr").replace(/\s*\n\s*/g, ", "), val("cCity"), val("cPin")].join(", ")],
       ["Recipient", state.deliv === "ship" && val("cRecip") || "—"], ["Occasion", val("cOcc") || "—"],
@@ -189,11 +202,13 @@
   function totals(){
     var has = items.length > 0, s = sum();
     $("#cartFull").hidden = !has; $("#cartEmpty").hidden = has || !!done;
-    if (!has) { state.open = false; keep(); return; }
+    if (!has) { state.open = false; setRush(false); keep(); return; }
     $("#sumItems").textContent = rupee(s.goods);
     $("#sumShip").textContent = state.deliv === "pickup" ? "Free (pickup)" : s.ship ? rupee(s.ship) : "Free";
     $("#sumTotal").textContent = rupee(s.total);
-    $("#sumNote").textContent = s.ship ? "Free shipping on orders above " + rupee(SHIP.free_above) + "." : "";
+    $("#sumRushRow").hidden = !s.rush; $("#sumRush").textContent = rupee(s.rush);
+    $$("[data-rush]").forEach(function(b){ b.setAttribute("aria-pressed", String((b.getAttribute("data-rush") === "1") === rush)); });
+    $("#sumNote").textContent = s.ship ? "Free shipping on orders above " + rupee(SHIP.free_above) + (s.rush ? ", not counting Rush." : ".") : "";
     $$("[data-deliv]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-deliv") === state.deliv)); });
     $("#addrWrap").hidden = state.deliv !== "ship";
     /* the payment step closes if a detail goes missing or the total changes, so nobody pays an old amount */
@@ -217,6 +232,7 @@
   $("#checkout").addEventListener("change", totals);
   $("#checkout").addEventListener("submit", function(e){ e.preventDefault(); });
   $$("[data-deliv]").forEach(function(b){ b.addEventListener("click", function(){ state.deliv = b.getAttribute("data-deliv"); totals(); }); });
+  $$("[data-rush]").forEach(function(b){ b.addEventListener("click", function(){ setRush(b.getAttribute("data-rush") === "1"); totals(); }); });
   $("#payBtn").addEventListener("click", function(){
     var need = missing(), s = sum();
     if (need) {
@@ -228,7 +244,7 @@
     $("#payBox").scrollIntoView({block: "nearest", behavior: "smooth"});
     if (state.told !== state.ref + s.total) {
       state.told = state.ref + s.total; keep();
-      window.cbMail(PAY.alert_key, "Started paying · " + rupee(s.total) + " · " + val("cName"), mailFields(s)).catch(function(){});
+      window.cbMail(PAY.alert_key, (rush ? "RUSH · " : "") + "Started paying · " + rupee(s.total) + " · " + val("cName"), mailFields(s)).catch(function(){});
     }
   });
   $("#qrToggle").addEventListener("click", function(){ showQr = true; totals(); });
@@ -257,8 +273,8 @@
     var s = sum(), utr = val("cUtr").slice(0, 40);
     sending = true; $("#paidBtn").disabled = true; $("#paidBtn").textContent = "Sending your order…"; $("#paidFail").hidden = true;
     var fields = mailFields(s); fields.splice(1, 0, ["UPI reference", utr || "—"]);
-    window.cbMail(PAY.alert_key, "PAID ORDER (check UPI for " + state.ref + ") · " + rupee(s.total) + " · " + val("cName"), fields).then(function(){
-      done = {ref: state.ref, total: s.total, name: val("cName"), phone: phone(), pickup: state.deliv === "pickup",
+    window.cbMail(PAY.alert_key, (rush ? "RUSH · " : "") + "PAID ORDER (check UPI for " + state.ref + ") · " + rupee(s.total) + " · " + val("cName"), fields).then(function(){
+      done = {ref: state.ref, total: s.total, name: val("cName"), phone: phone(), pickup: state.deliv === "pickup", rush: rush,
               items: items.map(function(x, i){ var v = view(x, i); return v.title + (v.qty > 1 ? " × " + v.qty : ""); })};
       ses.set("cb_done", done);
       items = []; save();
@@ -270,7 +286,7 @@
     if (!done) return;
     $("#cartHead").hidden = true; $("#cartDone").hidden = false; $("#cartEmpty").hidden = true;
     $("#doneName").textContent = "Thank you, " + done.name.split(" ")[0] + ". We have your order.";
-    $("#doneRef").textContent = done.ref; $("#doneTotal").textContent = rupee(done.total); $("#doneItems").textContent = done.items.join(", ");
+    $("#doneRef").textContent = done.ref; $("#doneTotal").textContent = rupee(done.total); $("#doneItems").textContent = done.items.join(", ") + (done.rush ? " (Rush)" : "");
     $("#doneNext").textContent = "We'll check the payment and message you on +91 " + done.phone + " with your " + (done.pickup ? "pickup" : "dispatch") + " date. You don't need to send anything else.";
     $("#doneAsk").setAttribute("data-wa", "Hi Colorblot! I have a question about my order " + done.ref + ": ");
   }

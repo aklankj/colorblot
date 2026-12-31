@@ -521,7 +521,7 @@ RETURN_POLICY = {"@type":"MerchantReturnPolicy","applicableCountry":"IN",
     "url":BASE + "/shipping-returns/"}
 # days, in one place for the product markup and the Google feed. Never 0 to make: nothing goes out the same day
 MAKE_DAYS, TRANSIT_DAYS = (1, 4), (3, 7)   # usually 2 to make; 4 when beads have to be bought in
-RUSH = f"In a hurry? Add Rush for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'rush'))} when you design your piece. We promise to make it within 48 hours, and we send it faster."
+RUSH = f"In a hurry? Add Rush for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'rush'))} in the cart. We promise to make your order within 48 hours, and we send it faster."
 def ship_fee(num): return 0 if float(num) > SITE.get("free_shipping_over", 10**9) else SITE.get("shipping_fee", 150)
 def shipping_ld(num): return {"@type":"OfferShippingDetails",
     "shippingRate":{"@type":"MonetaryAmount","value":ship_fee(num),"currency":"INR"},
@@ -713,7 +713,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/finder.js")}?v=7" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/finder.js")}?v=7" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1581,7 +1581,7 @@ def build_morse():
     # design.js (headless) draws the live preview and builds the design that goes in the cart
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART_URL={json.dumps(pg.href("cart/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/morse-order.js")}?v=6" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/morse-order.js")}?v=6" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1677,7 +1677,7 @@ def build_design():
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
     pay = {"cart": pg.href("cart/"), "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=13" defer></script>'
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=14" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1691,7 +1691,7 @@ def build_cart():
         kinds = FLOWER_CART[f["img"]]
         items[f["img"]] = dict(t="Handmade flower stem" if kinds else f["nm"], p=f["lo"], img=pg.asset(small(flower_img(f["img"]))), path=pg.href(f["path"]), ask="Colours you'd like (optional)", **({"kinds": kinds} if kinds else {}))
     wraps = [[e["k"], e["label"], e["price"], e["ask"]] for e in CUSTOM["extras"] if e["k"] in ("box", "telegram")]
-    cart = {"items": items, "wraps": wraps, "designer": pg.href("design-your-piece/")}
+    cart = {"items": items, "wraps": wraps, "designer": pg.href("design-your-piece/"), "rush": next(e["price"] for e in CUSTOM["extras"] if e["k"] == "rush")}
     pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1", "alert_key": SITE.get("order_alert_key", "")}
     occ = "".join(f"<option>{o}</option>" for o in ("Valentine's", "Birthday", "Anniversary", "Rakhi", "Wedding", "For myself", "Just because"))
     body = f'''
@@ -1715,6 +1715,9 @@ def build_cart():
         <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
         <label class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
         <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="80" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label></div>
+      <div class="field" style="margin:0"><span class="lab" id="rushLab">How soon do you need it?</span>
+      <div class="opts" role="group" aria-labelledby="rushLab"><button type="button" class="opt" data-rush="0" aria-pressed="true"><span>No rush<small>usually sent in 2 days</small></span></button><button type="button" class="opt" data-rush="1" aria-pressed="false"><span>Rush<small>+{rupee(cart["rush"])} for the whole order</small></span></button></div>
+      <p class="hint-line">With no rush, we may take a day or two more to find just the right beads. With Rush, we promise to make your order within 48 hours, and we send it faster.</p></div>
       <details class="mo-more" id="cMore"><summary>Add an occasion, a date or a note <span class="hint">(optional)</span></summary>
       <div class="two"><label><span>Occasion <span class="hint">(optional)</span></span><select id="cOcc"><option value="">Choose…</option>{occ}</select></label>
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label></div>
@@ -1723,6 +1726,7 @@ def build_cart():
     </form></div>
   <div class="side"><div class="summary"><h2>Order total</h2>
     <div class="srow"><span class="k">Items</span><span class="v" id="sumItems"></span></div>
+    <div id="sumRushRow" hidden><div class="srow"><span class="k">Rush</span><span class="v" id="sumRush"></span></div></div>
     <div class="srow"><span class="k">Shipping</span><span class="v" id="sumShip"></span></div>
     <div class="est"><span>Total</span><span class="amt" id="sumTotal"></span></div>
     <p class="muted" id="sumNote" style="font-size:.8rem"></p>
@@ -1750,7 +1754,7 @@ def build_cart():
   </div></div>
 </div></section>'''
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART={json.dumps(cart, ensure_ascii=False)};window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/cart.js")}?v=2" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/cart.js")}?v=3" defer></script>')
     html_text = layout(pg, "Your cart | Colorblot", "Your Colorblot cart: check your pieces, add your address and pay by UPI.", body, "dusk", scripts=scripts).replace('content="index,follow,max-image-preview:large"', 'content="noindex"')
     write(pg, html_text)
     written.remove(pg.path)
@@ -2012,7 +2016,7 @@ def build_translator():
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
 

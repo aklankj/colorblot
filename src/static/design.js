@@ -460,8 +460,8 @@
     if (sel.who === "family") total += total * (RULES.family_add_pct || 0) / 100;
     if (sel.who === "friends") total = total * sel.count * (100 - (RULES.friends_discount_pct || 0)) / 100;
     total += (RULES.finish_add || {})[sel.finish] || 0;
-    var wrap = 0;   /* gift wrap is added after rounding, so it costs exactly the price shown next to it */
-    EXTRAS.forEach(function(e){ if (!sel.extras[e[0]]) return; if (e[0] === "box" || e[0] === "telegram") wrap += e[2]; else total += e[2] * (perPiece(e[0]) ? people().length : 1); });
+    var wrap = 0;   /* gift wrap and rush are added after rounding, so each costs exactly the price shown next to it */
+    EXTRAS.forEach(function(e){ if (!sel.extras[e[0]]) return; if (e[0] === "box" || e[0] === "telegram" || e[0] === "rush") wrap += e[2]; else total += e[2] * (perPiece(e[0]) ? people().length : 1); });
     var r = RULES.round_to || 1;
     return Math.round(total / r) * r + wrap;
   }
@@ -623,7 +623,8 @@
     var est = estimate(st);
     var D = describe(st, w1, w2, w3), rows = D.rows, ws = D.words;
     $("#sumRows").innerHTML = rows.map(function(r){return '<div class="srow"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span></div>'}).join("");
-    var ship = est !== null && est > SHIP.free_above ? 0 : SHIP.fee, note = val("#ideaText");
+    var fast = sel.extras.rush ? EXTRAS.filter(function(e){ return e[0] === "rush"; })[0][2] : 0;   /* the cart shows Rush on its own and leaves it out of free shipping */
+    var ship = est !== null && est - fast > SHIP.free_above ? 0 : SHIP.fee, note = val("#ideaText");
     $("#estAmt").textContent = est === null ? "Priced to order" : rupee(est);
     $("#shipAmt").textContent = ship === 0 ? "Free" : rupee(ship);
     $("#totAmt").textContent = est === null ? "—" : rupee(est + ship);
@@ -688,9 +689,11 @@
         if (!sh || !stoneOf(cfg.stone) || !STYLES[cfg.type].some(function(s){ return s[0] === cfg.style; })) return null;
         ["wrist", "wrist2", "ankle", "len"].forEach(function(k){ if (ch[k]) cfg[k] = ch[k]; });
         if (ch.wrap !== undefined) { delete cfg.extras.box; delete cfg.extras.telegram; if (ch.wrap) cfg.extras[ch.wrap] = true; }
+        var rush = !!cfg.extras.rush; delete cfg.extras.rush;   /* the cart charges Rush once for the whole order */
         var words = (ch.words || [sh.w1, sh.w2, sh.w3]).map(clean);
         cfg.vals = {"#morseWord": words[0], "#morseWord2": words[1], "#morseWord3": words[2], "#ask-letter": sh.letters};
-        return window.CBDesign.make(cfg, n);
+        var out = window.CBDesign.make(cfg, n); out.rush = rush;
+        return out;
       },
       stones: STONES, birth: BIRTH, months: MONTHS, ship: SHIP
     };
