@@ -673,7 +673,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=9">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=10">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -1999,15 +1999,19 @@ def build_translator():
             ("What is SOS in Morse code?", "SOS is <code>... --- ...</code>: three dots, three dashes, three dots."),
             ("How do you read a Morse code bracelet?", "Round beads are dots and long tube beads are dashes. A stone bead sits between letters, so you read each group of beads between two stones as one letter."),
             ("Can numbers be written in Morse code?", "Yes. Every digit is five symbols, for example 1 is <code>.----</code> and 0 is <code>-----</code>, so dates like 1402 work well on a bracelet."),
+            ("How do I send someone a secret message in Morse code?", "Type it above and tap “Send on WhatsApp”. Your friend sees the dots and dashes and gets a link that shows what they say when they tap."),
             ("Can you make my word into a bracelet?", "Yes. Type it above and tap “Make this bracelet”, or go to <a href=\"{morse}\">the Morse code bracelet</a>.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Free tool</span><h1>Morse code translator</h1>
 <p class="lede">Type any word, name or date to see it in Morse code, as dots and dashes and as beads on a bracelet. In Morse code, each letter is a short pattern of dots (short signals) and dashes (long signals).</p></div>
 <section class="wrap"><div class="mt-tool">
-  <label class="gf-in"><span>Your word, name or date</span><input type="text" id="mtIn" maxlength="14" value="LOVE" autocomplete="off" aria-label="Text to translate"></label>
+  <label class="gf-in"><span>Your word, name or date</span><input type="text" id="mtIn" maxlength="30" value="LOVE" autocomplete="off" aria-label="Text to translate"></label>
   <div class="mt-out" aria-live="polite"><code id="mtCode">{to_morse("LOVE")}</code><button type="button" class="btn btn-ghost" id="mtCopy">Copy</button></div>
-  <div class="preview" id="mtPic">{first.get("svg", "")}</div>
-  <p style="margin-top:1rem"><a class="btn btn-primary" id="mtMake" href="{pg.href("design-your-piece/")}{esc(first.get("link", "?morse=1"))}">Make this bracelet</a> <span class="muted" id="mtPrice">{("From " + rupee(first["price"])) if first.get("price") else ""}</span></p>
+  <div class="mt-share" id="mtShare"><p><b>Send someone a secret message.</b> They see the dots and dashes first, then tap to find out what it says.</p>
+  <div class="cta"><a class="btn btn-wa" id="mtSend" href="https://wa.me/" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn btn-ghost" id="mtCopyMsg">Copy message</button></div></div>
+  <p class="muted" id="mtLong" hidden>A bracelet fits up to 12 letters, so this one works best as a message.</p>
+  <div id="mtBead"><div class="preview" id="mtPic">{first.get("svg", "")}</div>
+  <p style="margin-top:1rem"><a class="btn btn-primary" id="mtMake" href="{pg.href("design-your-piece/")}{esc(first.get("link", "?morse=1"))}">Make this bracelet</a> <span class="muted" id="mtPrice">{("From " + rupee(first["price"])) if first.get("price") else ""}</span></p></div>
 </div></section>
 <section class="wrap"><h2 style="font-size:1.8rem">Popular words</h2><ul class="mt-words">{words}</ul></section>
 <section class="wrap"><h2 style="font-size:1.8rem">The Morse code alphabet</h2><p class="muted">Letters A–Z and numbers 0–9. A dot is a short signal, a dash is a long one.</p>
@@ -2015,10 +2019,37 @@ def build_translator():
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
-    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+    scripts = translator_scripts(pg)
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
+
+def translator_scripts(pg):
+    return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};window.CB_SECRET={json.dumps(pg.href("secret-message/"))};</script>'
+            f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/translator.js")}?v=2" defer></script>')
+
+def build_secret():
+    """/secret-message/#…: what a friend opens from the translator's "Send on WhatsApp". noindex and not in the sitemap."""
+    pg = Page("secret-message/")
+    tr = pg.href("morse-code-translator/")
+    body = f'''
+<div class="page-head wrap" style="text-align:center"><span class="eyebrow">For your eyes only</span><h1>You have a secret message</h1></div>
+<section class="wrap" style="padding-top:.5rem"><div class="mt-tool sm-tool">
+  <div id="smBox" hidden><p class="muted">It's in Morse code. Each group of dots and dashes is one letter. Can you read it?</p>
+  <div class="sm-code" id="smCode"></div>
+  <button type="button" class="btn btn-primary" id="smShow">Show me what it says</button>
+  <p class="vh" id="smSaid" role="status"></p>
+  <div id="smAfter" hidden>
+    <div class="cta"><a class="btn btn-primary" href="{tr}">Send one back</a></div>
+    <div id="smBead"><p class="sm-line">We also make Morse messages you can wear. Here is yours in beads: small bead for a dot, tube for a dash.</p>
+    <div class="preview" id="smPic"></div>
+    <div class="cta"><a class="btn btn-ghost" id="smMake" href="{pg.href("design-your-piece/")}">Make it a bracelet</a></div></div>
+  </div></div>
+  <div id="smNone"><p class="lede">We couldn't find a message in this link. Ask your friend to send it again, or write one yourself.</p>
+  <div class="cta"><a class="btn btn-primary" href="{tr}">Write a secret message</a></div></div>
+</div></section>'''
+    html_text = layout(pg, "You have a secret message", "Someone wrote you something in Morse code. Tap to see what it says.", body, "dusk", scripts=translator_scripts(pg), og_img="img/retouched/CB-B07.jpg").replace('content="index,follow,max-image-preview:large"', 'content="noindex"')
+    write(pg, html_text)
+    written.remove(pg.path)
 
 # Valentine's gifts: everything here can be ordered through Design your piece at the normal prices. "cfg" is the design
 # (see design.js), "sec" the section it sits in. Title and reasons are ours; the drawing and price come from the designer.
@@ -2679,7 +2710,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets(); render_ideas()   # the drawings come first: the shop shows the couple pair
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); build_couple(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); build_couple(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_secret(); build_stones(); build_landing_pages(); build_stone_guides()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")
