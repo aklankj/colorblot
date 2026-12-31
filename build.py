@@ -408,7 +408,7 @@ def faq_core():
              + "Every photo on the site is of the real piece, we send a photo of custom pieces for your approval before they ship, and anything that arrives damaged is replaced free. You can talk to us on WhatsApp before you pay.")
     out.insert(1, ("Is Colorblot a genuine business? Can I trust it?", trust))
     if SITE.get("earlier_company"): out.append(("Is Colorblot connected to Colorblot Art Services LLP?", "Yes. " + SITE["earlier_company"]))
-    if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"]))
+    if SITE.get("shipping_time"): out.append(("How long does delivery take?", SITE["shipping_time"] + " " + RUSH))
     if SITE.get("shipping_cost"): out.append(("How much is shipping?", SITE["shipping_cost"]))
     if SITE.get("payment_methods"): out.append(("How can I pay?", SITE["payment_methods"]))
     if SITE.get("returns_policy"): out.append(("Can I return or exchange a piece?", SITE["returns_policy"]))
@@ -520,7 +520,8 @@ RETURN_POLICY = {"@type":"MerchantReturnPolicy","applicableCountry":"IN",
     "returnPolicyCategory":"https://schema.org/MerchantReturnNotPermitted",
     "url":BASE + "/shipping-returns/"}
 # days, in one place for the product markup and the Google feed. Never 0 to make: nothing goes out the same day
-MAKE_DAYS, TRANSIT_DAYS = (1, 2), (3, 7)
+MAKE_DAYS, TRANSIT_DAYS = (1, 4), (3, 7)   # usually 2 to make; 4 when beads have to be bought in
+RUSH = f"In a hurry? Add Rush for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'rush'))} when you design your piece. We promise to make it within 48 hours, and we send it faster."
 def ship_fee(num): return 0 if float(num) > SITE.get("free_shipping_over", 10**9) else SITE.get("shipping_fee", 150)
 def shipping_ld(num): return {"@type":"OfferShippingDetails",
     "shippingRate":{"@type":"MonetaryAmount","value":ship_fee(num),"currency":"INR"},
@@ -756,7 +757,7 @@ def delivery_facts(pg):
     fee, over = SITE["shipping_fee"], SITE["free_shipping_over"]
     rating = (f'<li><b>{SITE["google_rating"]} ★ on Google</b><a href="{SITE["google_profile"]}" target="_blank" rel="noopener">Read all {SITE["google_review_count"]} reviews</a></li>'
               if rating_text() and SITE.get("google_profile") else "")
-    return (f'<ul class="promise"><li><b>Sent within 2 days</b><span>Reaches you in 3–7 working days</span></li>'
+    return (f'<ul class="promise"><li><b>Usually sent in 2 days</b><span>Reaches you in 3–7 working days</span></li>'
             f'<li><b>{rupee(fee)} shipping</b><span>Free on orders above {rupee(over)}</span></li>{rating}'
             f'<li><b>Damaged? Replaced free</b><a href="{pg.href("shipping-returns/")}">How it works</a></li></ul>')
 
@@ -848,7 +849,7 @@ def build_home():
 </section>'''
     ld = [org_ld(), {"@context":"https://schema.org","@type":"WebSite","@id":BASE+"/#site","name":"Colorblot","url":BASE+"/","publisher":{"@id":ORG_ID},"inLanguage":"en-IN"}]
     write(pg, layout(pg, "Colorblot | Handmade jewellery & gifts in Bengaluru (Bangalore)",
-        f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, sent within 2 days and shipped across India. Order online, pay by UPI.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
+        f"Handmade stone, pearl and Morse code jewellery from Bengaluru (Bangalore), {rupee(PRICE_MIN)}–{rupee(PRICE_MAX)}, usually sent in 2 days, shipped across India. Order online, pay by UPI.", body, "plum", ld, og_img=MORSE_IMG, scripts=finder_scripts(pg)))
 
 def morse_demo(word):
     MORSE = {"L":".-..","O":"---","V":"...-","E":".","M":"--","A":".-"}
@@ -1373,7 +1374,7 @@ def build_landing_pages():
     budget_html = "".join(f'<h3 class="budget">{f"Up to {rupee(hi)}" if not lo else f"{rupee(lo)} to {rupee(hi)}"}</h3>{grid(pg, ps)}' for lo, hi, ps in budgets if ps)
     steps = [("Design it", "Choose the piece, the stone or colour, and any name, word or charm. You see a picture and the price as you go."),
              ("Order it on this site", f"Add wrist sizes, your address and gift wrap in the cart, then pay by UPI. Gift wrap is a box with a handwritten note, {rupee(extra('box'))}."),
-             ("We make it by hand", f"{SITE['making_time']} It is sent within 2 days of your order. If we are drawing a new design just for you, allow up to 7 days."),
+             ("We make it by hand", f"{SITE['making_time']} Most pieces are sent within 2 days. If we are drawing a new design just for you, allow up to 7. {RUSH}"),
              ("It reaches you, or them", f"Delivery takes 3–7 working days anywhere in India. {SITE['shipping_cost']} We can send it straight to the person you're gifting.")]
     can = ["Bracelets in natural stone, glass beads or freshwater pearl, in one to three strands", "Necklaces: dainty, bead-strung, lariat and statement fringe", "Drop and chandelier earrings, and necklace and earring sets",
            "Anklets, phone charms, bag charms and bag chains", "Charms: heart, evil eye, moon, star, flower or a zodiac sign", "Gold, silver or black metal, and the clasp you prefer"]
@@ -2449,7 +2450,7 @@ def build_policies():
 <div class="page-head wrap"><span class="eyebrow">Ordering</span><h1>Shipping &amp; returns</h1>
 <p class="lede">Simple, so you know exactly what to expect.</p></div>
 <section class="wrap desc" style="padding-top:.5rem;max-width:62ch">
-<h2>Shipping</h2><p>{esc(SITE['shipping_time'])}</p><p>{esc(SITE['shipping_cost'])}</p>
+<h2>Shipping</h2><p>{esc(SITE['shipping_time'])}</p><p>{esc(RUSH)}</p><p>{esc(SITE['shipping_cost'])}</p>
 <h2>Approval before we ship</h2><p>For custom pieces, we send you a photo of your finished piece on WhatsApp and only ship once you say it's right.</p>
 <h2>Returns &amp; damage</h2><p>{esc(SITE['returns_policy'])}</p>
 {('<h2>Bought from us?</h2><p>A short Google review helps a small handmade business get found. <a href="' + SITE['google_review'] + '" target="_blank" rel="noopener">Leave a review on Google</a>.</p>') if SITE.get('google_review') else ''}
