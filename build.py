@@ -521,7 +521,7 @@ RETURN_POLICY = {"@type":"MerchantReturnPolicy","applicableCountry":"IN",
     "url":BASE + "/shipping-returns/"}
 # days, in one place for the product markup and the Google feed. Never 0 to make: nothing goes out the same day
 MAKE_DAYS, TRANSIT_DAYS = (1, 4), (3, 7)   # usually 2 to make; 4 when beads have to be bought in
-RUSH = f"In a hurry? Add Rush for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'rush'))} when you design your piece. We promise to make it within 48 hours, and we send it faster."
+RUSH = f"In a hurry? Add Rush for {rupee(next(e['price'] for e in CUSTOM['extras'] if e['k'] == 'rush'))} in the cart. We promise to make your order within 48 hours, and we send it faster."
 def ship_fee(num): return 0 if float(num) > SITE.get("free_shipping_over", 10**9) else SITE.get("shipping_fee", 150)
 def shipping_ld(num): return {"@type":"OfferShippingDetails",
     "shippingRate":{"@type":"MonetaryAmount","value":ship_fee(num),"currency":"INR"},
@@ -673,7 +673,7 @@ def layout(pg, title, desc, body, palette="dusk", ld=(), og_img=None, scripts=""
 <link rel="alternate" type="text/plain" title="LLM-readable summary" href="{pg.asset('llms.txt')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,700&display=swap">
-<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=9">
+<link rel="stylesheet" href="{pg.asset('static/site.css')}?v=10">
 {verify}{ldtags}{analytics}</head>
 <body data-palette="{palette}">
 <a class="skip" href="#main">Skip to content</a>
@@ -713,7 +713,7 @@ def finder_scripts(pg):
     shop = [{"code":p["code"],"title":p["title"],"price":p["num"],"cat":p["cat"],"color":p["color"],"featured":bool(p.get("featured")),
              "thumb":pg.asset(p["thumb"]),"path":pg.href(p["path"])} for p in CATALOG if p["num"]]
     return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_SHOP={json.dumps(shop, ensure_ascii=False)};window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
-            f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/finder.js")}?v=7" defer></script>')
+            f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/finder.js")}?v=7" defer></script>')
 
 def finder_widget(pg, inline=False):
     icon = re.search(r"(<svg.*?</svg>)", wa_link("x", "x", "x")).group(1)
@@ -1581,7 +1581,7 @@ def build_morse():
     # design.js (headless) draws the live preview and builds the design that goes in the cart
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART_URL={json.dumps(pg.href("cart/"))};'
                f'window.CB_MORSE={json.dumps(MORSE_PY)};window.CB_MO={json.dumps(mo_cfg)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/morse-order.js")}?v=6" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/morse-order.js")}?v=6" defer></script>')
     body = crumbs_html(pg, crumbs) + f'''
 <div class="wrap pdp">
   <div class="gallery"><img class="main" {img_attrs(pg, MORSE_IMG, "(max-width: 800px) 100vw, 50vw")} fetchpriority="high" alt="Colorblot Morse code bracelet, handmade in Bengaluru" width="900" height="900"></div>
@@ -1677,7 +1677,7 @@ def build_design():
 <noscript><p class="muted" style="margin-top:1rem">The designer needs JavaScript. You can also just message us on WhatsApp with what you'd like.</p></noscript>
 </section>'''
     pay = {"cart": pg.href("cart/"), "alert_key": SITE.get("order_alert_key", "")}
-    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=13" defer></script>'
+    scripts = f'<script>{design_data(pg)}window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script><script src="{pg.asset("static/design.js")}?v=14" defer></script>'
     write(pg, layout(pg, "Design your own jewellery, with a live preview | Colorblot",
         "Design jewellery for her, him, a pair, mother and daughter or friends: Morse words, birthstones, letter beads and charms, with a live preview and price.", body, "dusk", [crumbs_ld(crumbs)], scripts=scripts))
 
@@ -1691,7 +1691,7 @@ def build_cart():
         kinds = FLOWER_CART[f["img"]]
         items[f["img"]] = dict(t="Handmade flower stem" if kinds else f["nm"], p=f["lo"], img=pg.asset(small(flower_img(f["img"]))), path=pg.href(f["path"]), ask="Colours you'd like (optional)", **({"kinds": kinds} if kinds else {}))
     wraps = [[e["k"], e["label"], e["price"], e["ask"]] for e in CUSTOM["extras"] if e["k"] in ("box", "telegram")]
-    cart = {"items": items, "wraps": wraps, "designer": pg.href("design-your-piece/")}
+    cart = {"items": items, "wraps": wraps, "designer": pg.href("design-your-piece/"), "rush": next(e["price"] for e in CUSTOM["extras"] if e["k"] == "rush")}
     pay = {"upi": SITE.get("upi_id", ""), "name": SITE.get("upi_name", SITE["name"]), "qr": pg.asset("static/qr.js") + "?v=1", "alert_key": SITE.get("order_alert_key", "")}
     occ = "".join(f"<option>{o}</option>" for o in ("Valentine's", "Birthday", "Anniversary", "Rakhi", "Wedding", "For myself", "Just because"))
     body = f'''
@@ -1715,6 +1715,9 @@ def build_cart():
         <div class="two"><label class="sz"><span>City</span><input type="text" id="cCity" maxlength="40" autocomplete="address-level2"></label>
         <label class="sz"><span>Pincode</span><input type="text" id="cPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="e.g. 560103"></label></div>
         <label class="sz"><span>Sending it straight to them? <span class="hint">(optional) their name and number</span></span><input type="text" id="cRecip" maxlength="80" autocomplete="off" placeholder="e.g. Riya, 98765 43210"></label></div>
+      <div class="field" style="margin:0"><span class="lab" id="rushLab">How soon do you need it?</span>
+      <div class="opts" role="group" aria-labelledby="rushLab"><button type="button" class="opt" data-rush="0" aria-pressed="true"><span>No rush<small>usually sent in 2 days</small></span></button><button type="button" class="opt" data-rush="1" aria-pressed="false"><span>Rush<small>+{rupee(cart["rush"])} for the whole order</small></span></button></div>
+      <p class="hint-line">With no rush, we may take a day or two more to find just the right beads. With Rush, we promise to make your order within 48 hours, and we send it faster.</p></div>
       <details class="mo-more" id="cMore"><summary>Add an occasion, a date or a note <span class="hint">(optional)</span></summary>
       <div class="two"><label><span>Occasion <span class="hint">(optional)</span></span><select id="cOcc"><option value="">Choose…</option>{occ}</select></label>
       <label><span>Needed by <span class="hint">(optional)</span></span><input type="date" id="cBy"></label></div>
@@ -1723,6 +1726,7 @@ def build_cart():
     </form></div>
   <div class="side"><div class="summary"><h2>Order total</h2>
     <div class="srow"><span class="k">Items</span><span class="v" id="sumItems"></span></div>
+    <div id="sumRushRow" hidden><div class="srow"><span class="k">Rush</span><span class="v" id="sumRush"></span></div></div>
     <div class="srow"><span class="k">Shipping</span><span class="v" id="sumShip"></span></div>
     <div class="est"><span>Total</span><span class="amt" id="sumTotal"></span></div>
     <p class="muted" id="sumNote" style="font-size:.8rem"></p>
@@ -1750,7 +1754,7 @@ def build_cart():
   </div></div>
 </div></section>'''
     scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_CART={json.dumps(cart, ensure_ascii=False)};window.CB_PAY={json.dumps(pay, ensure_ascii=False)};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/cart.js")}?v=2" defer></script>')
+               f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/cart.js")}?v=3" defer></script>')
     html_text = layout(pg, "Your cart | Colorblot", "Your Colorblot cart: check your pieces, add your address and pay by UPI.", body, "dusk", scripts=scripts).replace('content="index,follow,max-image-preview:large"', 'content="noindex"')
     write(pg, html_text)
     written.remove(pg.path)
@@ -1995,15 +1999,19 @@ def build_translator():
             ("What is SOS in Morse code?", "SOS is <code>... --- ...</code>: three dots, three dashes, three dots."),
             ("How do you read a Morse code bracelet?", "Round beads are dots and long tube beads are dashes. A stone bead sits between letters, so you read each group of beads between two stones as one letter."),
             ("Can numbers be written in Morse code?", "Yes. Every digit is five symbols, for example 1 is <code>.----</code> and 0 is <code>-----</code>, so dates like 1402 work well on a bracelet."),
+            ("How do I send someone a secret message in Morse code?", "Type it above and tap “Send on WhatsApp”. Your friend sees the dots and dashes and gets a link that shows what they say when they tap."),
             ("Can you make my word into a bracelet?", "Yes. Type it above and tap “Make this bracelet”, or go to <a href=\"{morse}\">the Morse code bracelet</a>.")]
     body = crumbs_html(pg, crumbs) + f'''
 <div class="page-head wrap"><span class="eyebrow">Free tool</span><h1>Morse code translator</h1>
 <p class="lede">Type any word, name or date to see it in Morse code, as dots and dashes and as beads on a bracelet. In Morse code, each letter is a short pattern of dots (short signals) and dashes (long signals).</p></div>
 <section class="wrap"><div class="mt-tool">
-  <label class="gf-in"><span>Your word, name or date</span><input type="text" id="mtIn" maxlength="14" value="LOVE" autocomplete="off" aria-label="Text to translate"></label>
+  <label class="gf-in"><span>Your word, name or date</span><input type="text" id="mtIn" maxlength="30" value="LOVE" autocomplete="off" aria-label="Text to translate"></label>
   <div class="mt-out" aria-live="polite"><code id="mtCode">{to_morse("LOVE")}</code><button type="button" class="btn btn-ghost" id="mtCopy">Copy</button></div>
-  <div class="preview" id="mtPic">{first.get("svg", "")}</div>
-  <p style="margin-top:1rem"><a class="btn btn-primary" id="mtMake" href="{pg.href("design-your-piece/")}{esc(first.get("link", "?morse=1"))}">Make this bracelet</a> <span class="muted" id="mtPrice">{("From " + rupee(first["price"])) if first.get("price") else ""}</span></p>
+  <div class="mt-share" id="mtShare"><p><b>Send someone a secret message.</b> They see the dots and dashes first, then tap to find out what it says.</p>
+  <div class="cta"><a class="btn btn-wa" id="mtSend" href="https://wa.me/" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn btn-ghost" id="mtCopyMsg">Copy message</button></div></div>
+  <p class="muted" id="mtLong" hidden>A bracelet fits up to 12 letters, so this one works best as a message.</p>
+  <div id="mtBead"><div class="preview" id="mtPic">{first.get("svg", "")}</div>
+  <p style="margin-top:1rem"><a class="btn btn-primary" id="mtMake" href="{pg.href("design-your-piece/")}{esc(first.get("link", "?morse=1"))}">Make this bracelet</a> <span class="muted" id="mtPrice">{("From " + rupee(first["price"])) if first.get("price") else ""}</span></p></div>
 </div></section>
 <section class="wrap"><h2 style="font-size:1.8rem">Popular words</h2><ul class="mt-words">{words}</ul></section>
 <section class="wrap"><h2 style="font-size:1.8rem">The Morse code alphabet</h2><p class="muted">Letters A–Z and numbers 0–9. A dot is a short signal, a dash is a long one.</p>
@@ -2011,10 +2019,37 @@ def build_translator():
 <section class="wrap"><h2 style="font-size:1.8rem;margin-bottom:.8rem">Questions</h2>{faq_html(faqs, pg)}</section>'''
     ld = [crumbs_ld(crumbs), faq_ld(fill_links(faqs)), {"@context":"https://schema.org","@type":"WebApplication","name":"Morse code translator","url":absu(pg.path),
           "applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":0,"priceCurrency":"INR"},"publisher":{"@id":ORG_ID}}]
-    scripts = (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};</script>'
-               f'<script src="{pg.asset("static/design.js")}?v=13" defer></script><script src="{pg.asset("static/translator.js")}?v=1" defer></script>')
+    scripts = translator_scripts(pg)
     write(pg, layout(pg, "Morse code translator: words as dots, dashes & beads | Colorblot",
         "Free Morse code translator: type a word, name or date and see it as dots and dashes and as a beaded bracelet. With the full A–Z and 0–9 Morse alphabet.", body, "dusk", ld, scripts=scripts))
+
+def translator_scripts(pg):
+    return (f'<script>{design_data(pg)}window.CB_HEADLESS=true;window.CB_DESIGNER={json.dumps(pg.href("design-your-piece/"))};window.CB_CART_URL={json.dumps(pg.href("cart/"))};window.CB_SECRET={json.dumps(pg.href("secret-message/"))};</script>'
+            f'<script src="{pg.asset("static/design.js")}?v=14" defer></script><script src="{pg.asset("static/translator.js")}?v=2" defer></script>')
+
+def build_secret():
+    """/secret-message/#…: what a friend opens from the translator's "Send on WhatsApp". noindex and not in the sitemap."""
+    pg = Page("secret-message/")
+    tr = pg.href("morse-code-translator/")
+    body = f'''
+<div class="page-head wrap" style="text-align:center"><span class="eyebrow">For your eyes only</span><h1>You have a secret message</h1></div>
+<section class="wrap" style="padding-top:.5rem"><div class="mt-tool sm-tool">
+  <div id="smBox" hidden><p class="muted">It's in Morse code. Each group of dots and dashes is one letter. Can you read it?</p>
+  <div class="sm-code" id="smCode"></div>
+  <button type="button" class="btn btn-primary" id="smShow">Show me what it says</button>
+  <p class="vh" id="smSaid" role="status"></p>
+  <div id="smAfter" hidden>
+    <div class="cta"><a class="btn btn-primary" href="{tr}">Send one back</a></div>
+    <div id="smBead"><p class="sm-line">We also make Morse messages you can wear. Here is yours in beads: small bead for a dot, tube for a dash.</p>
+    <div class="preview" id="smPic"></div>
+    <div class="cta"><a class="btn btn-ghost" id="smMake" href="{pg.href("design-your-piece/")}">Make it a bracelet</a></div></div>
+  </div></div>
+  <div id="smNone"><p class="lede">We couldn't find a message in this link. Ask your friend to send it again, or write one yourself.</p>
+  <div class="cta"><a class="btn btn-primary" href="{tr}">Write a secret message</a></div></div>
+</div></section>'''
+    html_text = layout(pg, "You have a secret message", "Someone wrote you something in Morse code. Tap to see what it says.", body, "dusk", scripts=translator_scripts(pg), og_img="img/retouched/CB-B07.jpg").replace('content="index,follow,max-image-preview:large"', 'content="noindex"')
+    write(pg, html_text)
+    written.remove(pg.path)
 
 # Valentine's gifts: everything here can be ordered through Design your piece at the normal prices. "cfg" is the design
 # (see design.js), "sec" the section it sits in. Title and reasons are ours; the drawing and price come from the designer.
@@ -2675,7 +2710,7 @@ if __name__ == "__main__":
         except OSError: warnings.append("couldn't clear dist/ first, so files were overwritten in place (delete dist/ by hand if you removed a piece)")
     os.makedirs(DIST, exist_ok=True)
     copy_assets(); render_ideas()   # the drawings come first: the shop shows the couple pair
-    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); build_couple(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_stones(); build_landing_pages(); build_stone_guides()
+    build_home(); build_shop(); build_collections(); build_products(); build_morse(); build_design(); build_cart(); build_finder(); build_couple(); build_gift_pages(); build_valentines(); build_telegram_maker(); build_birthstones(); build_translator(); build_secret(); build_stones(); build_landing_pages(); build_stone_guides()
     build_gifts(); build_instagram(); build_journal(); build_flowers(); build_flower_pages(); build_workshops(); build_about(); build_faq(); build_policies(); build_404()
     build_machine_files(); build_feeds(); build_icons()
     print(f"Built {len(written)} pages into {DIST}{' (preview links)' if PREVIEW else ''}")

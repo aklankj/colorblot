@@ -391,6 +391,10 @@ section[id]{scroll-margin-top:80px}
 .mt-words{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem;padding:0;list-style:none}
 .mt-words a{display:flex;justify-content:space-between;gap:.8rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-decoration:none}
 .mt-words .mc{font-size:1rem}
+.mt-share{margin:0 0 1.4rem}.mt-share p{margin:0 0 .7rem}.mt-share[hidden],#mtBead[hidden],.sm-tool [hidden]{display:none}
+.sm-tool{text-align:center}.sm-code{display:flex;flex-wrap:wrap;justify-content:center;gap:1.1rem 2.2rem;margin:1.4rem 0 1.6rem}.sm-word{display:flex;flex-wrap:wrap;justify-content:center;gap:.9rem 1.2rem}.sm-word>span{display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:2.4rem}
+.sm-code i{font:600 1.5rem/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;margin-right:-.1em}.sm-code b{font-family:var(--display);font-size:1.7rem;line-height:1.2;color:var(--muted);opacity:.45}.sm-code b.on{color:var(--accent-fg);opacity:1}
+.sm-tool .cta{justify-content:center}.sm-line{margin:1.8rem 0 1rem}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .mt-table{max-width:420px}.mt-table th{width:3rem}
 /* Home: gift finder as the hero */
 .hero-finder{padding-block:clamp(1.5rem,4vw,3.5rem)}
