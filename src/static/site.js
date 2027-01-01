@@ -14,7 +14,8 @@
      We remember where a visitor first came from (first touch, kept 60 days) and tag every
      WhatsApp message and order alert with it, e.g. "(via colorblot.store · ChatGPT)" or
      "(via colorblot.store · Pinterest)". Sources come from ?utm_source= / ?ref= first, then
-     the referrer. A later visit from an AI assistant replaces a plain "Direct" first touch. */
+     the referrer. A later visit from an AI assistant replaces a plain "Direct" first touch, and a click on an
+     ad we paid for (e.g. "Google ad") replaces any of them. */
   var SOURCES = [
     [/chatgpt\.com|chat\.openai\.com|openai/i, "ChatGPT", 1],
     [/perplexity/i, "Perplexity", 1],
@@ -41,7 +42,19 @@
     [/thebetterindia/i, "The Better India"],
     [/homegrown/i, "Homegrown"]
   ];
+  /* A paid click says so in its address: Google adds gclid / gbraid / wbraid, and our ads carry utm_medium=cpc.
+     Free Google listings add srsltid instead, so they stay plain "Google". */
+  function paidClick(){
+    var p = new URLSearchParams(location.search);
+    var g = p.get("gclid") || p.get("gbraid") || p.get("wbraid");
+    if (!g && !/^(cpc|ppc|paid.*)$/i.test(p.get("utm_medium")||"")) return null;
+    var hay = p.get("utm_source") || "", name = g ? "Google" : hay.trim().slice(0,30) || "Unknown";
+    if (!g) for (var i=0;i<SOURCES.length;i++){ if (SOURCES[i][0].test(hay)) { name = SOURCES[i][1]; break; } }
+    return {s: name + " ad", k: (p.get("utm_term")||"").replace(/[^\w\s-]/g,"").trim().slice(0,60)};
+  }
   function detect(){
+    var paid = paidClick();
+    if (paid) return {s:paid.s, k:paid.k, ai:false, paid:true};
     var p = new URLSearchParams(location.search);
     var tagged = (p.get("utm_source")||"") + " " + (p.get("ref")||"");
     var ref = document.referrer || "";
@@ -59,11 +72,14 @@
   var src = store.get("cb_src", null);
   if (src && Date.now() - src.t > 60*864e5) src = null;
   var now = detect();
-  if (!src || (src.s === "Direct" && now.s !== "Direct") || (now.ai && !src.ai)){
+  if (now.paid){   /* an ad we paid for always wins, and keeps a note of how they first found us */
+    var first = src ? (src.paid ? src.first : src.s) : "";
+    src = {s:now.s, k:now.k, ai:false, paid:true, first:first || "", t:Date.now(), page:location.pathname}; store.set("cb_src", src);
+  } else if (!src || (src.s === "Direct" && now.s !== "Direct") || (now.ai && !src.ai && !src.paid)){
     src = {s:now.s, ai:now.ai, t:Date.now(), page:location.pathname}; store.set("cb_src", src);
   }
   if (now.s !== "Direct") count((now.ai ? "ai-visit/" : "visit-from/") + now.s.toLowerCase().replace(/\s+/g,"-"), "Came from " + now.s);
-  window.cbSource = function(){ return src ? src.s + " (landed on " + src.page + ")" : "Direct"; };
+  window.cbSource = function(){ return src ? src.s + " (" + (src.k ? "keyword: " + src.k + ", " : "") + "landed on " + src.page + (src.first ? ", first came from " + src.first : "") + ")" : "Direct"; };
 
   function tag(){ return "\n\n(via colorblot.store" + (src && src.s !== "Direct" ? " · " + src.s : "") + ")"; }
   function waHref(msg){ return "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg + tag()); }

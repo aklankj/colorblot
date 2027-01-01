@@ -60,6 +60,7 @@ Page copy for the stones, flowers, workshops, gifts and FAQ lives in `build.py` 
 ## How the tracking works
 
 - **site.js** checks if a visitor came from ChatGPT, Perplexity, Claude, Gemini, Copilot, Meta AI, Grok or DeepSeek (by referrer or `utm_source`). It remembers this for 30 days, and every WhatsApp message sent from the site ends with `(via colorblot.store · ChatGPT)`, or `(via colorblot.store)` for everyone else. So **count AI orders right in WhatsApp**: search chats for "via colorblot.store ·".
+- **Ad clicks** show as `Google ad (keyword: …)` in the "Came from" line of order emails and as `· Google ad` in WhatsApp messages, apart from free Google visits (`Google`). A click counts as an ad when its address carries `gclid`, `gbraid`, `wbraid` or `utm_medium=cpc`. It stays with that visitor for 60 days.
 - With GoatCounter on, it also logs `ai-visit/chatgpt` and the like, plus `whatsapp/order/chatgpt`-style events for every WhatsApp tap.
 - Some AI visits arrive with no referrer at all (apps often strip it). They show up as "direct" traffic, so the WhatsApp tag and the "how did you find us?" question are the backstop.
 
